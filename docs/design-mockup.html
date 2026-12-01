@@ -1,0 +1,2294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mockup Desain — Buku Kas Sekolah (MVP)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       DESIGN TOKENS (Selaras docs/design.md)
+       ============================================================ */
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-default: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --brand-primary: #047857;
+      --brand-primary-hover: #065f46;
+      --brand-accent: #0f766e;
+      --brand-soft: #ecfdf5;
+      --brand-on-primary: #ffffff;
+
+      --in-fg: #059669;
+      --in-bg: #ecfdf5;
+      --out-fg: #be123c;
+      --out-bg: #fff1f2;
+      --warn-fg: #92400e;
+      --warn-icon: #d97706;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --danger-fg: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #ef4444;
+      --info-fg: #0f766e;
+      --info-bg: #f0fdfa;
+      --info-border: #99f6e4;
+      --void-fg: #64748b;
+      --void-bg: #f8fafc;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-heading: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --font-body: "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    html.dark {
+      --bg-canvas: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --bg-hover: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #94a3b8;
+      --border-default: #1f2937;
+      --border-strong: #334155;
+
+      --brand-primary: #10b981;
+      --brand-primary-hover: #059669;
+      --brand-accent: #14b8a6;
+      --brand-soft: rgba(16, 185, 129, 0.14);
+      --brand-on-primary: #06281e;
+
+      --in-fg: #34d399;
+      --in-bg: rgba(16, 185, 129, 0.14);
+      --out-fg: #fb7185;
+      --out-bg: rgba(244, 63, 94, 0.14);
+      --warn-fg: #fde68a;
+      --warn-icon: #fbbf24;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-border: #d97706;
+      --danger-fg: #fca5a5;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-border: #dc2626;
+      --info-fg: #5eead4;
+      --info-bg: rgba(20, 184, 166, 0.14);
+      --info-border: #0f766e;
+      --void-fg: #94a3b8;
+      --void-bg: #0f172a;
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.5;
+      background: #0f172a;
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4 {
+      margin: 0;
+      font-family: var(--font-heading);
+      letter-spacing: -0.02em;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .muted { color: var(--text-secondary); }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--brand-primary);
+      outline-offset: 2px;
+    }
+
+    /* ============================================================
+       MOCKUP PREVIEW CONTROL BAR (tidak ikut tercetak)
+       ============================================================ */
+    .preview-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #020617;
+      border-bottom: 1px solid #1e293b;
+      color: #e2e8f0;
+      font-size: 12.5px;
+    }
+    .preview-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-heading);
+      font-weight: 700;
+      color: #34d399;
+      white-space: nowrap;
+    }
+    .preview-brand span {
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: 11px;
+      color: #94a3b8;
+      background: #1e293b;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .preview-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .preview-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #cbd5e1;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    .preview-tab:hover { background: #1e293b; color: #ffffff; }
+    .preview-tab.active {
+      background: #047857;
+      color: #ffffff;
+      border-color: #10b981;
+    }
+    .preview-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 2px;
+    }
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 4px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .seg-btn.active { background: #334155; color: #f8fafc; }
+
+    /* ============================================================
+       STAGE / VIEWPORT WRAPPER (Desktop vs Mobile 390px)
+       ============================================================ */
+    .stage {
+      min-height: calc(100vh - 54px);
+      background: var(--bg-canvas);
+      transition: padding 0.2s, background 0.2s;
+    }
+    .stage.is-mobile {
+      background: #0f172a;
+      padding: 24px 12px 48px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .app-frame {
+      width: 100%;
+      min-height: calc(100vh - 54px);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+    }
+    .stage.is-mobile .app-frame {
+      width: 390px;
+      min-height: 760px;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 6px solid #334155;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    /* ============================================================
+       APP SHELL (Sidebar + Header + Content)
+       ============================================================ */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      min-height: calc(100vh - 54px);
+    }
+    .sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-default);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .school-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px;
+    }
+    .school-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--brand-primary);
+      color: var(--brand-on-primary);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .school-name {
+      font-family: var(--font-heading);
+      font-weight: 700;
+      font-size: 13.5px;
+      line-height: 1.25;
+      color: var(--text-primary);
+    }
+    .school-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .nav-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 0 10px;
+      margin-bottom: 4px;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 10px;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-size: 13.5px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-item:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+    .nav-item.active {
+      background: var(--brand-soft);
+      color: var(--brand-primary);
+      font-weight: 600;
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-default);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+    }
+    .user-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--brand-accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .user-name { font-size: 13px; font-weight: 600; line-height: 1.2; }
+    .user-role { font-size: 11.5px; color: var(--text-secondary); }
+
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 22px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-default);
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .topbar-title { font-size: 17px; font-weight: 700; }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .content {
+      padding: 20px 22px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+    .mobile-menu-btn { display: none; }
+    .mobile-quick-bar { display: none; }
+
+    /* Mobile simulation inside 390px wrapper OR real <=700px screen */
+    .stage.is-mobile .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 760px;
+    }
+    .stage.is-mobile .sidebar { display: none; }
+    .stage.is-mobile .mobile-menu-btn { display: inline-flex; }
+    .stage.is-mobile .topbar { padding: 10px 14px; }
+    .stage.is-mobile .topbar-filters { display: none; }
+    .stage.is-mobile .topbar-desktop-cta { display: none; }
+    .stage.is-mobile .mobile-quick-bar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-default);
+    }
+    .stage.is-mobile .mobile-quick-bar .btn { min-height: 44px; flex: 1; justify-content: center; }
+    .stage.is-mobile .content { padding: 14px 14px 28px; }
+    .stage.is-mobile .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stage.is-mobile .kpi-value { font-size: 17px; }
+    .stage.is-mobile .ocr-grid { grid-template-columns: 1fr; }
+    .stage.is-mobile .report-paper { padding: 18px 14px; }
+    .stage.is-mobile .recap-grid { grid-template-columns: 1fr; }
+    .stage.is-mobile .sign-grid { grid-template-columns: 1fr; gap: 22px; }
+    .stage.is-mobile .form-grid-2 { grid-template-columns: 1fr; }
+    .stage.is-mobile .login-grid { grid-template-columns: 1fr; }
+
+    /* ============================================================
+       BUTTONS, INPUTS, BADGES, CARDS
+       ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-subtle); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--brand-primary);
+      border-color: var(--brand-primary);
+      color: var(--brand-on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-primary-hover);
+      border-color: var(--brand-primary-hover);
+    }
+    .btn-soft {
+      background: var(--brand-soft);
+      border-color: transparent;
+      color: var(--brand-primary);
+    }
+    .btn-soft:hover:not(:disabled) { filter: brightness(0.96); }
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: var(--danger-border);
+      color: var(--danger-fg);
+    }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-lg { padding: 11px 16px; font-size: 14px; min-height: 44px; }
+    .btn-icon {
+      padding: 7px;
+      min-width: 34px;
+      min-height: 34px;
+      justify-content: center;
+    }
+
+    .select-ctrl, .input-ctrl, .textarea-ctrl {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      min-height: 40px;
+    }
+    .select-ctrl-sm { width: auto; min-height: 34px; padding: 5px 9px; font-size: 12.5px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .field-hint { font-size: 11.5px; color: var(--text-secondary); }
+    .field.is-low-conf .input-ctrl,
+    .field.is-low-conf .select-ctrl {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      border-width: 1.5px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-default);
+    }
+    .card-body { padding: 16px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-in { background: var(--in-bg); color: var(--in-fg); }
+    .badge-out { background: var(--out-bg); color: var(--out-fg); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-border); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger-fg); border: 1px solid var(--danger-border); }
+    .badge-info { background: var(--info-bg); color: var(--info-fg); border: 1px solid var(--info-border); }
+    .badge-void { background: var(--bg-subtle); color: var(--void-fg); border: 1px solid var(--border-strong); }
+    .badge-brand { background: var(--brand-soft); color: var(--brand-primary); }
+
+    .banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-default);
+      font-size: 13px;
+    }
+    .banner-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-fg);
+    }
+    .banner-danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-fg);
+    }
+    .banner-info {
+      background: var(--info-bg);
+      border-color: var(--info-border);
+      color: var(--info-fg);
+    }
+    .banner strong { display: block; margin-bottom: 2px; }
+
+    /* ============================================================
+       SCREEN 1: LOGIN
+       ============================================================ */
+    .login-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+    .login-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 28px;
+    }
+    .login-card {
+      max-width: 400px;
+      width: 100%;
+      margin: 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .login-aside {
+      background: linear-gradient(155deg, #064e3b 0%, #0f766e 100%);
+      color: #ecfdf5;
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .login-aside h2 { color: #ffffff; font-size: 22px; line-height: 1.3; }
+    .login-aside p { color: #d1fae5; margin: 0; font-size: 13.5px; }
+    .login-feature {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: #ecfdf5;
+    }
+
+    /* ============================================================
+       SCREEN 2: DASHBOARD
+       ============================================================ */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-card.is-primary {
+      background: linear-gradient(135deg, #047857 0%, #0f766e 100%);
+      border-color: #047857;
+      color: #ffffff;
+    }
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .kpi-card.is-primary .kpi-head { color: #d1fae5; }
+    .kpi-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .kpi-value {
+      font-family: var(--font-heading);
+      font-size: 23px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .kpi-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .kpi-card.is-primary .kpi-meta { color: #a7f3d0; }
+
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    /* ============================================================
+       TABLES (HYBRID COMPACT / COMFORTABLE)
+       ============================================================ */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+    table.ledger-table th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border-bottom: 1.5px solid var(--border-strong);
+      border-right: 1px solid var(--border-default);
+      white-space: nowrap;
+      text-align: left;
+    }
+    table.ledger-table th:last-child,
+    table.ledger-table td:last-child { border-right: none; }
+    table.ledger-table td {
+      border-bottom: 1px solid var(--border-default);
+      border-right: 1px solid var(--border-default);
+      vertical-align: middle;
+    }
+    /* Compact mode (default desktop ala spreadsheet) */
+    table.ledger-table.density-compact { font-size: 13px; }
+    table.ledger-table.density-compact th,
+    table.ledger-table.density-compact td { padding: 6px 10px; line-height: 1.35; }
+    /* Comfortable mode */
+    table.ledger-table.density-comfortable { font-size: 14px; }
+    table.ledger-table.density-comfortable th,
+    table.ledger-table.density-comfortable td { padding: 12px 14px; line-height: 1.45; }
+
+    tr.row-opening {
+      background: var(--bg-subtle);
+      font-weight: 600;
+    }
+    tr.row-total {
+      background: var(--bg-subtle);
+      font-weight: 700;
+      border-top: 2px solid var(--border-strong);
+    }
+    tr.row-void {
+      background: var(--void-bg);
+      color: var(--void-fg);
+    }
+    tr.row-void .strike {
+      text-decoration: line-through;
+      opacity: 0.8;
+    }
+    .amt-in { color: var(--in-fg); font-weight: 600; white-space: nowrap; }
+    .amt-out { color: var(--out-fg); font-weight: 600; white-space: nowrap; }
+    .amt-bal { font-weight: 700; white-space: nowrap; color: var(--text-primary); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pill-tabs {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 2px;
+    }
+    .pill-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 11px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-tab.active {
+      background: var(--bg-surface);
+      color: var(--brand-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .empty-state p {
+      margin: 0;
+      max-width: 360px;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+    }
+
+    /* ============================================================
+       SCREEN 4: OCR SCAN & VERIFICATION
+       ============================================================ */
+    .ocr-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .photo-stage {
+      background: #0f172a;
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      min-height: 360px;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .receipt-mock {
+      background: #fffdf7;
+      color: #1f2937;
+      width: 100%;
+      max-width: 280px;
+      border-radius: 4px;
+      padding: 18px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      border-top: 4px dashed #cbd5e1;
+      border-bottom: 4px dashed #cbd5e1;
+      transition: transform 0.2s ease;
+      transform-origin: center top;
+    }
+    .receipt-mock.is-zoomed { transform: scale(1.25); }
+    .receipt-row { display: flex; justify-content: space-between; gap: 8px; }
+    .receipt-hr { border-top: 1px dashed #94a3b8; margin: 8px 0; }
+    .receipt-highlight {
+      background: #fef08a;
+      padding: 0 3px;
+      border-radius: 2px;
+      font-weight: 700;
+    }
+    .thumb-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .thumb-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .thumb-btn.active {
+      border-color: var(--brand-primary);
+      background: var(--brand-soft);
+      color: var(--brand-primary);
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .confirm-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .confirm-box input {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--brand-primary);
+      flex-shrink: 0;
+    }
+    .reset-notice {
+      font-size: 12px;
+      color: var(--warn-fg);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* ============================================================
+       SCREEN 5: MONTHLY REPORT (Paper Canvas — selalu terang!)
+       ============================================================ */
+    .report-paper {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 32px 36px;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .report-kop {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 3px double #0f172a;
+    }
+    .report-kop h2 { font-size: 18px; color: #0f172a; }
+    .report-kop p { margin: 2px 0 0; font-size: 12.5px; color: #475569; }
+    .report-title { text-align: center; }
+    .report-title h3 { font-size: 16px; letter-spacing: 0.04em; color: #0f172a; }
+    .report-title p { margin: 4px 0 0; font-size: 12.5px; color: #475569; }
+    .report-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .report-sum-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    .report-sum-box span { display: block; font-size: 11px; color: #475569; font-weight: 600; }
+    .report-sum-box strong { display: block; margin-top: 3px; font-size: 15px; color: #0f172a; font-family: var(--font-heading); }
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .report-table th, .report-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      color: #0f172a;
+    }
+    .report-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      text-align: left;
+    }
+    .recap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .recap-title {
+      font-family: var(--font-heading);
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #0f172a;
+    }
+    .sign-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: #0f172a;
+      break-inside: avoid;
+    }
+    .sign-space { height: 56px; }
+    .sign-name { font-weight: 700; text-decoration: underline; }
+
+    /* ============================================================
+       TOAST
+       ============================================================ */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      max-width: 340px;
+    }
+    .toast.hidden { display: none; }
+
+    /* Visibility helpers */
+    .hidden { display: none !important; }
+    .screen { display: none; flex-direction: column; gap: 18px; }
+    .screen.active { display: flex; }
+
+    /* Role-based visibility (Bendahara vs Pembaca) */
+    body.role-pembaca .bendahara-only { display: none !important; }
+    body.role-bendahara .pembaca-only { display: none !important; }
+
+    /* Real responsive <= 700px */
+    @media (max-width: 700px) {
+      .app-shell { display: flex; flex-direction: column; }
+      .sidebar { display: none; }
+      .mobile-menu-btn { display: inline-flex; }
+      .topbar { padding: 10px 14px; }
+      .topbar-filters, .topbar-desktop-cta { display: none; }
+      .mobile-quick-bar { display: flex; gap: 8px; padding: 10px 14px; background: var(--bg-surface); border-bottom: 1px solid var(--border-default); }
+      .mobile-quick-bar .btn { min-height: 44px; flex: 1; justify-content: center; }
+      .content { padding: 14px 14px 28px; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .ocr-grid, .recap-grid, .sign-grid, .form-grid-2, .login-grid { grid-template-columns: 1fr; }
+      .report-summary { grid-template-columns: 1fr 1fr; }
+      .report-paper { padding: 18px 14px; }
+    }
+
+    /* ============================================================
+       @media print — Forced Light Mode (FR-RPT-04)
+       ============================================================ */
+    @media print {
+      :root, html, html.dark, body {
+        --bg-canvas: #ffffff !important;
+        --bg-surface: #ffffff !important;
+        --bg-subtle: #f1f5f9 !important;
+        --text-primary: #0f172a !important;
+        --text-secondary: #475569 !important;
+        --border-default: #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      @page { size: A4; margin: 14mm; }
+      .no-print, .preview-bar, .sidebar, .topbar, .mobile-quick-bar, .toast {
+        display: none !important;
+      }
+      .stage, .stage.is-mobile, .app-frame, .stage.is-mobile .app-frame {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        min-height: auto !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        background: #ffffff !important;
+      }
+      .app-shell { display: block !important; }
+      .content { padding: 0 !important; }
+      .screen { display: none !important; }
+      #screen-report { display: block !important; }
+      .report-paper {
+        max-width: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .report-table tr, .sign-grid { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="role-bendahara">
+  <!-- ============================================================
+       BAR KONTROL MOCKUP (Hanya untuk review desain, tidak ikut cetak)
+       ============================================================ -->
+  <div class="preview-bar no-print" role="region" aria-label="Kontrol pratinjau mockup">
+    <div class="preview-brand">
+      Buku Kas Sekolah <span>Mockup Desain v1.0</span>
+    </div>
+
+    <div class="preview-tabs" role="tablist" aria-label="Pilih layar">
+      <button class="preview-tab" data-screen="login" role="tab">1. Login &amp; Shell</button>
+      <button class="preview-tab active" data-screen="dashboard" role="tab">2. Dashboard</button>
+      <button class="preview-tab" data-screen="ledger" role="tab">3. Buku Kas</button>
+      <button class="preview-tab" data-screen="ocr" role="tab">4. Pindai &amp; OCR</button>
+      <button class="preview-tab" data-screen="report" role="tab">5. Laporan Bulanan</button>
+    </div>
+
+    <div class="preview-controls">
+      <div class="seg-group" aria-label="Tema warna">
+        <button class="seg-btn active" data-theme="light">Terang</button>
+        <button class="seg-btn" data-theme="dark">Gelap</button>
+      </div>
+      <div class="seg-group" aria-label="Ukuran layar">
+        <button class="seg-btn active" data-viewport="desktop">Desktop</button>
+        <button class="seg-btn" data-viewport="mobile">Mobile 390px</button>
+      </div>
+      <div class="seg-group" aria-label="Simulasi peran">
+        <button class="seg-btn active" data-role="bendahara">Bendahara</button>
+        <button class="seg-btn" data-role="pembaca">Pembaca</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       STAGE APLIKASI
+       ============================================================ -->
+  <div class="stage" id="stage">
+    <div class="app-frame">
+      <div class="app-shell">
+        <!-- SIDEBAR (Desktop > 700px) -->
+        <aside class="sidebar no-print" aria-label="Navigasi utama">
+          <div class="school-id">
+            <div class="school-logo" aria-hidden="true">SD</div>
+            <div>
+              <div class="school-name">SD Muhammadiyah Harapan</div>
+              <div class="school-sub">Buku Kas Sekolah</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="nav-section-label">Menu Utama</div>
+            <nav class="nav-list">
+              <button class="nav-item active" data-nav="dashboard">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+                Dashboard
+              </button>
+              <button class="nav-item" data-nav="ledger" data-ledger-mode="in">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7L7 17"/><path d="M17 17H7V7"/></svg>
+                Kas Masuk
+              </button>
+              <button class="nav-item" data-nav="ledger" data-ledger-mode="out">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+                Kas Keluar
+              </button>
+              <button class="nav-item" data-nav="ledger" data-ledger-mode="all">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                Buku Kas
+              </button>
+              <button class="nav-item bendahara-only" data-nav="ocr">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Pindai Kuitansi
+              </button>
+              <button class="nav-item" data-nav="report">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+                Laporan Bulanan
+              </button>
+              <button class="nav-item" data-toast="Halaman Audit Log akan menampilkan jejak ubah/void/tutup periode (FR-AUD-04).">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+                Audit Log
+              </button>
+            </nav>
+          </div>
+
+          <div class="bendahara-only">
+            <div class="nav-section-label">Pengelolaan</div>
+            <nav class="nav-list">
+              <button class="nav-item" data-toast="Menu Pengaturan: Profil Sekolah, Umum, Pengguna, Akun, Kategori, Sumber Dana, Template, Periode.">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Pengaturan
+              </button>
+            </nav>
+          </div>
+
+          <div class="sidebar-footer">
+            <div class="user-chip">
+              <div class="user-avatar" id="user-avatar">SR</div>
+              <div>
+                <div class="user-name" id="user-name">Siti Rahmawati</div>
+                <div class="user-role" id="user-role">Bendahara Sekolah</div>
+              </div>
+            </div>
+            <div style="font-size:10.5px; color:var(--text-muted); padding:0 6px;">
+              Ikon: Solar (480 Design, CC BY 4.0) &amp; Sticker (MIT)
+            </div>
+          </div>
+        </aside>
+
+        <!-- MAIN AREA -->
+        <div class="main-area">
+          <!-- TOPBAR -->
+          <header class="topbar no-print">
+            <div class="topbar-left">
+              <button class="btn btn-icon mobile-menu-btn" type="button" aria-label="Buka menu navigasi" data-toast="Di aplikasi nyata, tombol ini membuka drawer navigasi mobile.">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+              </button>
+              <div>
+                <h1 class="topbar-title" id="page-title">Dashboard Kas</h1>
+              </div>
+              <span class="badge badge-info pembaca-only">Hanya Lihat</span>
+            </div>
+
+            <div class="topbar-actions">
+              <div class="topbar-filters" style="display:flex; gap:8px; align-items:center;">
+                <label class="sr-only" for="filter-period">Pilih periode</label>
+                <select id="filter-period" class="select-ctrl select-ctrl-sm">
+                  <option value="2026-11" selected>November 2026</option>
+                  <option value="2026-10">Oktober 2026 (Terkunci)</option>
+                </select>
+                <label class="sr-only" for="filter-account">Pilih akun</label>
+                <select id="filter-account" class="select-ctrl select-ctrl-sm">
+                  <option value="all">Semua Akun</option>
+                  <option value="bank">Rekening Sekolah</option>
+                  <option value="cash">Kas Tunai</option>
+                </select>
+              </div>
+              <button class="btn btn-icon" id="theme-quick-btn" type="button" title="Ganti tema terang/gelap" aria-label="Ganti tema terang atau gelap">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              </button>
+              <button class="btn btn-soft bendahara-only topbar-desktop-cta" type="button" data-nav="ocr">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Pindai Kuitansi
+              </button>
+              <button class="btn btn-primary bendahara-only topbar-desktop-cta" type="button" data-toast="Membuka modal Tambah Transaksi (wajib pilih Sumber Dana, bukti wajib >= Rp100.000).">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Tambah Transaksi
+              </button>
+            </div>
+          </header>
+
+          <!-- MOBILE QUICK ACTION BAR (<= 700px, target >= 44px) -->
+          <div class="mobile-quick-bar bendahara-only no-print">
+            <button class="btn btn-primary" type="button" data-nav="ocr">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Pindai Kuitansi
+            </button>
+            <button class="btn" type="button" data-toast="Membuka form Tambah Transaksi di mobile (Comfortable 44px).">+ Tambah</button>
+          </div>
+
+          <!-- ============================================================
+               KONTEN 5 LAYAR
+               ============================================================ -->
+          <main class="content">
+            <!-- LAYAR 1: LOGIN & SHELL -->
+            <section id="screen-login" class="screen" aria-label="Layar Login">
+              <div class="login-grid">
+                <div class="login-aside">
+                  <div>
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:22px;">
+                      <div style="width:42px;height:42px;border-radius:10px;background:#ffffff;color:#047857;display:grid;place-items:center;font-weight:800;font-family:var(--font-heading);">SD</div>
+                      <div>
+                        <div style="font-weight:700;font-size:15px;">SD Muhammadiyah Harapan</div>
+                        <div style="font-size:12px;color:#a7f3d0;">Sistem Pencatatan Kas Sekolah</div>
+                      </div>
+                    </div>
+                    <h2>Pencatatan kas rapi, bukti tersimpan, laporan siap diperiksa.</h2>
+                    <p style="margin-top:10px;">Foto kuitansi dibaca otomatis menjadi draf lalu diperiksa bendahara sebelum masuk buku kas.</p>
+                  </div>
+
+                  <div style="display:flex; flex-direction:column; gap:12px;">
+                    <div class="login-feature">
+                      <span>✓</span>
+                      <span>Saldo awal, saldo berjalan, dan rekap per sumber dana dihitung otomatis.</span>
+                    </div>
+                    <div class="login-feature">
+                      <span>✓</span>
+                      <span>Akses privat berbasis peran: Bendahara (utama &amp; cadangan) serta Pembaca.</span>
+                    </div>
+                    <div class="login-feature">
+                      <span>✓</span>
+                      <span>Jejak perubahan lengkap (audit log) dan penguncian tutup periode bulanan.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="login-wrap">
+                  <form class="login-card" onsubmit="event.preventDefault(); showScreen('dashboard'); showToast('Simulasi login berhasil sebagai ' + (currentRole === 'bendahara' ? 'Bendahara' : 'Pembaca') + '.');">
+                    <div>
+                      <h2 style="font-size:20px;">Masuk ke Buku Kas</h2>
+                      <p class="muted" style="margin:4px 0 0; font-size:13px;">Gunakan email dan kata sandi yang dibuat oleh Bendahara Sekolah.</p>
+                    </div>
+
+                    <div class="banner banner-info" style="font-size:12px;">
+                      <div>
+                        <strong>Akses Terbatas (FR-AUTH-07)</strong>
+                        Registrasi publik dimatikan. Jika akun dinonaktifkan, sesi akan langsung ditolak (FR-AUTH-08).
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="login-email">Alamat Email</label>
+                      <input id="login-email" class="input-ctrl" type="email" value="bendahara@sdmuh-harapan.sch.id" required />
+                    </div>
+                    <div class="field">
+                      <label for="login-pass">
+                        <span>Kata Sandi</span>
+                        <a href="#" onclick="event.preventDefault(); showToast('Tautan reset kata sandi dikirim ke email (FR-AUTH-03).');" style="font-weight:500; color:var(--brand-primary); text-decoration:none; font-size:12px;">Lupa kata sandi?</a>
+                      </label>
+                      <input id="login-pass" class="input-ctrl" type="password" value="••••••••••" required />
+                    </div>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-secondary); cursor:pointer;">
+                      <input type="checkbox" style="accent-color:var(--brand-primary); width:16px; height:16px;" checked />
+                      Ingat saya di perangkat ini
+                    </label>
+                    <button type="submit" class="btn btn-primary btn-lg" style="justify-content:center; width:100%;">Masuk</button>
+                    <div style="text-align:center; font-size:11.5px; color:var(--text-muted);">
+                      Akun dikelola oleh Bendahara Sekolah.
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </section>
+
+            <!-- LAYAR 2: DASHBOARD -->
+            <section id="screen-dashboard" class="screen active" aria-label="Dashboard">
+              <!-- Period closed warning preview (muncul saat pilih Oktober) -->
+              <div id="period-closed-banner" class="banner banner-info hidden">
+                <div>
+                  <strong>Periode Oktober 2026 Terkunci (BR-04)</strong>
+                  Transaksi pada periode ini tidak dapat ditambah, diubah, atau dibatalkan.
+                </div>
+              </div>
+
+              <div class="kpi-grid">
+                <div class="kpi-card is-primary">
+                  <div class="kpi-head">
+                    <span>Saldo Akhir</span>
+                    <div class="kpi-icon" style="background:rgba(255,255,255,0.18);">
+                      <!-- Bold Duotone style -->
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="2" y="6" width="20" height="14" rx="3" fill="currentColor" opacity="0.35"/>
+                        <path d="M2 9.5h20M16 14h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M6 6V5a2 2 0 0 1 2-2h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="kpi-value tabular-nums" id="kpi-ending">Rp19.850.000</div>
+                  <div class="kpi-meta" id="kpi-ending-sub">Per 30 Nov 2026 · Gabungan</div>
+                </div>
+
+                <div class="kpi-card">
+                  <div class="kpi-head">
+                    <span>Saldo Awal</span>
+                    <div class="kpi-icon" style="background:var(--bg-subtle); color:var(--brand-accent);">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" opacity="0.25"/>
+                        <circle cx="12" cy="12" r="3.5" fill="currentColor"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="kpi-value tabular-nums" id="kpi-opening">Rp12.500.000</div>
+                  <div class="kpi-meta">Per 1 Nov 2026</div>
+                </div>
+
+                <div class="kpi-card">
+                  <div class="kpi-head">
+                    <span>Total Kas Masuk</span>
+                    <div class="kpi-icon" style="background:var(--in-bg); color:var(--in-fg);">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9.5" fill="currentColor" opacity="0.25"/>
+                        <path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="kpi-value tabular-nums" style="color:var(--in-fg);" id="kpi-in">Rp12.150.000</div>
+                  <div class="kpi-meta" id="kpi-in-count">3 transaksi aktif</div>
+                </div>
+
+                <div class="kpi-card">
+                  <div class="kpi-head">
+                    <span>Total Kas Keluar</span>
+                    <div class="kpi-icon" style="background:var(--out-bg); color:var(--out-fg);">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9.5" fill="currentColor" opacity="0.25"/>
+                        <path d="M8 12h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="kpi-value tabular-nums" style="color:var(--out-fg);" id="kpi-out">Rp4.800.000</div>
+                  <div class="kpi-meta" id="kpi-out-count">4 aktif · 1 batal (void)</div>
+                </div>
+              </div>
+
+              <!-- Grafik Arus Kas -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 style="font-size:15.5px;">Grafik Arus Kas Mingguan</h2>
+                    <div class="muted" style="font-size:12px;">Perbandingan penerimaan dan pengeluaran aktif (November 2026)</div>
+                  </div>
+                  <div class="chart-legend">
+                    <span><span class="legend-dot" style="background:var(--in-fg);"></span>Kas Masuk</span>
+                    <span><span class="legend-dot" style="background:var(--out-fg);"></span>Kas Keluar</span>
+                  </div>
+                </div>
+                <div class="card-body chart-wrap">
+                  <svg viewBox="0 0 680 210" style="width:100%; min-width:520px; height:auto; display:block;" role="img" aria-label="Grafik batang arus kas mingguan November 2026">
+                    <!-- Grid horizontal -->
+                    <line x1="65" y1="20" x2="660" y2="20" stroke="var(--border-default)" stroke-dasharray="4 4"/>
+                    <line x1="65" y1="65" x2="660" y2="65" stroke="var(--border-default)" stroke-dasharray="4 4"/>
+                    <line x1="65" y1="110" x2="660" y2="110" stroke="var(--border-default)" stroke-dasharray="4 4"/>
+                    <line x1="65" y1="155" x2="660" y2="155" stroke="var(--border-strong)"/>
+                    <!-- Label sumbu Y (maks 9 jt) -->
+                    <text x="58" y="24" text-anchor="end" fill="var(--text-secondary)" font-size="10.5" class="tabular-nums">9 jt</text>
+                    <text x="58" y="69" text-anchor="end" fill="var(--text-secondary)" font-size="10.5" class="tabular-nums">6 jt</text>
+                    <text x="58" y="114" text-anchor="end" fill="var(--text-secondary)" font-size="10.5" class="tabular-nums">3 jt</text>
+                    <text x="58" y="159" text-anchor="end" fill="var(--text-secondary)" font-size="10.5" class="tabular-nums">0</text>
+                    <!-- M1 (1-7 Nov): Masuk 10.9jt? Wait: 2 Nov BOS 8.5jt + 6 Nov SPP 2.4jt = 10.9jt; Keluar 4 Nov 0.45jt. Let's plot per 4 periode tanggal yg akurat! -->
+                    <!-- Menggunakan skala tepat: 12 jt -> tinggi 135px (11.25 px / jt) -->
+                    <!-- Revisi label Y ke 0, 4, 8, 12 jt di JS agar selalu akurat sesuai filter akun -->
+                    <g id="dashboard-chart-bars"></g>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Daftar Transaksi Terbaru -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 style="font-size:15.5px;">Transaksi Terbaru</h2>
+                    <div class="muted" style="font-size:12px;">Menampilkan 5 baris terakhir periode terpilih</div>
+                  </div>
+                  <button class="btn btn-sm" type="button" data-nav="ledger" data-ledger-mode="all">Lihat Semua di Buku Kas →</button>
+                </div>
+                <div class="table-scroll">
+                  <table class="ledger-table density-compact" style="min-width:640px;">
+                    <thead>
+                      <tr>
+                        <th>Tanggal</th>
+                        <th>Uraian &amp; Penerima</th>
+                        <th>Sumber Dana</th>
+                        <th>Akun</th>
+                        <th class="text-right">Masuk</th>
+                        <th class="text-right">Keluar</th>
+                        <th class="text-right">Saldo Berjalan</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dashboard-recent-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- LAYAR 3: BUKU KAS, KAS MASUK, KAS KELUAR -->
+            <section id="screen-ledger" class="screen" aria-label="Buku Kas">
+              <div class="card">
+                <div class="card-header">
+                  <div class="toolbar" style="width:100%;">
+                    <div class="pill-tabs" role="tablist" aria-label="Mode tampilan buku kas">
+                      <button class="pill-tab active" data-ledger-tab="all" role="tab">Semua (Buku Kas)</button>
+                      <button class="pill-tab" data-ledger-tab="in" role="tab">Kas Masuk</button>
+                      <button class="pill-tab" data-ledger-tab="out" role="tab">Kas Keluar</button>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                      <div class="pill-tabs" aria-label="Kerapatan tabel">
+                        <button class="pill-tab active" data-density="compact" title="Tampilan padat ala spreadsheet">Padat</button>
+                        <button class="pill-tab" data-density="comfortable" title="Tampilan lega dan nyaman">Nyaman</button>
+                      </div>
+                      <button class="btn btn-sm" id="toggle-empty-btn" type="button">Tampilkan Empty-State</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="lampiran-b-note" class="banner banner-info hidden" style="margin:12px 16px 0; font-size:12.5px;">
+                  <div>
+                    <strong>Aturan Lampiran B Berlaku</strong>
+                    Baris lawan jenis disembunyikan, namun <strong>Saldo Berjalan tetap menghitung seluruh transaksi aktif</strong> pada periode ini agar selalu cocok dengan Buku Kas.
+                  </div>
+                </div>
+
+                <!-- Tabel Buku Kas -->
+                <div id="ledger-table-wrap" class="table-scroll" style="margin-top:8px;">
+                  <table id="ledger-main-table" class="ledger-table density-compact">
+                    <thead>
+                      <tr>
+                        <th>Tanggal</th>
+                        <th>Uraian &amp; Toko/Penerima</th>
+                        <th>Kategori</th>
+                        <th>Sumber Dana</th>
+                        <th>Akun</th>
+                        <th>No. Bukti</th>
+                        <th class="text-right">Kas Masuk</th>
+                        <th class="text-right">Kas Keluar</th>
+                        <th class="text-right">Saldo Berjalan</th>
+                        <th class="text-center">Status / Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ledger-body"></tbody>
+                  </table>
+                </div>
+
+                <!-- Empty State (Ilustrasi gaya withicons Sticker) -->
+                <div id="ledger-empty-state" class="empty-state hidden">
+                  <!-- Sticker multicolor SVG placeholder representing @icons-d2/vue/sticker -->
+                  <svg width="84" height="84" viewBox="0 0 84 84" fill="none" role="img" aria-label="Ilustrasi buku kas kosong">
+                    <rect x="8" y="14" width="68" height="58" rx="14" fill="#ffffff" stroke="#0f172a" stroke-width="3"/>
+                    <path d="M12 28C12 22.477 16.477 18 22 18H36L42 26H62C67.523 26 72 30.477 72 36V60C72 65.523 67.523 70 62 70H22C16.477 70 12 65.523 12 60V28Z" fill="#a7f3d0" stroke="#0f172a" stroke-width="2.5"/>
+                    <rect x="26" y="38" width="32" height="18" rx="5" fill="#fef08a" stroke="#0f172a" stroke-width="2.2"/>
+                    <circle cx="36" cy="47" r="2.2" fill="#0f172a"/>
+                    <circle cx="48" cy="47" r="2.2" fill="#0f172a"/>
+                    <path d="M39 51.5C40.5 53 43.5 53 45 51.5" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                  <h3 style="font-size:17px;">Belum ada transaksi pada periode ini</h3>
+                  <p>Mulai catat penerimaan atau pengeluaran sekolah dengan memindai foto kuitansi atau mengisi form transaksi manual.</p>
+                  <div class="bendahara-only" style="display:flex; gap:8px; margin-top:6px;">
+                    <button class="btn btn-primary" type="button" data-nav="ocr">Pindai Kuitansi</button>
+                    <button class="btn" type="button" data-toast="Membuka form Tambah Transaksi.">+ Tambah Transaksi</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- LAYAR 4: PINDAI & VERIFIKASI OCR -->
+            <section id="screen-ocr" class="screen" aria-label="Pindai dan Verifikasi Kuitansi OCR">
+              <div class="toolbar">
+                <div>
+                  <h2 style="font-size:18px;">Verifikasi Draf Kuitansi OCR</h2>
+                  <div class="muted" style="font-size:12.5px;">Scan #OCR-2026-014 · 3 foto kuitansi panjang · Status: <span id="ocr-status-badge" class="badge badge-warn">needs_review</span></div>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                  <button class="btn btn-sm btn-danger-ghost" id="toggle-ocr-fail-btn" type="button">Simulasikan OCR Gagal (FR-OCR-10)</button>
+                  <button class="btn btn-sm" type="button" data-toast="Membuka draf baru (1–5 foto, kompresi klien max 1600px JPEG 0.82).">+ Pindai Baru</button>
+                </div>
+              </div>
+
+              <div class="ocr-grid">
+                <!-- Panel Kiri: Foto Multi-Slide Zoomable -->
+                <div class="card">
+                  <div class="card-header">
+                    <strong style="font-size:13.5px;">Pratinjau Kuitansi (<span id="slide-counter">1/3</span>)</strong>
+                    <div style="display:flex; gap:6px;">
+                      <button class="btn btn-sm" id="zoom-toggle-btn" type="button">Perbesar</button>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="photo-stage">
+                      <div class="receipt-mock" id="receipt-preview">
+                        <!-- Isi di-render JS sesuai slide 1..3 -->
+                      </div>
+                    </div>
+                    <div class="thumb-strip" role="tablist" aria-label="Pilih foto sambungan kuitansi">
+                      <button class="thumb-btn active" data-slide="0" role="tab">Foto 1: Atas</button>
+                      <button class="thumb-btn" data-slide="1" role="tab">Foto 2: Tengah</button>
+                      <button class="thumb-btn" data-slide="2" role="tab">Foto 3: Total</button>
+                      <button class="thumb-btn bendahara-only" type="button" style="border-style:dashed;" data-toast="Pilih foto ke-4 atau ke-5 (maksimal 5 foto per scan, FR-OCR-01).">+ Tambah (3/5)</button>
+                    </div>
+                    <div class="muted" style="font-size:11.5px; margin-top:10px;">
+                      Foto telah dikompresi (maks 1600 px, JPEG 0,82) dan metadata EXIF/GPS dihapus otomatis.
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Panel Kanan: Form Verifikasi human-in-the-loop -->
+                <div class="card">
+                  <div class="card-body" style="display:flex; flex-direction:column; gap:14px;">
+                    <div id="ocr-banner-review" class="banner banner-warn">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="flex-shrink:0; color:var(--warn-icon);" aria-hidden="true"><path d="M12 3L2 20h20L12 3z" fill="currentColor" opacity="0.22"/><path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 3L2 20h20L12 3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                      <div>
+                        <strong>Perlu Diperiksa — Draf belum masuk buku kas</strong>
+                        Cocokkan seluruh angka dengan foto kuitansi di samping. Kolom kuning memiliki keyakinan di bawah 75%.
+                      </div>
+                    </div>
+
+                    <div id="ocr-banner-failed" class="banner banner-danger hidden">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="currentColor" opacity="0.22"/><path d="M15 9l-6 6M9 9l6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                      <div>
+                        <strong>OCR gagal membaca kuitansi (timeout)</strong>
+                        Tenang — Anda tetap dapat mengisi form secara manual di bawah dengan seluruh foto kuitansi tetap terlihat (FR-OCR-10).
+                      </div>
+                    </div>
+
+                    <div class="banner banner-info" style="font-size:12px;">
+                      <div>
+                        <strong>Peringatan Duplikat (tidak memblokir — FR-TRX-07)</strong>
+                        Ditemukan 1 transaksi lain dengan toko dan tanggal berdekatan. Pastikan kuitansi ini bukan foto ulang.
+                      </div>
+                    </div>
+
+                    <form id="ocr-form" style="display:flex; flex-direction:column; gap:12px;" onsubmit="event.preventDefault(); showToast('Simulasi: transaksi OCR tersimpan, 3 foto terlampir, koreksi dicatat ke ocr_corrections (FR-OCR-09).');">
+                      <div class="form-grid-2">
+                        <div class="field is-low-conf" data-ocr-field="total">
+                          <label for="ocr-total">
+                            <span>Nominal Total (Rp) *</span>
+                            <span class="badge badge-warn">Keyakinan 68%</span>
+                          </label>
+                          <input id="ocr-total" class="input-ctrl tabular-nums ocr-watch" type="text" value="345000" required />
+                          <span class="field-hint">Bukti wajib aktif (≥ Rp100.000). Mohon cek digit akhir!</span>
+                        </div>
+                        <div class="field" data-ocr-field="date">
+                          <label for="ocr-date">
+                            <span>Tanggal Kuitansi *</span>
+                            <span class="badge badge-info">Keyakinan 91%</span>
+                          </label>
+                          <input id="ocr-date" class="input-ctrl tabular-nums ocr-watch" type="date" value="2026-11-24" required />
+                        </div>
+                      </div>
+
+                      <div class="form-grid-2">
+                        <div class="field" data-ocr-field="vendor">
+                          <label for="ocr-vendor">
+                            <span>Nama Toko / Penerima *</span>
+                            <span class="badge badge-info">Keyakinan 94%</span>
+                          </label>
+                          <input id="ocr-vendor" class="input-ctrl ocr-watch" type="text" value="Toko ATK Barokah" required />
+                        </div>
+                        <div class="field">
+                          <label for="ocr-receipt-type">
+                            <span>Jenis Kuitansi</span>
+                            <span id="handwritten-badge" class="badge badge-void hidden">Tulis Tangan</span>
+                          </label>
+                          <select id="ocr-receipt-type" class="select-ctrl ocr-watch">
+                            <option value="struk">Struk</option>
+                            <option value="nota_cetak" selected>Nota Cetak</option>
+                            <option value="tulis_tangan">Tulis Tangan</option>
+                            <option value="bukti_transfer">Bukti Transfer</option>
+                            <option value="lainnya">Lainnya</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="form-grid-2">
+                        <div class="field">
+                          <label for="ocr-account">Akun Pembayaran *</label>
+                          <select id="ocr-account" class="select-ctrl ocr-watch">
+                            <option value="cash" selected>Kas Tunai (Saldo: Rp3.070.000)</option>
+                            <option value="bank">Rekening Sekolah (Saldo: Rp16.780.000)</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label for="ocr-category">Kategori Pengeluaran *</label>
+                          <select id="ocr-category" class="select-ctrl ocr-watch">
+                            <option selected>ATK &amp; Perlengkapan</option>
+                            <option>Konsumsi Rapat</option>
+                            <option>Listrik &amp; Internet</option>
+                            <option>Pemeliharaan Sarana</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="form-grid-2">
+                        <div class="field">
+                          <label for="ocr-fund">Sumber Dana (Wajib) *</label>
+                          <select id="ocr-fund" class="select-ctrl ocr-watch">
+                            <option selected>Dana BOS</option>
+                            <option>SPP</option>
+                            <option>Komite</option>
+                            <option>Donasi</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label for="ocr-desc">Keterangan *</label>
+                          <input id="ocr-desc" class="input-ctrl ocr-watch" type="text" value="Pembelian kertas HVS, spidol & tinta printer" required />
+                        </div>
+                      </div>
+
+                      <label class="confirm-box" for="ocr-confirm-check">
+                        <input type="checkbox" id="ocr-confirm-check" />
+                        <span>Saya sudah mencocokkan seluruh draf (tanggal, nominal, toko, akun, kategori, sumber dana) dengan kuitansi fisik.</span>
+                      </label>
+
+                      <div id="ocr-reset-notice" class="reset-notice hidden" aria-live="polite">
+                        Centang konfirmasi direset otomatis karena ada perubahan field (FR-OCR-08). Silakan centang ulang sebelum menyimpan.
+                      </div>
+
+                      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; padding-top:4px;">
+                        <button class="btn btn-danger-ghost" type="button" data-toast="Draf dibuang (status: discarded) beserta file privat terkait.">Buang Draf</button>
+                        <button class="btn btn-primary btn-lg" id="ocr-save-btn" type="submit" disabled>Simpan ke Buku Kas</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- LAYAR 5: LAPORAN BULANAN -->
+            <section id="screen-report" class="screen" aria-label="Laporan Bulanan">
+              <div class="card no-print">
+                <div class="card-body toolbar">
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                    <label for="report-template" style="font-size:12.5px; font-weight:600;">Template:</label>
+                    <select id="report-template" class="select-ctrl select-ctrl-sm">
+                      <option value="standard" selected>Template Standar Sekolah</option>
+                      <option value="compact">Ringkas (Tanpa Daftar Bukti)</option>
+                    </select>
+                    <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--text-secondary); cursor:pointer;">
+                      <input type="checkbox" id="report-show-void" style="accent-color:var(--brand-primary);" />
+                      Tampilkan baris batal (void)
+                    </label>
+                  </div>
+                  <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <button class="btn btn-primary btn-sm" type="button" onclick="window.print()">Cetak Laporan</button>
+                    <button class="btn btn-sm" type="button" data-toast="Ekspor PDF (DomPDF murni PHP) dengan angka identik layar (FR-RPT-05).">Unduh PDF</button>
+                    <button class="btn btn-sm" type="button" data-toast="Ekspor Excel (Laravel Excel 4.x) dengan angka identik layar (FR-RPT-05).">Unduh Excel</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kanvas Kertas A4 (Selalu terang walau Dark Mode aktif) -->
+              <article class="report-paper" aria-label="Pratinjau dokumen laporan bulanan">
+                <div class="report-kop">
+                  <div style="width:52px;height:52px;border-radius:10px;background:#047857;color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;font-family:var(--font-heading);flex-shrink:0;">SD</div>
+                  <div>
+                    <h2>SD MUHAMMADIYAH HARAPAN</h2>
+                    <p>Jl. Pendidikan No. 45, Yogyakarta · Telp. (0274) 555-0192</p>
+                  </div>
+                </div>
+
+                <div class="report-title">
+                  <h3>LAPORAN KAS BULANAN</h3>
+                  <p>Periode: November 2026 · Akun: Gabungan (Rekening Sekolah &amp; Kas Tunai)</p>
+                </div>
+
+                <div class="report-summary">
+                  <div class="report-sum-box">
+                    <span>Saldo Awal</span>
+                    <strong class="tabular-nums">Rp12.500.000</strong>
+                  </div>
+                  <div class="report-sum-box">
+                    <span>Total Kas Masuk</span>
+                    <strong class="tabular-nums" style="color:#059669;">Rp12.150.000</strong>
+                  </div>
+                  <div class="report-sum-box">
+                    <span>Total Kas Keluar</span>
+                    <strong class="tabular-nums" style="color:#be123c;">Rp4.800.000</strong>
+                  </div>
+                  <div class="report-sum-box" style="background:#ecfdf5; border-color:#047857;">
+                    <span>Saldo Akhir</span>
+                    <strong class="tabular-nums" style="color:#047857;">Rp19.850.000</strong>
+                  </div>
+                </div>
+
+                <div class="table-scroll">
+                  <table class="report-table">
+                    <thead>
+                      <tr>
+                        <th>Tanggal</th>
+                        <th>No. Bukti</th>
+                        <th>Uraian &amp; Penerima</th>
+                        <th>Sumber Dana</th>
+                        <th class="text-right">Masuk</th>
+                        <th class="text-right">Keluar</th>
+                        <th class="text-right">Saldo Berjalan</th>
+                      </tr>
+                    </thead>
+                    <tbody id="report-trx-body"></tbody>
+                  </table>
+                </div>
+
+                <div class="recap-grid">
+                  <div>
+                    <div class="recap-title">Rekap per Kategori</div>
+                    <table class="report-table">
+                      <thead>
+                        <tr><th>Kategori</th><th class="text-right">Masuk</th><th class="text-right">Keluar</th></tr>
+                      </thead>
+                      <tbody id="report-recap-category"></tbody>
+                    </table>
+                  </div>
+                  <div>
+                    <div class="recap-title">Rekap per Akun</div>
+                    <table class="report-table">
+                      <thead>
+                        <tr><th>Akun</th><th class="text-right">Saldo Akhir</th></tr>
+                      </thead>
+                      <tbody id="report-recap-account"></tbody>
+                    </table>
+                  </div>
+                  <div>
+                    <div class="recap-title">Rekap per Sumber Dana (Arus)</div>
+                    <table class="report-table">
+                      <thead>
+                        <tr><th>Sumber Dana</th><th class="text-right">Masuk</th><th class="text-right">Keluar</th></tr>
+                      </thead>
+                      <tbody id="report-recap-fund"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div id="report-proofs-section">
+                  <div class="recap-title">Daftar Nomor Bukti (FR-RPT-06)</div>
+                  <table class="report-table">
+                    <thead>
+                      <tr><th>No. Bukti</th><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th class="text-right">Nominal</th></tr>
+                    </thead>
+                    <tbody id="report-proofs-body"></tbody>
+                  </table>
+                </div>
+
+                <div class="sign-grid">
+                  <div>
+                    <div>Mengetahui,</div>
+                    <div>Kepala Sekolah</div>
+                    <div class="sign-space"></div>
+                    <div class="sign-name">Drs. H. Ahmad Fauzi</div>
+                  </div>
+                  <div>
+                    <div>Yogyakarta, 30 November 2026</div>
+                    <div>Bendahara Sekolah</div>
+                    <div class="sign-space"></div>
+                    <div class="sign-name">Siti Rahmawati, S.E.</div>
+                  </div>
+                </div>
+              </article>
+            </section>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    // ============================================================
+    // DATA DEMO KONSISTEN (November 2026 — Saldo Awal = Rp12.500.000)
+    // ============================================================
+    const OPENING_BALANCES = { bank: 10800000, cash: 1700000 };
+    const TRANSACTIONS = [
+      { id: 1, date: '2026-11-02', ref: 'BKM-2611-001', type: 'in',  account: 'bank', accountLabel: 'Rekening Sekolah', category: 'Dana BOS',            fund: 'BOS',    desc: 'Pencairan Dana BOS Tahap IV',               counterparty: 'Kemendikdasmen',      amount: 8500000, status: 'posted', voidReason: '' },
+      { id: 2, date: '2026-11-04', ref: 'BKK-2611-001', type: 'out', account: 'cash', accountLabel: 'Kas Tunai',        category: 'ATK & Perlengkapan',  fund: 'Komite', desc: 'Belanja kertas, spidol, map ujian',         counterparty: 'Toko Sumber Ilmu',    amount: 450000,  status: 'posted', voidReason: '' },
+      { id: 3, date: '2026-11-06', ref: 'BKM-2611-002', type: 'in',  account: 'cash', accountLabel: 'Kas Tunai',        category: 'SPP',                 fund: 'SPP',    desc: 'Penerimaan SPP harian (agregat)',           counterparty: 'Wali Murid',          amount: 2400000, status: 'posted', voidReason: '' },
+      { id: 4, date: '2026-11-09', ref: 'BKK-2611-002', type: 'out', account: 'cash', accountLabel: 'Kas Tunai',        category: 'Konsumsi Rapat',      fund: 'Komite', desc: 'Snack rapat komite & guru',                 counterparty: 'Warung Bu Siti',      amount: 850000,  status: 'void',   voidReason: 'Salah nominal input, dicatat ulang' },
+      { id: 5, date: '2026-11-09', ref: 'BKK-2611-003', type: 'out', account: 'cash', accountLabel: 'Kas Tunai',        category: 'Konsumsi Rapat',      fund: 'Komite', desc: 'Snack rapat komite & guru (koreksi)',       counterparty: 'Warung Bu Siti',      amount: 580000,  status: 'posted', voidReason: '' },
+      { id: 6, date: '2026-11-12', ref: 'BKK-2611-004', type: 'out', account: 'bank', accountLabel: 'Rekening Sekolah', category: 'Listrik & Internet',  fund: 'BOS',    desc: 'Tagihan listrik & internet bulan Nov',      counterparty: 'PLN & IndiHome',      amount: 1620000, status: 'posted', voidReason: '' },
+      { id: 7, date: '2026-11-18', ref: 'BKM-2611-003', type: 'in',  account: 'bank', accountLabel: 'Rekening Sekolah', category: 'Donasi',              fund: 'Donasi', desc: 'Sumbangan sarana perpustakaan',             counterparty: 'Alumni Angkatan 2012',amount: 1250000, status: 'posted', voidReason: '' },
+      { id: 8, date: '2026-11-23', ref: 'BKK-2611-005', type: 'out', account: 'bank', accountLabel: 'Rekening Sekolah', category: 'Pemeliharaan Sarana', fund: 'BOS',    desc: 'Perbaikan kanopi & pengecatan kelas 4',     counterparty: 'CV Jaya Mandiri',     amount: 2150000, status: 'posted', voidReason: '' }
+    ];
+
+    const RECEIPT_SLIDES = [
+      `<div style="text-align:center;font-weight:700;">TOKO ATK BAROKAH</div>
+       <div style="text-align:center;font-size:10px;">Jl. Kaliurang Km 5, Yogyakarta</div>
+       <div class="receipt-hr"></div>
+       <div class="receipt-row"><span>Tgl:</span><span class="receipt-highlight">24/11/2026</span></div>
+       <div class="receipt-row"><span>No :</span><span>NB-8841</span></div>
+       <div class="receipt-hr"></div>
+       <div class="receipt-row"><span>2x Kertas HVS A4 80g</span><span>116.000</span></div>
+       <div class="receipt-row"><span>1x Spidol Whiteboard</span><span>64.000</span></div>
+       <div style="text-align:center;margin-top:8px;color:#64748b;">— berlanjut ke foto 2 —</div>`,
+      `<div style="text-align:center;font-size:10px;color:#64748b;">— sambungan dari foto 1 —</div>
+       <div class="receipt-hr"></div>
+       <div class="receipt-row"><span>1x Spidol Whiteboard</span><span>64.000</span></div>
+       <div class="receipt-row"><span>2x Tinta Printer Hitam</span><span>130.000</span></div>
+       <div class="receipt-row"><span>1x Map Snelhecter</span><span>35.000</span></div>
+       <div style="text-align:center;margin-top:8px;color:#64748b;">— berlanjut ke foto 3 —</div>`,
+      `<div style="text-align:center;font-size:10px;color:#64748b;">— sambungan dari foto 2 —</div>
+       <div class="receipt-hr"></div>
+       <div class="receipt-row"><span>Subtotal</span><span>345.000</span></div>
+       <div class="receipt-row"><span>Diskon</span><span>0</span></div>
+       <div class="receipt-hr"></div>
+       <div class="receipt-row" style="font-size:13px;font-weight:700;"><span>TOTAL</span><span class="receipt-highlight">Rp345.000</span></div>
+       <div class="receipt-row"><span>Tunai</span><span>350.000</span></div>
+       <div class="receipt-row"><span>Kembali</span><span>5.000</span></div>
+       <div style="text-align:center;margin-top:8px;">Terima kasih</div>`
+    ];
+
+    const SCREEN_TITLES = {
+      login: 'Login & App Shell',
+      dashboard: 'Dashboard Kas',
+      ledger: 'Buku Kas',
+      ocr: 'Pindai & Verifikasi Kuitansi',
+      report: 'Laporan Bulanan'
+    };
+
+    const rupiahFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+    function formatRupiah(n) { return rupiahFmt.format(n).replace(/\s+/g, ''); }
+    function formatDateId(iso) {
+      const [y, m, d] = iso.split('-');
+      const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+      return `${d} ${months[Number(m) - 1]} ${y}`;
+    }
+
+    // State
+    let currentScreen = 'dashboard';
+    let currentAccount = 'all';
+    let currentLedgerMode = 'all';
+    let currentDensity = localStorage.getItem('kas_table_density') || 'compact';
+    let currentRole = 'bendahara';
+    let showEmptyState = false;
+    let currentSlide = 0;
+    let isZoomed = false;
+    let isOcrFailed = false;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    // Single Source of Truth perhitungan saldo (setara LedgerService)
+    function computeLedger(accountFilter) {
+      const opening = accountFilter === 'all'
+        ? OPENING_BALANCES.bank + OPENING_BALANCES.cash
+        : OPENING_BALANCES[accountFilter];
+
+      const scoped = TRANSACTIONS
+        .filter(t => accountFilter === 'all' || t.account === accountFilter)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+
+      let running = opening;
+      let totalIn = 0;
+      let totalOut = 0;
+      let inCount = 0;
+      let outCount = 0;
+      let voidCount = 0;
+
+      const rows = scoped.map(t => {
+        if (t.status === 'posted') {
+          if (t.type === 'in') { running += t.amount; totalIn += t.amount; inCount++; }
+          else { running -= t.amount; totalOut += t.amount; outCount++; }
+        } else {
+          voidCount++;
+        }
+        return { ...t, runningBalance: running };
+      });
+
+      return { opening, rows, totalIn, totalOut, ending: opening + totalIn - totalOut, inCount, outCount, voidCount };
+    }
+
+    // Render Dashboard
+    function renderDashboard() {
+      const data = computeLedger(currentAccount);
+      document.getElementById('kpi-ending').textContent = formatRupiah(data.ending);
+      document.getElementById('kpi-opening').textContent = formatRupiah(data.opening);
+      document.getElementById('kpi-in').textContent = formatRupiah(data.totalIn);
+      document.getElementById('kpi-out').textContent = formatRupiah(data.totalOut);
+      document.getElementById('kpi-in-count').textContent = `${data.inCount} transaksi aktif`;
+      document.getElementById('kpi-out-count').textContent = `${data.outCount} aktif` + (data.voidCount ? ` · ${data.voidCount} batal (void)` : '');
+      const labelAcc = currentAccount === 'all' ? 'Gabungan' : (currentAccount === 'bank' ? 'Rekening Sekolah' : 'Kas Tunai');
+      document.getElementById('kpi-ending-sub').textContent = `Per 30 Nov 2026 · ${labelAcc}`;
+
+      // Chart mingguan (4 pekan)
+      const weeks = [
+        { label: 'M1 (1–7 Nov)',   start: '2026-11-01', end: '2026-11-07', inVal: 0, outVal: 0 },
+        { label: 'M2 (8–14 Nov)',  start: '2026-11-08', end: '2026-11-14', inVal: 0, outVal: 0 },
+        { label: 'M3 (15–21 Nov)', start: '2026-11-15', end: '2026-11-21', inVal: 0, outVal: 0 },
+        { label: 'M4 (22–30 Nov)', start: '2026-11-22', end: '2026-11-30', inVal: 0, outVal: 0 }
+      ];
+      data.rows.filter(r => r.status === 'posted').forEach(r => {
+        const w = weeks.find(wk => r.date >= wk.start && r.date <= wk.end);
+        if (w) {
+          if (r.type === 'in') w.inVal += r.amount;
+          else w.outVal += r.amount;
+        }
+      });
+      const maxVal = Math.max(4000000, ...weeks.map(w => Math.max(w.inVal, w.outVal)));
+      const niceMax = Math.ceil(maxVal / 3000000) * 3000000;
+      const svgBars = document.getElementById('dashboard-chart-bars');
+      const yLabels = [
+        { y: 24, v: niceMax },
+        { y: 69, v: niceMax * 2 / 3 },
+        { y: 114, v: niceMax / 3 },
+        { y: 159, v: 0 }
+      ];
+      const svgEl = svgBars.parentElement;
+      const oldTexts = svgEl.querySelectorAll('text');
+      oldTexts.forEach(t => t.remove());
+
+      let html = '';
+      yLabels.forEach(l => {
+        const txt = l.v === 0 ? '0' : `${Math.round(l.v / 1000000)} jt`;
+        html += `<text x="58" y="${l.y}" text-anchor="end" fill="var(--text-secondary)" font-size="10.5" class="tabular-nums">${txt}</text>`;
+      });
+
+      weeks.forEach((w, i) => {
+        const cx = 140 + i * 148;
+        const hIn = (w.inVal / niceMax) * 135;
+        const hOut = (w.outVal / niceMax) * 135;
+        html += `<rect x="${cx - 26}" y="${155 - hIn}" width="24" height="${Math.max(hIn, 2)}" rx="4" fill="var(--in-fg)"/>`;
+        html += `<rect x="${cx + 2}" y="${155 - hOut}" width="24" height="${Math.max(hOut, 2)}" rx="4" fill="var(--out-fg)"/>`;
+        html += `<text x="${cx}" y="178" text-anchor="middle" fill="var(--text-secondary)" font-size="11.5" font-weight="500">${w.label}</text>`;
+        if (w.inVal > 0) html += `<text x="${cx - 14}" y="${149 - hIn}" text-anchor="middle" fill="var(--in-fg)" font-size="9.5" font-weight="700" class="tabular-nums">${(w.inVal / 1000000).toFixed(1)}jt</text>`;
+        if (w.outVal > 0) html += `<text x="${cx + 14}" y="${149 - hOut}" text-anchor="middle" fill="var(--out-fg)" font-size="9.5" font-weight="700" class="tabular-nums">${(w.outVal / 1000000).toFixed(1)}jt</text>`;
+      });
+      svgBars.innerHTML = html;
+
+      // Recent 5 rows
+      const recent = data.rows.slice(-5).reverse();
+      document.getElementById('dashboard-recent-body').innerHTML = recent.map(r => `
+        <tr class="${r.status === 'void' ? 'row-void' : ''}">
+          <td class="tabular-nums">${formatDateId(r.date)}</td>
+          <td>
+            <div class="${r.status === 'void' ? 'strike' : ''}" style="font-weight:600;">${r.desc}</div>
+            <div style="font-size:11.5px; color:var(--text-secondary);">${r.counterparty}${r.status === 'void' ? ' · <span class="badge badge-void">Batal</span>' : ''}</div>
+          </td>
+          <td><span class="badge badge-brand">${r.fund}</span></td>
+          <td>${r.accountLabel}</td>
+          <td class="text-right tabular-nums ${r.type === 'in' && r.status === 'posted' ? 'amt-in' : ''} ${r.status === 'void' ? 'strike' : ''}">${r.type === 'in' ? formatRupiah(r.amount) : '—'}</td>
+          <td class="text-right tabular-nums ${r.type === 'out' && r.status === 'posted' ? 'amt-out' : ''} ${r.status === 'void' ? 'strike' : ''}">${r.type === 'out' ? formatRupiah(r.amount) : '—'}</td>
+          <td class="text-right tabular-nums amt-bal">${formatRupiah(r.runningBalance)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Render Ledger
+    function renderLedger() {
+      const table = document.getElementById('ledger-main-table');
+      table.classList.remove('density-compact', 'density-comfortable');
+      table.classList.add(currentDensity === 'compact' ? 'density-compact' : 'density-comfortable');
+
+      document.querySelectorAll('[data-density]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.density === currentDensity);
+      });
+      document.querySelectorAll('[data-ledger-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.ledgerTab === currentLedgerMode);
+      });
+
+      document.getElementById('lampiran-b-note').classList.toggle('hidden', currentLedgerMode === 'all' || showEmptyState);
+      document.getElementById('ledger-table-wrap').classList.toggle('hidden', showEmptyState);
+      document.getElementById('ledger-empty-state').classList.toggle('hidden', !showEmptyState);
+      document.getElementById('toggle-empty-btn').textContent = showEmptyState ? 'Kembali ke Tabel' : 'Tampilkan Empty-State';
+
+      if (showEmptyState) return;
+
+      const data = computeLedger(currentAccount);
+      const visible = data.rows.filter(r => currentLedgerMode === 'all' || r.type === currentLedgerMode);
+
+      let html = `
+        <tr class="row-opening">
+          <td class="tabular-nums">01 Nov 2026</td>
+          <td colspan="5">Saldo Awal Periode (${currentAccount === 'all' ? 'Gabungan' : (currentAccount === 'bank' ? 'Rekening Sekolah' : 'Kas Tunai')})</td>
+          <td class="text-right">—</td>
+          <td class="text-right">—</td>
+          <td class="text-right tabular-nums amt-bal">${formatRupiah(data.opening)}</td>
+          <td class="text-center"><span class="badge badge-info">Awal</span></td>
+        </tr>
+      `;
+
+      html += visible.map(r => `
+        <tr class="${r.status === 'void' ? 'row-void' : ''}">
+          <td class="tabular-nums">${formatDateId(r.date)}</td>
+          <td>
+            <div class="${r.status === 'void' ? 'strike' : ''}" style="font-weight:600;">${r.desc}</div>
+            <div style="font-size:11.5px; color:var(--text-secondary);">
+              ${r.counterparty}${r.voidReason ? ` · <em>Alasan: ${r.voidReason}</em>` : ''}
+            </div>
+          </td>
+          <td>${r.category}</td>
+          <td><span class="badge badge-brand">${r.fund}</span></td>
+          <td>${r.accountLabel}</td>
+          <td class="tabular-nums" style="font-size:12px;">${r.ref}</td>
+          <td class="text-right tabular-nums ${r.type === 'in' && r.status === 'posted' ? 'amt-in' : ''} ${r.status === 'void' ? 'strike' : ''}">${r.type === 'in' ? formatRupiah(r.amount) : '—'}</td>
+          <td class="text-right tabular-nums ${r.type === 'out' && r.status === 'posted' ? 'amt-out' : ''} ${r.status === 'void' ? 'strike' : ''}">${r.type === 'out' ? formatRupiah(r.amount) : '—'}</td>
+          <td class="text-right tabular-nums amt-bal">${formatRupiah(r.runningBalance)}</td>
+          <td class="text-center">
+            ${r.status === 'void'
+              ? '<span class="badge badge-void">Batal</span>'
+              : `<span class="badge ${r.type === 'in' ? 'badge-in' : 'badge-out'}">${r.type === 'in' ? 'Masuk' : 'Keluar'}</span>
+                 <button class="btn btn-sm bendahara-only" style="margin-left:4px; padding:2px 6px;" type="button" onclick="showToast('Simulasi: membuka aksi Ubah / Void untuk ${r.ref}.')">Aksi</button>`
+            }
+          </td>
+        </tr>
+      `).join('');
+
+      html += `
+        <tr class="row-total">
+          <td colspan="6">Total Periode Aktif &amp; Saldo Akhir</td>
+          <td class="text-right tabular-nums amt-in">${formatRupiah(data.totalIn)}</td>
+          <td class="text-right tabular-nums amt-out">${formatRupiah(data.totalOut)}</td>
+          <td class="text-right tabular-nums amt-bal">${formatRupiah(data.ending)}</td>
+          <td class="text-center"><span class="badge badge-brand">Akhir</span></td>
+        </tr>
+      `;
+      document.getElementById('ledger-body').innerHTML = html;
+    }
+
+    // Render Report (always full combined Nov 2026)
+    function renderReport() {
+      const tpl = document.getElementById('report-template').value;
+      const showVoid = document.getElementById('report-show-void').checked;
+      const data = computeLedger('all');
+
+      let body = `
+        <tr style="background:#f8fafc;font-weight:700;">
+          <td class="tabular-nums">01 Nov 2026</td><td>—</td><td colspan="2">Saldo Awal Periode</td>
+          <td class="text-right">—</td><td class="text-right">—</td>
+          <td class="text-right tabular-nums">${formatRupiah(data.opening)}</td>
+        </tr>
+      `;
+      data.rows.filter(r => showVoid || r.status === 'posted').forEach(r => {
+        body += `
+          <tr style="${r.status === 'void' ? 'color:#64748b;text-decoration:line-through;background:#f8fafc;' : ''}">
+            <td class="tabular-nums">${formatDateId(r.date)}</td>
+            <td class="tabular-nums">${r.ref}</td>
+            <td>${r.desc} (${r.counterparty})${r.status === 'void' ? ' [BATAL]' : ''}</td>
+            <td>${r.fund}</td>
+            <td class="text-right tabular-nums">${r.type === 'in' ? formatRupiah(r.amount) : '—'}</td>
+            <td class="text-right tabular-nums">${r.type === 'out' ? formatRupiah(r.amount) : '—'}</td>
+            <td class="text-right tabular-nums" style="font-weight:700;">${formatRupiah(r.runningBalance)}</td>
+          </tr>
+        `;
+      });
+      body += `
+        <tr style="background:#f1f5f9;font-weight:700;">
+          <td colspan="4">Total Periode &amp; Saldo Akhir</td>
+          <td class="text-right tabular-nums">${formatRupiah(data.totalIn)}</td>
+          <td class="text-right tabular-nums">${formatRupiah(data.totalOut)}</td>
+          <td class="text-right tabular-nums">${formatRupiah(data.ending)}</td>
+        </tr>
+      `;
+      document.getElementById('report-trx-body').innerHTML = body;
+
+      // Rekap Kategori
+      const catMap = {};
+      data.rows.filter(r => r.status === 'posted').forEach(r => {
+        if (!catMap[r.category]) catMap[r.category] = { in: 0, out: 0 };
+        catMap[r.category][r.type] += r.amount;
+      });
+      document.getElementById('report-recap-category').innerHTML = Object.entries(catMap).map(([k, v]) => `
+        <tr><td>${k}</td><td class="text-right tabular-nums">${v.in ? formatRupiah(v.in) : '—'}</td><td class="text-right tabular-nums">${v.out ? formatRupiah(v.out) : '—'}</td></tr>
+      `).join('');
+
+      // Rekap Akun
+      const bankData = computeLedger('bank');
+      const cashData = computeLedger('cash');
+      document.getElementById('report-recap-account').innerHTML = `
+        <tr><td>Rekening Sekolah</td><td class="text-right tabular-nums" style="font-weight:700;">${formatRupiah(bankData.ending)}</td></tr>
+        <tr><td>Kas Tunai</td><td class="text-right tabular-nums" style="font-weight:700;">${formatRupiah(cashData.ending)}</td></tr>
+        <tr style="background:#f1f5f9;font-weight:700;"><td>Total</td><td class="text-right tabular-nums">${formatRupiah(data.ending)}</td></tr>
+      `;
+
+      // Rekap Sumber Dana (arus masuk & keluar saja — BR-10)
+      const fundMap = {};
+      data.rows.filter(r => r.status === 'posted').forEach(r => {
+        if (!fundMap[r.fund]) fundMap[r.fund] = { in: 0, out: 0 };
+        fundMap[r.fund][r.type] += r.amount;
+      });
+      document.getElementById('report-recap-fund').innerHTML = Object.entries(fundMap).map(([k, v]) => `
+        <tr><td>${k}</td><td class="text-right tabular-nums">${v.in ? formatRupiah(v.in) : '—'}</td><td class="text-right tabular-nums">${v.out ? formatRupiah(v.out) : '—'}</td></tr>
+      `).join('');
+
+      // Daftar Nomor Bukti (FR-RPT-06)
+      document.getElementById('report-proofs-section').classList.toggle('hidden', tpl === 'compact');
+      document.getElementById('report-proofs-body').innerHTML = data.rows.filter(r => r.status === 'posted').map(r => `
+        <tr>
+          <td class="tabular-nums">${r.ref}</td>
+          <td class="tabular-nums">${formatDateId(r.date)}</td>
+          <td>${r.desc}</td>
+          <td>${r.accountLabel}</td>
+          <td class="text-right tabular-nums">${formatRupiah(r.amount)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // OCR Slide & Interactive Verification (FR-OCR-08)
+    function renderOcrSlide() {
+      const box = document.getElementById('receipt-preview');
+      box.innerHTML = RECEIPT_SLIDES[currentSlide];
+      box.classList.toggle('is-zoomed', isZoomed);
+      document.getElementById('slide-counter').textContent = `${currentSlide + 1}/3`;
+      document.getElementById('zoom-toggle-btn').textContent = isZoomed ? 'Perkecil' : 'Perbesar';
+      document.querySelectorAll('[data-slide]').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.slide) === currentSlide);
+      });
+    }
+
+    function showScreen(name) {
+      currentScreen = name;
+      document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === `screen-${name}`));
+      document.querySelectorAll('.preview-tab').forEach(t => t.classList.toggle('active', t.dataset.screen === name));
+      document.querySelectorAll('.nav-item[data-nav]').forEach(n => {
+        const matchScreen = n.dataset.nav === name;
+        const matchMode = name !== 'ledger' || !n.dataset.ledgerMode || n.dataset.ledgerMode === currentLedgerMode;
+        n.classList.toggle('active', matchScreen && matchMode);
+      });
+      document.getElementById('page-title').textContent = name === 'ledger'
+        ? (currentLedgerMode === 'in' ? 'Kas Masuk' : (currentLedgerMode === 'out' ? 'Kas Keluar' : 'Buku Kas'))
+        : SCREEN_TITLES[name];
+      if (name === 'ledger') renderLedger();
+      if (name === 'report') renderReport();
+      if (name === 'dashboard') renderDashboard();
+    }
+
+    function setTheme(theme) {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      localStorage.setItem('kas_theme', theme);
+      document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+    }
+
+    function setRole(role) {
+      currentRole = role;
+      document.body.classList.remove('role-bendahara', 'role-pembaca');
+      document.body.classList.add(`role-${role}`);
+      document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('active', b.dataset.role === role));
+      document.getElementById('user-avatar').textContent = role === 'bendahara' ? 'SR' : 'AF';
+      document.getElementById('user-name').textContent = role === 'bendahara' ? 'Siti Rahmawati' : 'Drs. H. Ahmad Fauzi';
+      document.getElementById('user-role').textContent = role === 'bendahara' ? 'Bendahara Sekolah' : 'Pembaca (Kepala Sekolah)';
+      if (role === 'pembaca' && currentScreen === 'ocr') showScreen('dashboard');
+    }
+
+    // Event bindings
+    document.querySelectorAll('.preview-tab').forEach(btn => {
+      btn.addEventListener('click', () => showScreen(btn.dataset.screen));
+    });
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.ledgerMode) currentLedgerMode = btn.dataset.ledgerMode;
+        showScreen(btn.dataset.nav);
+      });
+    });
+    document.querySelectorAll('[data-toast]').forEach(btn => {
+      btn.addEventListener('click', () => showToast(btn.dataset.toast));
+    });
+    document.querySelectorAll('[data-theme]').forEach(btn => {
+      btn.addEventListener('click', () => setTheme(btn.dataset.theme));
+    });
+    document.getElementById('theme-quick-btn').addEventListener('click', () => {
+      setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+    });
+    document.querySelectorAll('[data-viewport]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mobile = btn.dataset.viewport === 'mobile';
+        document.getElementById('stage').classList.toggle('is-mobile', mobile);
+        document.querySelectorAll('[data-viewport]').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+    document.querySelectorAll('[data-role]').forEach(btn => {
+      btn.addEventListener('click', () => setRole(btn.dataset.role));
+    });
+    document.getElementById('filter-account').addEventListener('change', (e) => {
+      currentAccount = e.target.value;
+      renderDashboard();
+      renderLedger();
+    });
+    document.getElementById('filter-period').addEventListener('change', (e) => {
+      document.getElementById('period-closed-banner').classList.toggle('hidden', e.target.value !== '2026-10');
+      showToast(e.target.value === '2026-10' ? 'Periode Oktober 2026 berstatus Terkunci (BR-04).' : 'Menampilkan data periode aktif November 2026.');
+    });
+    document.querySelectorAll('[data-ledger-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentLedgerMode = btn.dataset.ledgerTab;
+        showScreen('ledger');
+      });
+    });
+    document.querySelectorAll('[data-density]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentDensity = btn.dataset.density;
+        localStorage.setItem('kas_table_density', currentDensity);
+        renderLedger();
+      });
+    });
+    document.getElementById('toggle-empty-btn').addEventListener('click', () => {
+      showEmptyState = !showEmptyState;
+      renderLedger();
+    });
+    document.querySelectorAll('[data-slide]').forEach(btn => {
+      btn.addEventListener('click', () => { currentSlide = Number(btn.dataset.slide); renderOcrSlide(); });
+    });
+    document.getElementById('zoom-toggle-btn').addEventListener('click', () => {
+      isZoomed = !isZoomed;
+      renderOcrSlide();
+    });
+    document.getElementById('toggle-ocr-fail-btn').addEventListener('click', () => {
+      isOcrFailed = !isOcrFailed;
+      document.getElementById('ocr-banner-review').classList.toggle('hidden', isOcrFailed);
+      document.getElementById('ocr-banner-failed').classList.toggle('hidden', !isOcrFailed);
+      const badge = document.getElementById('ocr-status-badge');
+      badge.textContent = isOcrFailed ? 'failed' : 'needs_review';
+      badge.className = 'badge ' + (isOcrFailed ? 'badge-danger' : 'badge-warn');
+      document.getElementById('toggle-ocr-fail-btn').textContent = isOcrFailed ? 'Kembali ke Hasil OCR' : 'Simulasikan OCR Gagal (FR-OCR-10)';
+    });
+
+    // FR-OCR-08: Mengubah field apa pun mereset centang konfirmasi
+    const confirmCheck = document.getElementById('ocr-confirm-check');
+    const saveBtn = document.getElementById('ocr-save-btn');
+    const resetNotice = document.getElementById('ocr-reset-notice');
+    confirmCheck.addEventListener('change', () => {
+      saveBtn.disabled = !confirmCheck.checked;
+      if (confirmCheck.checked) resetNotice.classList.add('hidden');
+    });
+    document.querySelectorAll('.ocr-watch').forEach(ctrl => {
+      const resetFn = () => {
+        if (confirmCheck.checked) {
+          confirmCheck.checked = false;
+          saveBtn.disabled = true;
+          resetNotice.classList.remove('hidden');
+        }
+      };
+      ctrl.addEventListener('input', resetFn);
+      ctrl.addEventListener('change', resetFn);
+    });
+    document.getElementById('ocr-receipt-type').addEventListener('change', (e) => {
+      document.getElementById('handwritten-badge').classList.toggle('hidden', e.target.value !== 'tulis_tangan');
+    });
+
+    document.getElementById('report-template').addEventListener('change', renderReport);
+    document.getElementById('report-show-void').addEventListener('change', renderReport);
+
+    // Init
+    if (localStorage.getItem('kas_theme') === 'dark') setTheme('dark');
+    renderDashboard();
+    renderLedger();
+    renderReport();
+    renderOcrSlide();
+  </script>
+</body>
+</html>
