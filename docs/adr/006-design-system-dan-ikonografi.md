@@ -22,7 +22,7 @@ Setelah peninjauan mockup dan referensi visual langsung dari tangkapan layar **A
 3. **Ikonografi Dinamis via `<AppIcon>` + `useIconPack()`**
    - Default **`kas_icon_pack = 'sticker'`** (`@icons-d2/vue/sticker`, multicolor, lisensi MIT).
    - Pengguna dapat mengganti preferensi di aplikasi ke:
-     - **`solar`** (`@icons-d2/vue`, Solar Linear & Bold Duotone, CC BY 4.0)
+     - **`solar`** (`@icons-d2/vue`, seluruhnya **Solar Bold Duotone** `*BoldDuotone`, CC BY 4.0)
      - **`vadivam`** (`@icons-d2/vue/vadivam`, garis tipis minimalis selaras Attio, MIT)
      - **`pixelarticons`** (`@icons-d2/vue/pixelarticons`, retro pixel, MIT)
    - Pemetaan dibatasi hanya pada ~20 ikon semantik terpilih agar *tree-shaking* Vite tetap optimal.

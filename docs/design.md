@@ -122,7 +122,7 @@ Aplikasi menggunakan paket [icons.d2studio.dev](https://icons.d2studio.dev/icons
 | Nilai `kas_icon_pack` | Paket / Subpath `@icons-d2/vue` | Karakter Visual | Lisensi |
 | --- | --- | --- | --- |
 | **`sticker`** *(Default)* | `@icons-d2/vue/sticker` | Ikon stiker multicolor ekspresif yang hidup di atas kanvas monokrom Attio. | MIT |
-| **`solar`** | `@icons-d2/vue` | Solar Linear (navigasi/aksi) & Bold Duotone (KPI/status). | CC BY 4.0 *(wajib atribusi 480 Design)* |
+| **`solar`** | `@icons-d2/vue` | **Solar Bold Duotone** (`*BoldDuotone`) seragam untuk seluruh navigasi, tombol aksi, kartu KPI, dan status. | CC BY 4.0 *(wajib atribusi 480 Design)* |
 | **`vadivam`** | `@icons-d2/vue/vadivam` | Garis tipis geometris minimalis, paling dekat dengan estetika Attio murni. | MIT |
 | **`pixelarticons`** | `@icons-d2/vue/pixelarticons` | Gaya kotak retro pixel opsional. | MIT |
 
@@ -132,21 +132,21 @@ Agar ukuran bundle Vite tetap ramping untuk *shared hosting*, registry `AppIcon`
 
 | Nama Semantik (`<AppIcon name="...">`) | Konteks | Catatan Gaya di `solar` |
 | --- | --- | --- |
-| `dashboard` | Sidebar Dashboard | Linear |
-| `cash-in` | Sidebar & tab Kas Masuk | Linear |
-| `cash-out` | Sidebar & tab Kas Keluar | Linear |
-| `ledger` | Sidebar Buku Kas | Linear |
-| `scan` | Sidebar & CTA Pindai Kuitansi | Linear |
-| `report` | Sidebar Laporan Bulanan | Linear |
-| `audit` | Sidebar Audit Log | Linear |
-| `settings` | Sidebar Pengaturan | Linear |
-| `wallet` | Kartu Saldo Akhir | Bold Duotone |
-| `safe` | Kartu Saldo Awal | Bold Duotone |
-| `plus-circle` | Kartu Total Kas Masuk | Bold Duotone |
-| `minus-circle` | Kartu Total Kas Keluar | Bold Duotone |
-| `warning` | Banner Perlu Diperiksa / Peringatan OCR | Bold Duotone |
-| `lock` | Periode Terkunci / Saldo Awal Terkunci | Bold Duotone |
-| `empty-folder` | Ilustrasi *empty-state* (64–84 px) | Sticker (atau set aktif) |
+| `dashboard` | Sidebar Dashboard | Bold Duotone (`*BoldDuotone`) |
+| `cash-in` | Sidebar & tab Kas Masuk | Bold Duotone (`*BoldDuotone`) |
+| `cash-out` | Sidebar & tab Kas Keluar | Bold Duotone (`*BoldDuotone`) |
+| `ledger` | Sidebar Buku Kas | Bold Duotone (`*BoldDuotone`) |
+| `scan` | Sidebar & CTA Pindai Kuitansi | Bold Duotone (`*BoldDuotone`) |
+| `report` | Sidebar Laporan Bulanan | Bold Duotone (`*BoldDuotone`) |
+| `audit` | Sidebar Audit Log | Bold Duotone (`*BoldDuotone`) |
+| `settings` | Sidebar Pengaturan | Bold Duotone (`*BoldDuotone`) |
+| `wallet` | Kartu Saldo Akhir | Bold Duotone (`*BoldDuotone`) |
+| `safe` | Kartu Saldo Awal | Bold Duotone (`*BoldDuotone`) |
+| `plus-circle` | Kartu Total Kas Masuk | Bold Duotone (`*BoldDuotone`) |
+| `minus-circle` | Kartu Total Kas Keluar | Bold Duotone (`*BoldDuotone`) |
+| `warning` | Banner Perlu Diperiksa / Peringatan OCR | Bold Duotone (`*BoldDuotone`) |
+| `lock` | Periode Terkunci / Saldo Awal Terkunci | Bold Duotone (`*BoldDuotone`) |
+| `empty-folder` | Ilustrasi *empty-state* (64–84 px) | Bold Duotone (`*BoldDuotone`) atau `sticker` |
 
 ```vue
 <script setup lang="ts">
