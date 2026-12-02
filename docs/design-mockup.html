@@ -14,24 +14,25 @@
        ============================================================ */
     :root {
       --bg-canvas: #ffffff;
-      --bg-sidebar: #fbfbfc;
+      --bg-sidebar: #fafafa;
       --bg-surface: #ffffff;
       --bg-subtle: #f4f5f7;
-      --bg-hover: #f7f8fa;
-      --bg-active: #eef0f3;
+      --bg-hover: #f9fafb;
+      --bg-active: #efeff2;
       --text-primary: #1b1d21;
-      --text-secondary: #5c6470;
+      --text-secondary: #667085;
       --text-muted: #848c99;
-      --border-default: #e6e8ec;
-      --border-subtle: #eff1f4;
+      --border-default: #e4e7ec;
+      --border-subtle: #eceef2;
       --border-strong: #d0d5dd;
 
-      --btn-primary-bg: #1b1d21;
-      --btn-primary-hover: #2e323a;
+      --btn-primary-bg: #266df0;
+      --btn-primary-hover: #1d5cd6;
       --btn-primary-fg: #ffffff;
-      --brand-accent: #0f766e;
-      --brand-accent-soft: #f0fdfa;
-      --brand-accent-border: #99f6e4;
+      --link-fg: #266df0;
+      --brand-accent: #266df0;
+      --brand-accent-soft: #eff6ff;
+      --brand-accent-border: #bfdbfe;
 
       --in-fg: #047857;
       --in-bg: #ecfdf5;
@@ -55,9 +56,10 @@
       --chip-violet-bg: #f5f3ff; --chip-violet-fg: #6d28d9; --chip-violet-bd: #ddd6fe;
       --chip-slate-bg: #f4f5f7; --chip-slate-fg: #475569; --chip-slate-bd: #e2e8f0;
 
-      --tooltip-bg: #1b1d21;
+      --tooltip-bg: #1f2124;
       --tooltip-fg: #f8fafc;
-      --tooltip-kbd-bg: #2e323a;
+      --tooltip-muted: #98a2b3;
+      --tooltip-kbd-bg: #32363e;
       --tooltip-kbd-bd: #474d59;
 
       --radius-xs: 4px;
@@ -84,12 +86,13 @@
       --border-subtle: #1b1e24;
       --border-strong: #323741;
 
-      --btn-primary-bg: #f3f4f6;
-      --btn-primary-hover: #e5e7eb;
-      --btn-primary-fg: #0d0e10;
-      --brand-accent: #10b981;
-      --brand-accent-soft: rgba(16, 185, 129, 0.12);
-      --brand-accent-border: rgba(16, 185, 129, 0.35);
+      --btn-primary-bg: #3b82f6;
+      --btn-primary-hover: #2563eb;
+      --btn-primary-fg: #ffffff;
+      --link-fg: #60a5fa;
+      --brand-accent: #3b82f6;
+      --brand-accent-soft: rgba(59, 130, 246, 0.14);
+      --brand-accent-border: rgba(59, 130, 246, 0.35);
 
       --in-fg: #34d399;
       --in-bg: rgba(16, 185, 129, 0.14);
@@ -114,6 +117,7 @@
 
       --tooltip-bg: #f3f4f6;
       --tooltip-fg: #0d0e10;
+      --tooltip-muted: #5c6470;
       --tooltip-kbd-bg: #e2e5ea;
       --tooltip-kbd-bd: #cbd0d8;
       --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
@@ -271,42 +275,66 @@
        ============================================================ */
     .app-shell {
       display: grid;
-      grid-template-columns: 236px minmax(0, 1fr);
+      grid-template-columns: 232px minmax(0, 1fr);
       min-height: calc(100vh - 46px);
     }
     .sidebar {
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border-default);
-      padding: 12px 10px;
+      padding: 10px 10px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       user-select: none;
+    }
+    .ws-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
     }
     .ws-switch {
       display: flex;
       align-items: center;
-      gap: 9px;
-      padding: 6px 8px;
+      gap: 8px;
+      padding: 4px 6px;
       border-radius: var(--radius-sm);
       cursor: pointer;
+      min-width: 0;
     }
     .ws-switch:hover { background: var(--bg-hover); }
     .ws-avatar {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 6px;
-      background: #1b1d21;
+      background: #266df0;
       color: #ffffff;
       display: grid;
       place-items: center;
       font-weight: 700;
-      font-size: 11px;
+      font-size: 10.5px;
       flex-shrink: 0;
     }
-    html.dark .ws-avatar { background: #eff1f4; color: #0d0e10; }
-    .ws-name { font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--text-primary); }
+    .ws-name { font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ws-sub { font-size: 11px; color: var(--text-muted); }
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .quick-action-sq {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-xs);
+    }
+    .quick-action-sq:hover { border-color: var(--border-strong); background: var(--bg-hover); }
 
     .quick-search {
       display: flex;
@@ -342,10 +370,13 @@
     }
 
     .nav-section-label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
       font-size: 11px;
       font-weight: 500;
       color: var(--text-muted);
-      padding: 4px 8px 2px;
+      padding: 6px 8px 3px;
     }
     .nav-list { display: flex; flex-direction: column; gap: 1px; }
     .nav-item {
@@ -407,7 +438,19 @@
       opacity: 1;
       transform: translateY(-50%) translateX(0);
     }
-    .shortcut-keys { display: inline-flex; gap: 3px; }
+    .shortcut-keys { display: inline-flex; align-items: center; gap: 4px; }
+    .shortcut-then { font-size: 10.5px; color: var(--tooltip-muted); font-weight: 400; }
+    .period-mini-card {
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11.5px;
+    }
+    .period-mini-card strong { font-size: 12px; color: var(--text-primary); }
 
     .sidebar-footer {
       margin-top: auto;
@@ -467,18 +510,18 @@
     .user-name { font-size: 12.5px; font-weight: 600; line-height: 1.2; }
     .user-role { font-size: 11px; color: var(--text-muted); }
 
-    /* MAIN AREA */
+    /* MAIN AREA & HEADER 3-TINGKAT ALA ATTIO */
     .main-area { display: flex; flex-direction: column; min-width: 0; background: var(--bg-canvas); }
     .topbar {
       position: sticky;
       top: 0;
       z-index: 20;
-      height: 48px;
+      height: 44px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 0 18px;
+      padding: 0 16px;
       background: var(--bg-canvas);
       border-bottom: 1px solid var(--border-default);
     }
@@ -495,13 +538,15 @@
     .breadcrumb .bc-muted { color: var(--text-muted); font-weight: 500; }
     .topbar-actions { display: flex; align-items: center; gap: 6px; }
 
+    /* Baris 2: View & Actions Bar (44px) */
     .view-bar {
+      min-height: 44px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 18px;
+      padding: 6px 16px;
       border-bottom: 1px solid var(--border-default);
       background: var(--bg-canvas);
     }
@@ -510,6 +555,47 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
+      position: relative;
+    }
+    /* Baris 3: Sort & Filter Strip (40px) */
+    .filter-strip {
+      min-height: 40px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+    }
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      min-height: 26px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .filter-pill strong { color: var(--text-primary); font-weight: 600; }
+    .view-popover {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      z-index: 40;
+      width: 240px;
+      padding: 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-popover);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .content-padded {
@@ -693,7 +779,8 @@
       position: sticky;
       top: 0;
       z-index: 5;
-      background: var(--bg-sidebar);
+      height: 36px;
+      background: var(--bg-canvas);
       color: var(--text-secondary);
       font-size: 12px;
       font-weight: 500;
@@ -702,6 +789,31 @@
       border-right: 1px solid var(--border-subtle);
       white-space: nowrap;
     }
+    .th-type-icon {
+      display: inline-flex;
+      opacity: 0.72;
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+    .row-check-box {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 3.5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    .ref-link {
+      color: var(--link-fg);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .ref-link:hover { text-decoration: underline; }
     table.attio-grid th .th-inner {
       display: inline-flex;
       align-items: center;
@@ -738,18 +850,38 @@
     .amt-out { color: var(--out-fg); font-weight: 500; white-space: nowrap; }
     .amt-bal { color: var(--text-primary); font-weight: 600; white-space: nowrap; }
 
+    /* Sticky Bottom Summary Bar ala Attio ("22 count" / "+ Add calculation") */
     .grid-footer-meta {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      min-height: 36px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 8px 18px;
+      gap: 12px;
+      padding: 6px 16px;
       font-size: 12px;
-      color: var(--text-muted);
+      color: var(--text-secondary);
       border-top: 1px solid var(--border-default);
-      background: var(--bg-sidebar);
+      background: var(--bg-canvas);
     }
+    .grid-calc-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .grid-calc-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-muted);
+      padding-left: 12px;
+      border-left: 1px solid var(--border-subtle);
+    }
+    .grid-calc-item strong { color: var(--text-primary); font-weight: 600; }
 
     .pill-tabs {
       display: inline-flex;
@@ -1118,74 +1250,88 @@
   <div class="stage" id="stage">
     <div class="app-frame">
       <div class="app-shell">
-        <!-- SIDEBAR ALA ATTIO (236px, #FBFBFC, Tooltip Shortcut) -->
+        <!-- SIDEBAR PRESISI ATTIO (232px, #FAFAFA, Tooltip [G] lalu [K]) -->
         <aside class="sidebar no-print" aria-label="Navigasi utama">
-          <div class="ws-switch">
-            <div class="ws-avatar" aria-hidden="true">SD</div>
-            <div style="min-width:0;">
+          <div class="ws-row">
+            <div class="ws-switch">
+              <div class="ws-avatar" aria-hidden="true">SD</div>
               <div class="ws-name">SD Muh. Harapan</div>
-              <div class="ws-sub">Buku Kas · Nov 2026</div>
+              <span class="muted" style="font-size:11px;">⌄</span>
             </div>
+            <button class="btn btn-ghost btn-icon" type="button" style="min-width:26px;min-height:26px;" title="Ciutkan sidebar" data-toast="Sidebar dapat diciutkan di layar desktop.">◧</button>
           </div>
 
-          <button class="quick-search" type="button" data-toast="Pintasan pencarian cepat ⌘K / Ctrl+K (arahkan hover ke menu di bawah untuk melihat tooltip shortcut ala Attio).">
-            <span>Cari cepat...</span>
-            <span class="kbd">⌘K</span>
-          </button>
+          <div class="search-row">
+            <button class="quick-search" type="button" data-toast="Pencarian cepat ⌘K / Ctrl+K.">
+              <span>Search</span>
+              <span class="shortcut-keys"><span class="kbd">⌘</span><span class="kbd">K</span></span>
+            </button>
+            <button class="quick-action-sq bendahara-only" type="button" title="Pindai Kuitansi Cepat" data-nav="ocr">
+              <span class="app-icon" data-icon="scan" data-size="16"></span>
+            </button>
+          </div>
 
           <div>
-            <div class="nav-section-label">Ruang Kerja</div>
+            <div class="nav-section-label"><span>⌄</span><span>Menu Utama</span></div>
             <nav class="nav-list">
               <button class="nav-item" data-nav="dashboard">
-                <span class="app-icon" data-icon="dashboard" data-size="18"></span>
+                <span class="app-icon" data-icon="dashboard" data-size="17"></span>
                 <span>Dashboard</span>
-                <span class="nav-tooltip">Dashboard <span class="shortcut-keys"><span class="kbd">G</span><span class="kbd">D</span></span></span>
+                <span class="nav-tooltip">Buka halaman Dashboard <span class="shortcut-keys"><span class="kbd">G</span><span class="shortcut-then">lalu</span><span class="kbd">D</span></span></span>
               </button>
               <button class="nav-item" data-nav="ledger" data-ledger-mode="in">
-                <span class="app-icon" data-icon="cash-in" data-size="18"></span>
+                <span class="app-icon" data-icon="cash-in" data-size="17"></span>
                 <span>Kas Masuk</span>
-                <span class="nav-tooltip">Kas Masuk <span class="shortcut-keys"><span class="kbd">G</span><span class="kbd">I</span></span></span>
+                <span class="nav-tooltip">Buka Kas Masuk <span class="shortcut-keys"><span class="kbd">G</span><span class="shortcut-then">lalu</span><span class="kbd">I</span></span></span>
               </button>
               <button class="nav-item" data-nav="ledger" data-ledger-mode="out">
-                <span class="app-icon" data-icon="cash-out" data-size="18"></span>
+                <span class="app-icon" data-icon="cash-out" data-size="17"></span>
                 <span>Kas Keluar</span>
-                <span class="nav-tooltip">Kas Keluar <span class="shortcut-keys"><span class="kbd">G</span><span class="kbd">O</span></span></span>
+                <span class="nav-tooltip">Buka Kas Keluar <span class="shortcut-keys"><span class="kbd">G</span><span class="shortcut-then">lalu</span><span class="kbd">O</span></span></span>
               </button>
               <button class="nav-item active" data-nav="ledger" data-ledger-mode="all">
-                <span class="app-icon" data-icon="ledger" data-size="18"></span>
+                <span class="app-icon" data-icon="ledger" data-size="17"></span>
                 <span>Buku Kas</span>
-                <span class="nav-tooltip">Buku Kas <span class="shortcut-keys"><span class="kbd">G</span><span class="kbd">B</span></span></span>
+                <span class="nav-tooltip">Buka halaman Buku Kas <span class="shortcut-keys"><span class="kbd">G</span><span class="shortcut-then">lalu</span><span class="kbd">B</span></span></span>
               </button>
               <button class="nav-item bendahara-only" data-nav="ocr">
-                <span class="app-icon" data-icon="scan" data-size="18"></span>
+                <span class="app-icon" data-icon="scan" data-size="17"></span>
                 <span>Pindai Kuitansi</span>
-                <span class="nav-tooltip">Pindai OCR <span class="shortcut-keys"><span class="kbd">G</span><span class="kbd">P</span></span></span>
+                <span class="nav-tooltip">Buka Pindai Kuitansi <span class="shortcut-keys"><span class="kbd">G</span><span class="shortcut-then">lalu</span><span class="kbd">P</span></span></span>
               </button>
               <button class="nav-item" data-nav="report">
-                <span class="app-icon" data-icon="report" data-size="18"></span>
+                <span class="app-icon" data-icon="report" data-size="17"></span>
                 <span>Laporan Bulanan</span>
-                <span class="nav-tooltip">Laporan Bulanan <span class="shortcut-keys"><span class="kbd">G</span><span class="kbd">L</span></span></span>
+                <span class="nav-tooltip">Buka Laporan Bulanan <span class="shortcut-keys"><span class="kbd">G</span><span class="shortcut-then">lalu</span><span class="kbd">L</span></span></span>
               </button>
               <button class="nav-item" data-toast="Audit Log menampilkan jejak tambah, ubah, void, dan tutup periode (FR-AUD-04).">
-                <span class="app-icon" data-icon="audit" data-size="18"></span>
+                <span class="app-icon" data-icon="audit" data-size="17"></span>
                 <span>Audit Log</span>
-                <span class="nav-tooltip">Audit Log <span class="shortcut-keys"><span class="kbd">G</span><span class="kbd">A</span></span></span>
+                <span class="nav-tooltip">Buka Audit Log <span class="shortcut-keys"><span class="kbd">G</span><span class="shortcut-then">lalu</span><span class="kbd">A</span></span></span>
               </button>
             </nav>
           </div>
 
           <div class="bendahara-only">
-            <div class="nav-section-label">Pengelolaan</div>
+            <div class="nav-section-label"><span>⌄</span><span>Pengelolaan</span></div>
             <nav class="nav-list">
               <button class="nav-item" data-toast="Pengaturan: Profil Sekolah, Umum, Pengguna, Akun, Kategori, Sumber Dana, Template, Periode.">
-                <span class="app-icon" data-icon="settings" data-size="18"></span>
+                <span class="app-icon" data-icon="settings" data-size="17"></span>
                 <span>Pengaturan</span>
-                <span class="nav-tooltip">Pengaturan <span class="shortcut-keys"><span class="kbd">G</span><span class="kbd">S</span></span></span>
+                <span class="nav-tooltip">Buka Pengaturan <span class="shortcut-keys"><span class="kbd">G</span><span class="shortcut-then">lalu</span><span class="kbd">S</span></span></span>
               </button>
             </nav>
           </div>
 
           <div class="sidebar-footer">
+            <div class="period-mini-card">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <strong>November 2026</strong>
+                <span class="chip chip-in" style="font-size:10px; padding:0 6px;">Terbuka</span>
+              </div>
+              <span class="muted tabular-nums">Saldo akhir: Rp19.850.000</span>
+            </div>
+
             <!-- Preferensi Ikon di dalam aplikasi (user dapat ganti sendiri!) -->
             <div class="pref-box">
               <label for="sidebar-icon-pack">Preferensi Ikon</label>
@@ -1204,7 +1350,7 @@
                 <div class="user-role" id="user-role">Bendahara Sekolah</div>
               </div>
             </div>
-            <div style="font-size:10px; color:var(--text-muted); padding:0 4px;">
+            <div style="font-size:9.5px; color:var(--text-muted); padding:0 4px;">
               Ikon: Sticker/Vadivam/Pixel (MIT) · Solar (480 Design, CC BY 4.0)
             </div>
           </div>
@@ -1212,13 +1358,11 @@
 
         <!-- MAIN WORKSPACE -->
         <div class="main-area">
-          <!-- THIN ATTIO HEADER (48px) -->
+          <!-- BARIS 1 HEADER ATTIO (44px) -->
           <header class="topbar no-print">
             <div class="topbar-left">
               <button class="btn btn-icon mobile-menu-btn" type="button" aria-label="Menu" data-toast="Drawer navigasi mobile.">☰</button>
               <div class="breadcrumb">
-                <span class="bc-muted">Buku Kas Sekolah</span>
-                <span class="bc-muted">/</span>
                 <span class="app-icon" id="topbar-icon" data-icon="ledger" data-size="16"></span>
                 <h1 id="page-title" style="font-size:13.5px; font-weight:600;">Buku Kas</h1>
               </div>
@@ -1226,16 +1370,12 @@
             </div>
 
             <div class="topbar-actions">
+              <span class="user-avatar" id="topbar-avatar" style="width:24px;height:24px;font-size:10px;" title="Akun aktif">SR</span>
+              <span class="muted" style="font-size:12px;" id="topbar-role-label">Bendahara</span>
               <button class="btn btn-ghost btn-icon" id="theme-quick-btn" type="button" title="Ganti tema terang/gelap" aria-label="Ganti tema">
                 <span id="theme-glyph">◐</span>
               </button>
-              <button class="btn bendahara-only topbar-desktop-cta" type="button" data-nav="ocr">
-                <span class="app-icon" data-icon="scan" data-size="15"></span>
-                Pindai Kuitansi
-              </button>
-              <button class="btn btn-primary bendahara-only topbar-desktop-cta" type="button" data-toast="Membuka modal Tambah Transaksi (Sumber Dana wajib, bukti wajib ≥ Rp100.000).">
-                + Tambah Transaksi
-              </button>
+              <button class="btn btn-ghost btn-icon" type="button" title="Pintasan keyboard" data-toast="Pintasan: G lalu D (Dashboard), I (Masuk), O (Keluar), B (Buku Kas), P (Pindai), L (Laporan).">?</button>
             </div>
           </header>
 
@@ -1423,35 +1563,62 @@
           </section>
 
           <!-- ============================================================
-               LAYAR 3: BUKU KAS (ATTIO COMPANIES TABLE VIEW — DEFAULT)
+               LAYAR 3: BUKU KAS (PRESISI ATTIO COMPANIES — DEFAULT)
                ============================================================ -->
           <section id="screen-ledger" class="screen active" aria-label="Buku Kas">
+            <!-- Baris 2: View & Actions Bar (44px) -->
             <div class="view-bar no-print">
               <div class="view-bar-left">
-                <div class="pill-tabs" role="tablist" aria-label="Mode tampilan">
-                  <button class="pill-tab active" data-ledger-tab="all" role="tab">Semua</button>
-                  <button class="pill-tab" data-ledger-tab="in" role="tab">Kas Masuk</button>
-                  <button class="pill-tab" data-ledger-tab="out" role="tab">Kas Keluar</button>
-                </div>
-                <select id="ledger-account" class="filter-select account-sync" aria-label="Filter akun">
-                  <option value="all">Akun: Semua Akun</option>
-                  <option value="bank">Akun: Rekening Sekolah</option>
-                  <option value="cash">Akun: Kas Tunai</option>
+                <select id="ledger-view-select" class="filter-select" aria-label="Pilih tampilan buku kas" style="font-weight:600;">
+                  <option value="all" selected>Semua Buku Kas</option>
+                  <option value="in">Kas Masuk saja</option>
+                  <option value="out">Kas Keluar saja</option>
                 </select>
-                <span class="chip chip-slate tabular-nums">November 2026</span>
+
+                <button class="btn" id="view-settings-btn" type="button">
+                  <span>Pengaturan tampilan</span>
+                  <span class="muted">⌄</span>
+                </button>
+
+                <!-- Popover Pengaturan Tampilan (Kerapatan Padat/Nyaman & Empty-State) -->
+                <div id="view-settings-popover" class="view-popover hidden" role="dialog" aria-label="Pengaturan tampilan tabel">
+                  <div style="font-size:11.5px; font-weight:600; color:var(--text-secondary);">Kerapatan Baris Tabel</div>
+                  <div class="pill-tabs" style="width:100%;">
+                    <button class="pill-tab active" data-density="compact" style="flex:1;">Padat</button>
+                    <button class="pill-tab" data-density="comfortable" style="flex:1;">Nyaman</button>
+                  </div>
+                  <div style="border-top:1px solid var(--border-subtle); padding-top:8px; display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:12px;">Pratinjau Kosong</span>
+                    <button class="btn" id="toggle-empty-btn" type="button" style="min-height:26px; padding:2px 8px; font-size:11.5px;">Empty-State</button>
+                  </div>
+                </div>
               </div>
 
-              <div class="view-bar-right">
-                <div class="pill-tabs" aria-label="Kerapatan tabel">
-                  <button class="pill-tab active" data-density="compact">Padat</button>
-                  <button class="pill-tab" data-density="comfortable">Nyaman</button>
-                </div>
-                <button class="btn" id="toggle-empty-btn" type="button">Empty-State</button>
+              <div class="view-bar-right topbar-desktop-cta">
+                <button class="btn bendahara-only" type="button" data-nav="ocr">
+                  <span class="app-icon" data-icon="scan" data-size="15"></span>
+                  Pindai Kuitansi
+                </button>
+                <button class="btn btn-primary bendahara-only" type="button" data-toast="Membuka modal Tambah Transaksi (Sumber Dana wajib, bukti wajib ≥ Rp100.000).">
+                  + Tambah Transaksi
+                </button>
               </div>
             </div>
 
+            <!-- Baris 3: Sort & Filter Strip (40px) -->
+            <div class="filter-strip no-print">
+              <span class="filter-pill">⇅ Urut: <strong>Tanggal, ID</strong></span>
+              <label class="sr-only" for="ledger-account">Filter akun</label>
+              <select id="ledger-account" class="filter-select account-sync">
+                <option value="all">⏣ Filter: Semua Akun</option>
+                <option value="bank">⏣ Filter: Rekening Sekolah</option>
+                <option value="cash">⏣ Filter: Kas Tunai</option>
+              </select>
+              <span class="filter-pill tabular-nums">Periode: <strong>November 2026</strong></span>
+            </div>
+
             <div class="content-flush">
-              <div id="lampiran-b-note" class="banner banner-info hidden" style="margin:10px 18px 0; font-size:12px;">
+              <div id="lampiran-b-note" class="banner banner-info hidden" style="margin:10px 16px 0; font-size:12px;">
                 <span class="app-icon" data-icon="ledger" data-size="16"></span>
                 <div>
                   <strong>Aturan Lampiran B</strong> — Baris lawan jenis disembunyikan, namun <strong>Saldo Berjalan tetap menghitung seluruh transaksi aktif</strong> pada periode ini.
@@ -1462,15 +1629,15 @@
                 <table id="ledger-main-table" class="attio-grid density-compact">
                   <thead>
                     <tr>
-                      <th><span class="th-inner">Tanggal</span></th>
-                      <th><span class="th-inner">Uraian &amp; Toko/Penerima</span></th>
-                      <th><span class="th-inner">Kategori</span></th>
-                      <th><span class="th-inner">Sumber Dana</span></th>
-                      <th><span class="th-inner">Akun</span></th>
-                      <th><span class="th-inner">No. Bukti</span></th>
-                      <th class="text-right"><span class="th-inner">Masuk</span></th>
-                      <th class="text-right"><span class="th-inner">Keluar</span></th>
-                      <th class="text-right"><span class="th-inner">Saldo Berjalan</span></th>
+                      <th><span class="th-inner"><span class="th-type-icon">▤</span>Tanggal</span></th>
+                      <th><span class="th-inner"><span class="th-type-icon">Aa</span>Uraian &amp; Toko/Penerima</span></th>
+                      <th><span class="th-inner"><span class="th-type-icon">◉</span>Kategori</span></th>
+                      <th><span class="th-inner"><span class="th-type-icon">◈</span>Sumber Dana</span></th>
+                      <th><span class="th-inner"><span class="th-type-icon">⊙</span>Akun</span></th>
+                      <th><span class="th-inner"><span class="th-type-icon">#</span>No. Bukti</span></th>
+                      <th class="text-right"><span class="th-inner"><span class="th-type-icon">+</span>Masuk</span></th>
+                      <th class="text-right"><span class="th-inner"><span class="th-type-icon">−</span>Keluar</span></th>
+                      <th class="text-right"><span class="th-inner"><span class="th-type-icon">=</span>Saldo Berjalan</span></th>
                       <th class="text-center">Status / Aksi</th>
                     </tr>
                   </thead>
@@ -1483,15 +1650,12 @@
                 <h3 style="font-size:16px;">Belum ada transaksi pada periode ini</h3>
                 <p>Mulai catat arus kas sekolah dengan memindai foto kuitansi atau menambah transaksi manual.</p>
                 <div class="bendahara-only" style="display:flex; gap:8px; margin-top:4px;">
-                  <button class="btn btn-primary" type="button" data-nav="ocr">Pindai Kuitansi</button>
-                  <button class="btn" type="button" data-toast="Membuka modal Tambah Transaksi.">+ Tambah Transaksi</button>
+                  <button class="btn" type="button" data-nav="ocr">Pindai Kuitansi</button>
+                  <button class="btn btn-primary" type="button" data-toast="Membuka modal Tambah Transaksi.">+ Tambah Transaksi</button>
                 </div>
               </div>
 
-              <div class="grid-footer-meta tabular-nums" id="ledger-footer-meta">
-                <span>Menampilkan 8 transaksi (7 aktif · 1 batal)</span>
-                <span>Tip: hover menu sidebar untuk melihat pintasan keyboard ala Attio</span>
-              </div>
+              <div class="grid-footer-meta tabular-nums" id="ledger-footer-meta"></div>
             </div>
           </section>
 
@@ -1984,13 +2148,14 @@
       table.classList.remove('density-compact', 'density-comfortable');
       table.classList.add(currentDensity === 'compact' ? 'density-compact' : 'density-comfortable');
       document.querySelectorAll('[data-density]').forEach(b => b.classList.toggle('active', b.dataset.density === currentDensity));
-      document.querySelectorAll('[data-ledger-tab]').forEach(b => b.classList.toggle('active', b.dataset.ledgerTab === currentLedgerMode));
+      const viewSel = document.getElementById('ledger-view-select');
+      if (viewSel) viewSel.value = currentLedgerMode;
       document.getElementById('lampiran-b-note').classList.toggle('hidden', currentLedgerMode === 'all' || showEmptyState);
       document.getElementById('ledger-table-wrap').classList.toggle('hidden', showEmptyState);
       document.getElementById('ledger-empty-state').classList.toggle('hidden', !showEmptyState);
-      document.getElementById('toggle-empty-btn').textContent = showEmptyState ? 'Kembali ke Tabel' : 'Empty-State';
+      document.getElementById('toggle-empty-btn').textContent = showEmptyState ? 'Tampilkan Tabel' : 'Empty-State';
       if (showEmptyState) {
-        document.getElementById('ledger-footer-meta').innerHTML = `<span>0 baris ditampilkan</span><span>Paket ikon aktif: ${currentIconPack}</span>`;
+        document.getElementById('ledger-footer-meta').innerHTML = `<span>0 baris</span><span>Paket ikon aktif: <strong>${currentIconPack}</strong></span>`;
         return;
       }
 
@@ -1998,7 +2163,7 @@
       const visible = data.rows.filter(r => currentLedgerMode === 'all' || r.type === currentLedgerMode);
       let html = `
         <tr class="row-opening">
-          <td class="tabular-nums">01 Nov 2026</td>
+          <td class="tabular-nums"><span class="row-check-box" aria-hidden="true"></span>01 Nov 2026</td>
           <td colspan="5">Saldo Awal Periode (${currentAccount === 'all' ? 'Gabungan' : (currentAccount === 'bank' ? 'Rekening Sekolah' : 'Kas Tunai')})</td>
           <td class="text-right">—</td><td class="text-right">—</td>
           <td class="text-right tabular-nums amt-bal">${formatRupiah(data.opening)}</td>
@@ -2007,7 +2172,7 @@
       `;
       html += visible.map(r => `
         <tr class="${r.status === 'void' ? 'row-void' : ''}">
-          <td class="tabular-nums muted">${formatDateId(r.date)}</td>
+          <td class="tabular-nums muted"><span class="row-check-box" aria-hidden="true"></span>${formatDateId(r.date)}</td>
           <td>
             <div class="${r.status === 'void' ? 'strike' : ''}" style="font-weight:500;">${r.desc}</div>
             <div style="font-size:11.5px; color:var(--text-muted);">${r.counterparty}${r.voidReason ? ` · <em>Alasan: ${r.voidReason}</em>` : ''}</div>
@@ -2015,7 +2180,7 @@
           <td><span class="chip ${r.catChip}">${r.category}</span></td>
           <td><span class="chip ${r.fundChip}">${r.fund}</span></td>
           <td><span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;"><span class="dot ${r.account === 'bank' ? 'dot-bank' : 'dot-cash'}"></span>${r.accountLabel}</span></td>
-          <td class="mono muted" style="font-size:11.5px; white-space:nowrap;">${r.ref}</td>
+          <td><a class="ref-link" href="#" onclick="event.preventDefault(); showToast('Detail transaksi & bukti ${r.ref}');">${r.ref}</a></td>
           <td class="text-right tabular-nums ${r.type === 'in' && r.status === 'posted' ? 'amt-in' : ''} ${r.status === 'void' ? 'strike' : ''}">${r.type === 'in' ? formatRupiah(r.amount) : '—'}</td>
           <td class="text-right tabular-nums ${r.type === 'out' && r.status === 'posted' ? 'amt-out' : ''} ${r.status === 'void' ? 'strike' : ''}">${r.type === 'out' ? formatRupiah(r.amount) : '—'}</td>
           <td class="text-right tabular-nums amt-bal">${formatRupiah(r.runningBalance)}</td>
@@ -2028,19 +2193,15 @@
           </td>
         </tr>
       `).join('');
-      html += `
-        <tr class="row-total">
-          <td colspan="6">Total Periode Aktif &amp; Saldo Akhir</td>
-          <td class="text-right tabular-nums amt-in">${formatRupiah(data.totalIn)}</td>
-          <td class="text-right tabular-nums amt-out">${formatRupiah(data.totalOut)}</td>
-          <td class="text-right tabular-nums amt-bal">${formatRupiah(data.ending)}</td>
-          <td class="text-center"><span class="chip chip-info">Akhir</span></td>
-        </tr>
-      `;
       document.getElementById('ledger-body').innerHTML = html;
       document.getElementById('ledger-footer-meta').innerHTML = `
-        <span>Menampilkan ${visible.length} dari ${data.rows.length} baris (${data.inCount + data.outCount} aktif · ${data.voidCount} batal)</span>
-        <span>Ikon aktif: <strong>${currentIconPack}</strong> · Kerapatan: <strong>${currentDensity}</strong></span>
+        <span><strong>${visible.length}</strong> baris (${data.inCount + data.outCount} aktif · ${data.voidCount} batal)</span>
+        <div class="grid-calc-strip">
+          <span class="grid-calc-item">Saldo Awal <strong>${formatRupiah(data.opening)}</strong></span>
+          <span class="grid-calc-item">Masuk <strong style="color:var(--in-fg);">${formatRupiah(data.totalIn)}</strong></span>
+          <span class="grid-calc-item">Keluar <strong style="color:var(--out-fg);">${formatRupiah(data.totalOut)}</strong></span>
+          <span class="grid-calc-item">Saldo Akhir <strong>${formatRupiah(data.ending)}</strong></span>
+        </div>
       `;
     }
 
@@ -2137,6 +2298,8 @@
       document.body.classList.add(`role-${role}`);
       document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('active', b.dataset.role === role));
       document.getElementById('user-avatar').textContent = role === 'bendahara' ? 'SR' : 'AF';
+      document.getElementById('topbar-avatar').textContent = role === 'bendahara' ? 'SR' : 'AF';
+      document.getElementById('topbar-role-label').textContent = role === 'bendahara' ? 'Bendahara' : 'Pembaca';
       document.getElementById('user-name').textContent = role === 'bendahara' ? 'Siti Rahmawati' : 'Drs. H. Ahmad Fauzi';
       document.getElementById('user-role').textContent = role === 'bendahara' ? 'Bendahara Sekolah' : 'Pembaca (Hanya Lihat)';
       if (role === 'pembaca' && currentScreen === 'ocr') showScreen('ledger');
@@ -2167,10 +2330,21 @@
     document.getElementById('dash-period').addEventListener('change', (e) => {
       document.getElementById('period-closed-banner').classList.toggle('hidden', e.target.value !== '2026-10');
     });
-    document.querySelectorAll('[data-ledger-tab]').forEach(b => b.addEventListener('click', () => {
-      currentLedgerMode = b.dataset.ledgerTab;
+    document.getElementById('ledger-view-select').addEventListener('change', (e) => {
+      currentLedgerMode = e.target.value;
       showScreen('ledger');
-    }));
+    });
+    const viewSettingsBtn = document.getElementById('view-settings-btn');
+    const viewSettingsPopover = document.getElementById('view-settings-popover');
+    viewSettingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      viewSettingsPopover.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!viewSettingsPopover.contains(e.target) && e.target !== viewSettingsBtn) {
+        viewSettingsPopover.classList.add('hidden');
+      }
+    });
     document.querySelectorAll('[data-density]').forEach(b => b.addEventListener('click', () => {
       currentDensity = b.dataset.density;
       localStorage.setItem('kas_table_density', currentDensity);

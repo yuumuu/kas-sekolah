@@ -1,6 +1,6 @@
 # Sistem Desain — Buku Kas Sekolah (Gaya Attio)
 
-Versi 2.0 · 25 Desember 2026 · Referensi visual: [style.md](style.md) (Attio Companies Table View) · Pasangan dokumen: [PRD.md](artifacts/PRD.md), [SRS.md](artifacts/SRS.md), [ADR-006](adr/006-design-system-dan-ikonografi.md)
+Versi 2.1 · 25 Desember 2026 · Referensi visual: [style.md](style.md) & tangkapan layar *Attio Companies Table View* · Pasangan dokumen: [PRD.md](artifacts/PRD.md), [SRS.md](artifacts/SRS.md), [ADR-006](adr/006-design-system-dan-ikonografi.md)
 
 Pratinjau visual interaktif tersedia di [design-mockup.html](design-mockup.html) (buka langsung di browser, tanpa server — sudah dilengkapi *live switcher* tema, viewport, peran, dan 4 paket ikon).
 
@@ -13,11 +13,14 @@ Estetika utama mengadopsi **Attio** sebagaimana dirujuk dalam [style.md](style.m
 1. **Monokrom Netral dengan Aksen Terukur**
    Permukaan didominasi putih bersih dan abu-abu sangat halus. Warna terang hanya muncul pada elemen bermakna: status kas masuk/keluar, peringatan OCR, fokus interaktif, dan ikon *Sticker* multicolor yang menonjol rapi di atas kanvas tenang.
 2. **Tanpa *"Boxes Within Boxes"***
-   Hindari kartu berborder tebal di dalam kartu berborder lain. Pisahkan hierarki lewat pergeseran nada latar tipis (`#FBFBFC` sidebar vs `#FFFFFF` area kerja) dan garis **hairline `1px`** (`#E6E8EC` light / `#23272E` dark). Radius sudut terkendali: `6px` tombol/input/chip, `8–10px` panel, `4px` tag pintasan keyboard (`<kbd>`).
-3. **Keyboard-First Affordance**
-   Item navigasi sidebar menampilkan **tooltip pintasan keyboard bergaya Attio** saat hover (contoh: `Dashboard` `[G]` `[D]`, `Buku Kas` `[G]` `[B]`, `Pindai Kuitansi` `[G]` `[P]`, `Laporan Bulanan` `[G]` `[L]`), ditambah tombol pencarian/lompat cepat `⌘K` / `Ctrl+K`.
-4. **Data Grid ala *Attio Companies***
-   Tabel Buku Kas, Kas Masuk, dan Kas Keluar membentang **penuh (*edge-to-edge*)** di dalam kanvas dengan garis kisi halus, *sticky header* berikon tipe kolom, *rich object cells* (chip kategori & sumber dana dengan border `1px` lembut, titik indikator warna akun, nomor bukti monospace), nominal `tabular-nums` rata kanan, hover baris super halus, dan footer total lengket.
+   Hindari kartu berborder tebal di dalam kartu berborder lain. Pisahkan hierarki lewat pergeseran nada latar tipis (`#FAFAFA` sidebar vs `#FFFFFF` kanvas utama) dan garis **hairline `1px`** (`#ECEEF2` light / `#23272E` dark). Radius sudut terkendali: `6px` tombol/input/chip, `8–10px` panel, `4px` tag pintasan keyboard (`<kbd>`).
+3. **Keyboard-First Affordance (Format Tooltip Attio)**
+   Item navigasi sidebar menampilkan **tooltip kapsul gelap `#1F2124` bergaya Attio** saat hover dengan format: **`"Buka halaman Buku Kas"` `[G]` `lalu` `[B]`** (meniru *Go to all companies page `[G]` then `[C]`*), ditambah baris `Search` (`⌘ K`) dan tombol kotak aksi cepat di sebelahnya.
+4. **Header 3-Tingkat & Data Grid ala *Attio Companies***
+   - **Baris 1 (44 px)**: ikon & judul halaman di kiri; badge peran, toggle tema, dan tombol bantuan `?` di kanan.
+   - **Baris 2 — View & Actions Bar (44 px)**: pemilih view (`Semua Buku Kas ⌄` / `Kas Masuk` / `Kas Keluar`) + tombol `Pengaturan tampilan ⌄` (popover kerapatan `Padat / Nyaman` & pratinjau Empty-State) di kiri; tombol sekunder `Pindai Kuitansi` + tombol primer **Attio Blue** **`+ Tambah Transaksi`** di kanan.
+   - **Baris 3 — Sort & Filter Strip (40 px)**: chip filter ringkas di atas tabel (`Urut: Tanggal, ID`, `Filter: Semua Akun`, `Periode: November 2026`).
+   - **Tabel *edge-to-edge***: header kolom **putih bersih (`#FFFFFF`, `36 px`)** dengan ikon tipe kolom kecil, garis kisi `#ECEEF2`, penanda kotak status di kolom kiri, nomor bukti berwarna biru tautan (`#266DF0`), *rich pill cells* kategori & sumber dana, titik warna akun, nominal `tabular-nums` rata kanan, dan **sticky bottom summary bar (`36 px`)** ala Attio (`8 baris` + angka ringkasan saldo lurus di bawah kolom).
 5. **OCR Menyarankan, Manusia Memutuskan**
    Draf hasil OCR selalu terlihat jelas sebagai data sementara yang belum masuk buku kas (banner kuning *"Perlu Diperiksa"*, sorotan amber pada field ragu `< 0.75`, dan reset centang konfirmasi otomatis setiap ada perubahan kolom — `FR-OCR-08`).
 6. **Aksesibilitas (WCAG 2.1 AA) & Lokalisasi (`NFR-09`, `NFR-10`, `NFR-14`)**
@@ -35,27 +38,29 @@ Tema bawaan adalah **Mode Terang (*Light Mode*)** dengan toggle **Mode Gelap (*D
 
 | Token CSS | Light Mode (`:root`) | Dark Mode (`.dark`) | Penggunaan |
 | --- | --- | --- | --- |
-| `--bg-canvas` | `#FFFFFF` | `#0D0E10` | Kanvas area kerja & tabel *edge-to-edge* |
-| `--bg-sidebar` | `#FBFBFC` | `#111316` | Sidebar kiri minimalis |
-| `--bg-surface` | `#FFFFFF` | `#15171B` | Panel elevated, modal, dropdown, kartu KPI |
-| `--bg-subtle` | `#F4F5F7` | `#1C1F24` | Header tabel, chip netral, baris total |
-| `--bg-hover` | `#F7F8FA` | `#191C21` | Hover baris tabel & item navigasi |
-| `--text-primary` | `#1B1D21` | `#EFF1F4` | Judul, isi utama, angka saldo (charcoal lembut) |
-| `--text-secondary` | `#5C6470` | `#9AA2AE` | Label kolom, subjudul, metadata |
-| `--text-muted` | `#848C99` | `#6E7682` | Keterangan kecil, ikon tidak aktif, baris `void` |
-| `--border-default` | `#E6E8EC` | `#23272E` | Garis hairline utama |
-| `--border-subtle` | `#EFF1F4` | `#1B1E24` | Garis kisi dalam tabel (*spreadsheet grid*) |
-| `--border-strong` | `#D0D5DD` | `#323741` | Border input, tombol sekunder, footer total |
+| `--bg-canvas` | `#FFFFFF` | `#0D0E10` | Kanvas area kerja, header tabel putih bersih & grid *edge-to-edge* |
+| `--bg-sidebar` | `#FAFAFA` | `#111316` | Sidebar kiri minimalis (`232 px`) |
+| `--bg-surface` | `#FFFFFF` | `#15171B` | Panel elevated, modal, popover, kartu KPI |
+| `--bg-subtle` | `#F4F5F7` | `#1C1F24` | Chip netral, baris pembuka saldo awal |
+| `--bg-hover` | `#F9FAFB` | `#181B20` | Hover baris tabel sangat halus |
+| `--bg-active` | `#EFEFF2` | `#1F2229` | Item navigasi sidebar aktif |
+| `--text-primary` | `#1B1D21` | `#EFF1F4` | Judul, isi utama, angka saldo |
+| `--text-secondary` | `#667085` | `#9AA2AE` | Header kolom, label filter, subjudul |
+| `--text-muted` | `#848C99` | `#6E7682` | Placeholder, `lalu` pada tooltip, baris `void` |
+| `--border-default` | `#E4E7EC` | `#23272E` | Garis hairline utama |
+| `--border-subtle` | `#ECEEF2` | `#1B1E24` | Garis kisi dalam tabel (*spreadsheet grid*) |
+| `--border-strong` | `#D0D5DD` | `#323741` | Border input, popover, garis atas footer |
 
-### 2.2 Tombol Primer & Aksen Terukur
+### 2.2 Tombol Primer (*Attio Blue*) & Aksen Tautan
 
 | Token CSS | Light Mode | Dark Mode | Penggunaan |
 | --- | --- | --- | --- |
-| `--btn-primary-bg` | `#1B1D21` | `#F3F4F6` | Tombol aksi utama bergaya Attio (charcoal / crisp light) |
-| `--btn-primary-hover` | `#2E323A` | `#E5E7EB` | Hover tombol utama |
-| `--btn-primary-fg` | `#FFFFFF` | `#0D0E10` | Teks di atas tombol utama |
-| `--brand-accent` | `#0F766E` | `#10B981` | Cincin fokus, indikator tab/nav aktif, sorotan terukur |
-| `--brand-accent-soft` | `#F0FDFA` | `rgba(16, 185, 129, 0.14)` | Latar halus status aktif / chip info |
+| `--btn-primary-bg` | `#266DF0` | `#3B82F6` | Tombol aksi utama (`+ Tambah Transaksi`, `Masuk`, `Simpan ke Buku Kas`, `Cetak Laporan`) |
+| `--btn-primary-hover` | `#1D5CD6` | `#2563EB` | Hover tombol utama |
+| `--btn-primary-fg` | `#FFFFFF` | `#FFFFFF` | Teks di atas tombol utama |
+| `--link-fg` | `#266DF0` | `#60A5FA` | Tautan nomor bukti (`BKM-2611-001`) & link interaktif |
+| `--brand-accent` | `#266DF0` | `#3B82F6` | Cincin fokus keyboard & indikator tab aktif |
+| `--brand-accent-soft` | `#EFF6FF` | `rgba(59, 130, 246, 0.14)` | Latar halus status info / badge aktif |
 
 ### 2.3 Warna Semantik Chip & Status (Soft Fill + Hairline 1px)
 
@@ -173,13 +178,14 @@ Breakpoint utama mengikuti SRS Bagian 7.1: **`700px`**.
 
 ```mermaid
 flowchart TB
-    subgraph Desktop["Desktop (> 700 px) — Gaya Attio"]
+    subgraph Desktop["Desktop (> 700 px) — Presisi Attio"]
         direction LR
-        SB["Sidebar (236 px, #FBFBFC)<br/>Workspace Sekolah<br/>Cari Cepat (⌘K)<br/>Navigasi + Hover Tooltip Shortcut<br/>Preferensi Ikon (Sticker/Solar/Vadivam/Pixel)<br/>Profil Pengguna"]
+        SB["Sidebar (232 px, #FAFAFA)<br/>Workspace + Collapse<br/>Search (⌘K) + Pintasan Pindai<br/>⌄ Menu Utama & ⌄ Pengelolaan<br/>Tooltip: Buka halaman X [G] lalu [K]<br/>Status Periode + Preferensi Ikon + Profil"]
         subgraph MainD["Kanvas Kerja (#FFFFFF)"]
-            HD["Header Tipis (48 px)<br/>Breadcrumb / Judul · Toggle Tema<br/>CTA Pindai Kuitansi · + Tambah"]
-            VB["View Bar (Kontekstual)<br/>Filter Periode & Akun · Mode Tampil · Padat/Nyaman"]
-            CND["Konten Edge-to-Edge<br/>KPI / Tabel Hairline / Split OCR / Kertas A4"]
+            HD["Baris 1 (44 px): Ikon & Judul · Peran · Tema · ?"]
+            VB["Baris 2 (44 px): View Select ⌄ · Pengaturan tampilan ⌄ | Pindai · + Tambah (Biru)"]
+            FB["Baris 3 (40 px): ⇅ Urut: Tanggal, ID · ⏣ Filter Akun · Periode"]
+            CND["Grid Edge-to-Edge (Header Putih #FFFFFF)<br/>+ Sticky Bottom Summary Bar (36 px)"]
         end
         SB --- MainD
     end
