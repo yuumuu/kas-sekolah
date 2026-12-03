@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\AppSetting;
+use App\Models\SchoolProfile;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Middleware;
+
+class HandleInertiaRequests extends Middleware
+{
+    protected $rootView = 'app';
+
+    public function version(Request $request): ?string
+    {
+        return parent::version($request);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function share(Request $request): array
+    {
+        $user = $request->user();
+
+        $schoolProfile = null;
+        $appSettings = null;
+
+        if (Schema::hasTable('school_profiles')) {
+            $profile = SchoolProfile::query()->first();
+            $schoolProfile = $profile?->only(['id', 'name', 'address', 'logo_path', 'treasurer_name', 'principal_name']);
+        }
+
+        if (Schema::hasTable('app_settings')) {
+            $setting = AppSetting::query()->first();
+            if ($setting !== null) {
+                $appSettings = [
+                    'receipt_required_threshold' => $setting->receipt_required_threshold,
+                    'max_upload_size_mb' => $setting->max_upload_size_mb,
+                    'max_scan_photos' => $setting->max_scan_photos,
+                    'cash_negative_policy' => $setting->cash_negative_policy->value,
+                    'allow_future_transaction_date' => $setting->allow_future_transaction_date,
+                    'ocr_enabled' => $setting->ocr_enabled,
+                    'ocr_draft_retention_days' => $setting->ocr_draft_retention_days,
+                ];
+            }
+        }
+
+        return [
+            ...parent::share($request),
+            'name' => config('app.name'),
+            'auth' => [
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role->value,
+                    'is_active' => $user->is_active,
+                ] : null,
+            ],
+            'schoolProfile' => $schoolProfile,
+            'appSettings' => $appSettings,
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
+        ];
+    }
+}

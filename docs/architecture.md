@@ -1,0 +1,96 @@
+# Arsitektur Sistem — Buku Kas Sekolah
+
+Status: Milestone 1 (Fondasi) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
+
+---
+
+## 1. Gambaran Umum
+
+Buku Kas Sekolah adalah aplikasi web monolit **Laravel 12** dengan antarmuka **Vue 3 + TypeScript + Inertia.js + Tailwind CSS**. Desain deployment dioptimalkan agar aman berjalan di *shared hosting* (tanpa Node.js di server, tanpa Redis, tanpa Supervisor permanen, dan penyimpanan berkas privat di luar folder publik).
+
+```mermaid
+flowchart LR
+    subgraph Client["Browser / Ponsel Android (Vue 3 + TS + Inertia)"]
+        UI["UI Presisi Attio + AppIcon (@icons-d2/vue)"]
+        Pref["Preferensi Klien (localStorage)<br/>kas_theme · kas_icon_pack · kas_table_density"]
+    end
+
+    subgraph App["Laravel 12 Monolith (PHP 8.3 Target)"]
+        MW["Middleware<br/>SecurityHeaders · EnsureUserIsActive · HandleInertiaRequests"]
+        Ctrl["Thin Controllers + Policies + FormRequests"]
+        SvcM1["Services M1 (Aktif)<br/>AuditService · UserManagementService<br/>AccountService · CategoryService<br/>FundSourceService · SchoolProfileService<br/>AppSettingService"]
+        SvcNext["Services M2–M4 (Terencana)<br/>LedgerService · TransactionService<br/>AttachmentService · ReportService<br/>AccountingPeriodService · OcrProvider"]
+    end
+
+    subgraph Infra["Penyimpanan & Latar Belakang"]
+        DB[("MySQL 8 / MariaDB<br/>InnoDB · utf8mb4_unicode_ci")]
+        Disk["Disk Privat: private_proofs<br/>(storage/app/private/proofs)"]
+        Q["Queue Driver: database<br/>(cron atau mode sync)"]
+        Gem["Gemini REST API<br/>(maks timeout 25 dtk)"]
+    end
+
+    Client --> MW --> Ctrl
+    Ctrl --> SvcM1
+    Ctrl -.-> SvcNext
+    SvcM1 --> DB
+    SvcNext -.-> DB & Disk & Q
+    Q -.->|"jika ocr_enabled=true"| Gem
+```
+
+---
+
+## 2. Lapisan Aplikasi
+
+| Lapisan | Lokasi | Tanggung Jawab |
+| --- | --- | --- |
+| **Routes** | `routes/web.php`, `routes/auth.php`, `routes/settings.php` | Definisi endpoint web & otentikasi (registrasi publik dimatikan `FR-AUTH-07`). |
+| **Middleware** | `app/Http/Middleware/` | Header keamanan (`NFR-03`), penolakan akun nonaktif di setiap request (`FR-AUTH-08`), dan data bersama Inertia (`auth.user`, `schoolProfile`, `appSettings`, `flash`). |
+| **Policies** | `app/Policies/` | Otorisasi berbasis peran (`bendahara` vs `pembaca`) mengikuti SRS Lampiran A (`FR-AUTH-05`). |
+| **Controllers** | `app/Http/Controllers/` | Tipis (*thin*): validasi input, otorisasi Policy, memanggil Service, lalu mengembalikan respon Inertia/redirect. |
+| **Services** | `app/Services/` | Seluruh logika bisnis, transaksi database, validasi aturan `BR-*`, dan pencatatan `AuditLog`. |
+| **Models & Enums** | `app/Models/`, `app/Enums/` | Pemetaan ORM 13 tabel domain dan PHP 8.3 Backed Enums. |
+| **Frontend** | `resources/js/` | Vue 3 Composition API + TypeScript, token Attio (`resources/css/app.css`), utilitas format `id-ID` WIB, dan registry ikon dinamis `<AppIcon>`. |
+
+---
+
+## 3. Alur Pemrosesan OCR Ganda (`queue` vs `sync` — Terencana M4)
+
+```mermaid
+sequenceDiagram
+    actor B as Bendahara
+    participant UI as Browser (Vue 3)
+    participant Srv as Laravel Controller
+    participant DB as MySQL / MariaDB
+    participant Q as Database Queue / Sync
+    participant OCR as OcrProvider (Gemini / Manual / Fake)
+
+    B->>UI: Unggah 1–5 foto kuitansi (kompresi klien)
+    UI->>Srv: POST /scans
+    Srv->>DB: Simpan ocr_scans (uploaded) & attachments (disk privat)
+    alt app_settings.ocr_enabled == false
+        Srv->>OCR: ManualOcrProvider (tanpa panggilan keluar)
+        Srv->>DB: status = needs_review (kosong untuk isi manual)
+    else execution_mode == "queue" (default)
+        Srv->>DB: status = queued
+        Srv-->>UI: 202 + redirect ke verifikasi (polling GET /scans/{id})
+        Q->>OCR: extract(imagePaths[1..5]) (timeout <= 25 dtk)
+        OCR-->>Q: OcrResult (JSON + confidence + receipt_type)
+        Q->>DB: Normalisasi & simpan result_json (needs_review / failed)
+    else execution_mode == "sync" (bila cron > 1 menit)
+        Srv->>OCR: extract(imagePaths[1..5]) langsung (timeout <= 25 dtk)
+        OCR-->>Srv: OcrResult
+        Srv->>DB: status = needs_review / failed
+        Srv-->>UI: Tampilkan layar verifikasi
+    end
+    B->>UI: Periksa, koreksi (reset centang FR-OCR-08), centang & simpan
+    UI->>Srv: POST /scans/{id}/confirm
+    Srv->>DB: 1 DB Transaction (transaksi + taut foto + ocr_corrections + audit_logs)
+```
+
+---
+
+## 4. Batasan & Portabilitas Platform
+
+- **Versi PHP Target**: `config.platform.php = "8.3.0"` di `composer.json` (lokal berjalan di PHP 8.4.28, namun seluruh kode menghindari sintaks khusus PHP 8.4).
+- **Kompatibilitas Basis Data**: Menggunakan tipe `string` (bukan `ENUM` MySQL kaku) dan collation `utf8mb4_unicode_ci` agar portabel antara MySQL 8 lokal dan MariaDB di *shared hosting*.
+- **Build Aset**: Vite dijalankan di komputer pengembang (`npm run build`); *shared hosting* tidak memerlukan Node.js.

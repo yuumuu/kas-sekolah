@@ -1,0 +1,54 @@
+<?php
+
+use App\Http\Controllers\Settings\AccountController;
+use App\Http\Controllers\Settings\AppSettingController;
+use App\Http\Controllers\Settings\CategoryController;
+use App\Http\Controllers\Settings\FundSourceController;
+use App\Http\Controllers\Settings\PasswordController;
+use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\SchoolProfileController;
+use App\Http\Controllers\Settings\UserController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::middleware('auth')->group(function () {
+    // Rute profil & kata sandi pribadi (starter kit)
+    Route::redirect('settings', 'settings/profile');
+    Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update');
+    Route::get('settings/appearance', fn () => Inertia::render('settings/Appearance'))->name('appearance');
+
+    // Rute Pengelolaan Sekolah (khusus bendahara, dijaga oleh Policy)
+    Route::prefix('pengaturan')->name('settings.')->group(function () {
+        Route::redirect('/', '/pengaturan/profil');
+
+        Route::get('profil', [SchoolProfileController::class, 'edit'])->name('school-profile.edit');
+        Route::post('profil', [SchoolProfileController::class, 'update'])->name('school-profile.update');
+
+        Route::get('umum', [AppSettingController::class, 'edit'])->name('general.edit');
+        Route::put('umum', [AppSettingController::class, 'update'])->name('general.update');
+
+        Route::get('pengguna', [UserController::class, 'index'])->name('users.index');
+        Route::get('pembaca', [UserController::class, 'index'])->name('readers.index');
+        Route::post('pengguna', [UserController::class, 'store'])->name('users.store');
+        Route::put('pengguna/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::patch('pengguna/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggle-active');
+
+        Route::get('akun', [AccountController::class, 'index'])->name('accounts.index');
+        Route::post('akun', [AccountController::class, 'store'])->name('accounts.store');
+        Route::put('akun/{account}', [AccountController::class, 'update'])->name('accounts.update');
+        Route::delete('akun/{account}', [AccountController::class, 'destroy'])->name('accounts.destroy');
+
+        Route::get('kategori', [CategoryController::class, 'index'])->name('categories.index');
+        Route::post('kategori', [CategoryController::class, 'store'])->name('categories.store');
+        Route::put('kategori/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::delete('kategori/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+        Route::get('sumber-dana', [FundSourceController::class, 'index'])->name('fund-sources.index');
+        Route::post('sumber-dana', [FundSourceController::class, 'store'])->name('fund-sources.store');
+        Route::put('sumber-dana/{fundSource}', [FundSourceController::class, 'update'])->name('fund-sources.update');
+        Route::delete('sumber-dana/{fundSource}', [FundSourceController::class, 'destroy'])->name('fund-sources.destroy');
+    });
+});
