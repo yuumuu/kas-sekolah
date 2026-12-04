@@ -1,12 +1,12 @@
 # Arsitektur Sistem — Buku Kas Sekolah
 
-Status: Milestone 1 (Fondasi) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
+Status: Milestone 1 (Fondasi — Laravel 13 + Laravel Boost) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
 
 ---
 
 ## 1. Gambaran Umum
 
-Buku Kas Sekolah adalah aplikasi web monolit **Laravel 12** dengan antarmuka **Vue 3 + TypeScript + Inertia.js + Tailwind CSS**. Desain deployment dioptimalkan agar aman berjalan di *shared hosting* (tanpa Node.js di server, tanpa Redis, tanpa Supervisor permanen, dan penyimpanan berkas privat di luar folder publik).
+Buku Kas Sekolah adalah aplikasi web monolit **Laravel 13** dengan antarmuka **Vue 3 + TypeScript + Inertia.js + Tailwind CSS**. Pada lingkungan pengembangan terpasang **Laravel Boost (`laravel/boost ^2.0`, *dev-only*)** sebagai server MCP (`php artisan boost:mcp`) dan penyedia pedoman koding Laravel untuk asisten AI. Desain deployment dioptimalkan agar aman berjalan di *shared hosting* (tanpa Node.js di server, tanpa Redis, tanpa Supervisor permanen, dan penyimpanan berkas privat di luar folder publik).
 
 ```mermaid
 flowchart LR
@@ -15,7 +15,7 @@ flowchart LR
         Pref["Preferensi Klien (localStorage)<br/>kas_theme · kas_icon_pack · kas_table_density"]
     end
 
-    subgraph App["Laravel 12 Monolith (PHP 8.3 Target)"]
+    subgraph App["Laravel 13 Monolith (PHP >= 8.3 Wajib)"]
         MW["Middleware<br/>SecurityHeaders · EnsureUserIsActive · HandleInertiaRequests"]
         Ctrl["Thin Controllers + Policies + FormRequests"]
         SvcM1["Services M1 (Aktif)<br/>AuditService · UserManagementService<br/>AccountService · CategoryService<br/>FundSourceService · SchoolProfileService<br/>AppSettingService"]
@@ -91,6 +91,6 @@ sequenceDiagram
 
 ## 4. Batasan & Portabilitas Platform
 
-- **Versi PHP Target**: `config.platform.php = "8.3.0"` di `composer.json` (lokal berjalan di PHP 8.4.28, namun seluruh kode menghindari sintaks khusus PHP 8.4).
+- **Versi PHP Target**: `config.platform.php = "8.3.0"` di `composer.json`. **Laravel 13** dan **Pest 4** mensyaratkan **PHP ≥ 8.3** (tidak mendukung PHP 8.2), sehingga spesifikasi hosting wajib menyediakan minimal PHP 8.3. Lokal berjalan di PHP 8.4.28, namun seluruh kode menghindari sintaks khusus PHP 8.4.
 - **Kompatibilitas Basis Data**: Menggunakan tipe `string` (bukan `ENUM` MySQL kaku) dan collation `utf8mb4_unicode_ci` agar portabel antara MySQL 8 lokal dan MariaDB di *shared hosting*.
 - **Build Aset**: Vite dijalankan di komputer pengembang (`npm run build`); *shared hosting* tidak memerlukan Node.js.

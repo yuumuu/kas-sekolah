@@ -12,7 +12,7 @@ Indeks seluruh dokumentasi teknis, desain, keputusan arsitektur, dan spesifikasi
 - [style.md](style.md) — Catatan referensi gaya dari pemilik proyek.
 
 ## Arsitektur & Basis Data (Diperbarui Setiap Milestone)
-- [architecture.md](architecture.md) — Gambaran arsitektur monolit Laravel 12 + Vue 3 TS Inertia, lapisan layanan, dan diagram urutan alur OCR (`queue` & `sync`).
+- [architecture.md](architecture.md) — Gambaran arsitektur monolit Laravel 13 + Vue 3 TS Inertia (+ Laravel Boost dev-only), lapisan layanan, dan diagram urutan alur OCR (`queue` & `sync`).
 - [database.md](database.md) — ERD Mermaid 13 tabel domain, kamus data, indeks, aturan integritas (`BR-01`, `BR-07`, `BR-10`, `BR-12`), dan catatan kompatibilitas MySQL 8 / MariaDB.
 
 ## Dokumen yang Menyusul pada Milestone Berikutnya

@@ -2,6 +2,14 @@
 
 Seluruh perubahan penting pada repositori ini dicatat berdasarkan milestone implementasi.
 
+## [0.1.1-m1] — 2026-12-25 (Upgrade Laravel 13 + Laravel Boost)
+
+### Diubah
+- Upgrade framework dari Laravel 12 ke **Laravel 13 (`^13.0`)**, `laravel/tinker` ke `^3.0`, **Pest 4 (`^4.4`)**, `pestphp/pest-plugin-laravel` ke `^4.0`, dan **PHPUnit 12 (`^12.5`)**.
+- Memasang **Laravel Boost (`laravel/boost ^2.0`)** sebagai dependensi pengembangan (`--dev`) untuk konteks MCP (`php artisan boost:mcp`) dan pedoman koding Laravel 13.
+- Mempertahankan `config.platform.php = "8.3.0"` (Laravel 13 mensyaratkan minimal **PHP 8.3**; tidak mendukung PHP 8.2).
+- Memperbarui `docs/architecture.md` dan `docs/README.md`.
+
 ## [0.1.0-m1] — 2026-12-25 (Milestone 1: Fondasi)
 
 ### Ditambahkan
