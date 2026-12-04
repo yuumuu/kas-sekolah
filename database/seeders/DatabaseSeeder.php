@@ -36,6 +36,28 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
+        User::query()->firstOrCreate(
+            ['email' => 'bendahara2@sekolah.sch.id'],
+            [
+                'name' => 'Bendahara Cadangan',
+                'password' => Hash::make('password'),
+                'role' => UserRole::Bendahara,
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ],
+        );
+
+        User::query()->firstOrCreate(
+            ['email' => 'pembaca@sekolah.sch.id'],
+            [
+                'name' => 'Kepala Sekolah',
+                'password' => Hash::make('password'),
+                'role' => UserRole::Pembaca,
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ],
+        );
+
         SchoolProfile::query()->firstOrCreate(
             ['id' => 1],
             [
