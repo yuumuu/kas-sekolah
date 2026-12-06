@@ -2,6 +2,20 @@
 
 Seluruh perubahan penting pada repositori ini dicatat berdasarkan milestone implementasi.
 
+## [0.2.0-m2] — 2026-12-25 (Milestone 2: Transaksi, Bukti Privat, Buku Kas, & Dashboard)
+
+### Ditambahkan
+- **Enum & Model**: `TransactionType`, `TransactionStatus`, `TransactionSource` (PHP 8.3 Backed Enum) beserta cast & helper pada model `Transaction`.
+- **Layanan Domain Inti**:
+  - `LedgerService`: sumber tunggal saldo & arus kas (`FR-LED-01..05`, Lampiran B, `BR-01..03`), memakai dua `SUM` positif terpisah (aman `UNSIGNED BIGINT` MySQL 8 & MariaDB), rekap saldo per akun tanpa N+1, grafik mingguan & tren 6 bulan, serta simulasi risiko Kas Tunai negatif (`BR-06`).
+  - `AttachmentService`: validasi ukuran & MIME asli (`finfo` + magic bytes `%PDF-`), nama acak UUID di disk privat `private_proofs`, hapus EXIF gambar via GD (`NFR-04`), unduh terotorisasi dengan header `X-Content-Type-Options: nosniff` (`BR-09`), dan proteksi hapus bukti terakhir (`BR-13`).
+  - `TransactionService`: tambah/ubah/void dengan `DB::transaction()` & `lockForUpdate()` berurutan ID (`NFR-08`), validasi `BR-01`, `BR-04` (periode lama & baru), `BR-05`, `BR-06`, `BR-08`, `BR-10`, `BR-13`, peringatan duplikat non-blocking `FR-TRX-07`, serta pencatatan `AuditLog` (`FR-AUD-03`).
+- **Controller, FormRequest & Route**: `LedgerController`, `TransactionController`, `AttachmentController`, pembaruan `DashboardController`, `Store/Update/VoidTransactionRequest`, serta rute `/buku-kas`, `/kas-masuk`, `/kas-keluar`, `/transactions/*` (tanpa rute `DELETE`), dan `/attachments/*`.
+- **Antarmuka Presisi Attio (Vue 3 + TS)**: pembaruan sidebar & tooltip pintasan (`G` lalu `D/I/O/B/S`), `PeriodAccountFilterBar.vue`, `TransactionForm.vue` (reaktif `BR-13`, catatan `BR-14`, pemeriksaan duplikat & kas negatif), `Dashboard.vue` (4 kartu KPI, grafik mingguan/6 bulan, saldo per akun), `ledger/Index.vue` (header 3-tingkat, sticky bottom summary bar `36px`, catatan Lampiran B), serta `transactions/{Create,Edit,Show}.vue`.
+- **DemoSeeder**: 16 transaksi realistis lintas 2 bulan, file bukti PNG privat hasil GD, `ocr_enabled = true` khusus demo (`DatabaseSeeder` produksi tetap `false`).
+- **Pengujian Otomatis**: `LedgerServiceTest.php`, `TransactionManagementTest.php`, `AttachmentSecurityTest.php`, dan `transactionRules.test.ts`.
+- **Dokumentasi**: `docs/business-rules.md`, `docs/traceability.md`, `docs/testing.md`, serta pembaruan `docs/architecture.md` dan `docs/README.md`.
+
 ## [0.1.1-m1] — 2026-12-25 (Upgrade Laravel 13 + Laravel Boost)
 
 ### Diubah

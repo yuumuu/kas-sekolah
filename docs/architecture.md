@@ -1,6 +1,6 @@
 # Arsitektur Sistem — Buku Kas Sekolah
 
-Status: Milestone 1 (Fondasi — Laravel 13 + Laravel Boost) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
+Status: Milestone 2 (Transaksi, Lampiran Bukti, Buku Kas, & Dashboard) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
 
 ---
 
@@ -18,8 +18,8 @@ flowchart LR
     subgraph App["Laravel 13 Monolith (PHP >= 8.3 Wajib)"]
         MW["Middleware<br/>SecurityHeaders · EnsureUserIsActive · HandleInertiaRequests"]
         Ctrl["Thin Controllers + Policies + FormRequests"]
-        SvcM1["Services M1 (Aktif)<br/>AuditService · UserManagementService<br/>AccountService · CategoryService<br/>FundSourceService · SchoolProfileService<br/>AppSettingService"]
-        SvcNext["Services M2–M4 (Terencana)<br/>LedgerService · TransactionService<br/>AttachmentService · ReportService<br/>AccountingPeriodService · OcrProvider"]
+        SvcM1["Services M1–M2 (Aktif)<br/>LedgerService (sumber tunggal saldo)<br/>TransactionService · AttachmentService<br/>AuditService · UserManagementService<br/>AccountService · CategoryService<br/>FundSourceService · SchoolProfileService<br/>AppSettingService"]
+        SvcNext["Services M3–M4 (Terencana)<br/>ReportService · AccountingPeriodService<br/>OcrProvider"]
     end
 
     subgraph Infra["Penyimpanan & Latar Belakang"]
@@ -32,7 +32,7 @@ flowchart LR
     Client --> MW --> Ctrl
     Ctrl --> SvcM1
     Ctrl -.-> SvcNext
-    SvcM1 --> DB
+    SvcM1 --> DB & Disk
     SvcNext -.-> DB & Disk & Q
     Q -.->|"jika ocr_enabled=true"| Gem
 ```
@@ -43,13 +43,14 @@ flowchart LR
 
 | Lapisan | Lokasi | Tanggung Jawab |
 | --- | --- | --- |
-| **Routes** | `routes/web.php`, `routes/auth.php`, `routes/settings.php` | Definisi endpoint web & otentikasi (registrasi publik dimatikan `FR-AUTH-07`). |
+| **Routes** | `routes/web.php`, `routes/auth.php`, `routes/settings.php` | Definisi endpoint web & otentikasi (registrasi publik dimatikan `FR-AUTH-07`; tanpa rute `DELETE /transactions/{id}` `BR-05`). |
 | **Middleware** | `app/Http/Middleware/` | Header keamanan (`NFR-03`), penolakan akun nonaktif di setiap request (`FR-AUTH-08`), dan data bersama Inertia (`auth.user`, `schoolProfile`, `appSettings`, `flash`). |
 | **Policies** | `app/Policies/` | Otorisasi berbasis peran (`bendahara` vs `pembaca`) mengikuti SRS Lampiran A (`FR-AUTH-05`). |
-| **Controllers** | `app/Http/Controllers/` | Tipis (*thin*): validasi input, otorisasi Policy, memanggil Service, lalu mengembalikan respon Inertia/redirect. |
-| **Services** | `app/Services/` | Seluruh logika bisnis, transaksi database, validasi aturan `BR-*`, dan pencatatan `AuditLog`. |
-| **Models & Enums** | `app/Models/`, `app/Enums/` | Pemetaan ORM 13 tabel domain dan PHP 8.3 Backed Enums. |
-| **Frontend** | `resources/js/` | Vue 3 Composition API + TypeScript, token Attio (`resources/css/app.css`), utilitas format `id-ID` WIB, dan registry ikon dinamis `<AppIcon>`. |
+| **Form Requests** | `app/Http/Requests/` | Validasi bentuk input dasar & otorisasi transaksi (`Store/Update/VoidTransactionRequest`). |
+| **Controllers** | `app/Http/Controllers/` | Tipis (*thin*): otorisasi Policy, memanggil Service, lalu mengembalikan respon Inertia/redirect/stream privat. |
+| **Services** | `app/Services/` | Seluruh logika bisnis, transaksi database, penguncian baris (`lockForUpdate()` berurutan ID — `NFR-08`), validasi `BR-*`, dan `AuditLog`. `LedgerService` adalah satu-satunya sumber kebenaran perhitungan saldo (tanpa pengurangan langsung di kolom `UNSIGNED BIGINT`). |
+| **Models & Enums** | `app/Models/`, `app/Enums/` | Pemetaan ORM 13 tabel domain dan PHP 8.3 Backed Enums (`UserRole`, `AccountType`, `CategoryType`, `CashNegativePolicy`, `ReceiptType`, `TransactionType`, `TransactionStatus`, `TransactionSource`). |
+| **Frontend** | `resources/js/` | Vue 3 Composition API + TypeScript, token Attio (`resources/css/app.css`), utilitas format `id-ID` WIB, aturan murni `transactionRules.ts`, dan registry ikon dinamis `<AppIcon>`. |
 
 ---
 
@@ -92,5 +93,5 @@ sequenceDiagram
 ## 4. Batasan & Portabilitas Platform
 
 - **Versi PHP Target**: `config.platform.php = "8.3.0"` di `composer.json`. **Laravel 13** dan **Pest 4** mensyaratkan **PHP ≥ 8.3** (tidak mendukung PHP 8.2), sehingga spesifikasi hosting wajib menyediakan minimal PHP 8.3. Lokal berjalan di PHP 8.4.28, namun seluruh kode menghindari sintaks khusus PHP 8.4.
-- **Kompatibilitas Basis Data**: Menggunakan tipe `string` (bukan `ENUM` MySQL kaku) dan collation `utf8mb4_unicode_ci` agar portabel antara MySQL 8 lokal dan MariaDB di *shared hosting*.
+- **Kompatibilitas Basis Data**: Menggunakan tipe `string` (bukan `ENUM` MySQL kaku), collation `utf8mb4_unicode_ci`, agregasi `SUM` positif terpisah (aman untuk `UNSIGNED BIGINT`), dan agregasi tanggal 6 bulan di PHP agar portabel antara MySQL 8 lokal dan MariaDB di *shared hosting*.
 - **Build Aset**: Vite dijalankan di komputer pengembang (`npm run build`); *shared hosting* tidak memerlukan Node.js.

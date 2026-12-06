@@ -3,21 +3,28 @@
 namespace App\Http\Controllers;
 
 use App\Models\Account;
-use App\Models\Category;
-use App\Models\FundSource;
-use App\Models\User;
+use App\Services\LedgerService;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Fondasi Dashboard M1 (perhitungan arus kas & buku kas lengkap menyusul di M2).
+ * FR-LED-03 & FR-LED-04: Dashboard ringkasan periode (seluruh angka dari LedgerService).
  */
 class DashboardController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request, LedgerService $ledgerService): Response
     {
+        $period = $ledgerService->resolvePeriod($request->query('period'));
+        $rawAccountId = $request->query('account_id');
+        $accountId = is_numeric($rawAccountId) && (int) $rawAccountId > 0 ? (int) $rawAccountId : null;
+
+        if ($accountId !== null && ! Account::query()->whereKey($accountId)->exists()) {
+            $accountId = null;
+        }
+
         $accounts = Account::query()
-            ->where('is_active', true)
+            ->orderByDesc('is_active')
             ->orderBy('type')
             ->orderBy('name')
             ->get()
@@ -25,19 +32,16 @@ class DashboardController extends Controller
                 'id' => $account->id,
                 'name' => $account->name,
                 'type' => $account->type->value,
-                'opening_balance' => $account->opening_balance,
-                'opening_date' => $account->opening_date->format('Y-m-d'),
+                'is_active' => $account->is_active,
             ]);
 
         return Inertia::render('Dashboard', [
+            'summary' => $ledgerService->getDashboardSummary($period, $accountId),
             'accounts' => $accounts,
-            'counts' => [
-                'accounts' => $accounts->count(),
-                'categories' => Category::query()->where('is_active', true)->count(),
-                'fund_sources' => FundSource::query()->where('is_active', true)->count(),
-                'users' => User::query()->where('is_active', true)->count(),
+            'filters' => [
+                'period' => $period,
+                'account_id' => $accountId,
             ],
-            'currentPeriod' => now()->format('Y-m'),
         ]);
     }
 }

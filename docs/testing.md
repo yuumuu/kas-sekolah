@@ -1,0 +1,63 @@
+# Strategi & Panduan Pengujian — Buku Kas Sekolah
+
+Status: **Milestone 2** (diperbarui setiap milestone).
+
+## 1. Lapisan Pengujian Otomatis
+
+| Lapisan | Alat | Lokasi | Database / Environment |
+| --- | --- | --- | --- |
+| Backend Feature & Integration | **Pest 4** (PHPUnit 12) | `tests/Feature/` | MySQL `kas_sekolah_test`, `QUEUE_CONNECTION=sync`, `OCR_DRIVER=fake` |
+| Frontend Unit | **Vitest** + Vue Test Utils | `resources/js/**/__tests__/*.test.ts` | `jsdom` |
+| Tipe TypeScript | **vue-tsc** | `tsconfig.json` | `--noEmit` |
+| Gaya Kode PHP | **Laravel Pint** | `vendor/bin/pint --dirty --format agent` | PSR-12 / konvensi Laravel |
+| Build Aset | **Vite 6** | `npm run build` | Manifest produksi |
+
+## 2. Perintah Pengujian
+
+```powershell
+# Jalankan seluruh tes backend (Pest)
+php artisan test
+
+# Jalankan satu file tes tertentu
+php artisan test tests/Feature/Ledger/LedgerServiceTest.php
+
+# Jalankan tes frontend (Vitest)
+npm run test
+
+# Periksa tipe TypeScript
+npx vue-tsc --noEmit
+
+# Rapikan format kode PHP yang berubah
+vendor/bin/pint --dirty --format agent
+
+# Build aset produksi Vite
+npm run build
+```
+
+## 3. Data Contoh (`DemoSeeder`)
+
+`DatabaseSeeder` bersifat **aman produksi** (`ocr_enabled = false`, tanpa transaksi contoh). Untuk pengembangan dan pengujian manual di browser, jalankan `DemoSeeder`:
+
+```powershell
+php artisan migrate:fresh --seed --seeder=DemoSeeder
+```
+
+Isi `DemoSeeder`:
+- 3 akun login bawaan (`password`):
+  - `bendahara@sekolah.sch.id` (`bendahara`)
+  - `bendahara2@sekolah.sch.id` (`bendahara`)
+  - `pembaca@sekolah.sch.id` (`pembaca`)
+- Saldo awal: `Rekening Sekolah` Rp15.000.000, `Kas Tunai` Rp2.500.000.
+- 16 transaksi realistis lintas bulan lalu dan bulan ini (termasuk 2 transaksi di tanggal sama, SPP agregat harian `BR-14`, 1 transaksi `void`, serta file bukti PNG privat untuk pengeluaran ≥ Rp100.000).
+- `app_settings.ocr_enabled = true` (khusus demo/pengembangan lokal).
+
+## 4. Skenario Uji Manual M2 (Desktop & Mobile `390px`)
+
+1. **Login & Peran**: Login sebagai `pembaca@sekolah.sch.id` → pastikan tombol `+ Tambah Transaksi` tidak muncul, menu `Pengaturan` tersembunyi, namun `/dashboard`, `/buku-kas`, `/kas-masuk`, `/kas-keluar`, `/transactions/{id}`, dan unduh bukti `/attachments/{id}` dapat diakses.
+2. **Konsistensi Dashboard vs Buku Kas**: Catat 4 angka KPI di `/dashboard` untuk bulan berjalan (Semua Akun & per akun), lalu bandingkan dengan footer dan baris Saldo Awal di `/buku-kas`. Angka harus **identik**.
+3. **Lampiran B (Kas Masuk / Kas Keluar)**: Buka `/kas-masuk` dan `/kas-keluar`; pastikan saldo berjalan di baris transaksi tetap memperhitungkan transaksi lawan jenis.
+4. **Bukti Wajib (`BR-13`)**: Sebagai bendahara, coba simpan Kas Keluar Rp100.000 tanpa lampiran → sistem menolak dan menampilkan badge *"Bukti Wajib"*. Lampirkan gambar/PDF → berhasil.
+5. **Peringatan Duplikat (`FR-TRX-07`)**: Input ulang transaksi dengan tanggal, nominal, dan penerima yang sama → modal peringatan kuning muncul, namun tombol **"Tetap Simpan"** tetap berhasil menyimpan.
+6. **Kas Tunai Negatif (`BR-06`)**: Catat pengeluaran Kas Tunai melebihi saldo → modal peringatan muncul dan meminta konfirmasi; setelah dikonfirmasi berhasil tersimpan.
+7. **Ubah & Void (`FR-TRX-03`, `FR-TRX-04`, `FR-LED-06`)**: Buka detail transaksi → ubah keterangan & nominal → pastikan `Nilai Lama` dan `Nilai Baru` muncul di Riwayat Perubahan. Lalu lakukan Void dengan alasan → baris tampil dicoret di Buku Kas dengan saldo berjalan `—`.
+8. **Responsivitas Mobile (`390px`)**: Buka drawer navigasi, pastikan tombol sentuh nyaman (`≥ 44px`), tabel Buku Kas dapat digulir horizontal tanpa memotong layout halaman.

@@ -1,0 +1,456 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\AccountType;
+use App\Enums\TransactionStatus;
+use App\Enums\TransactionType;
+use App\Models\Account;
+use App\Models\AccountingPeriod;
+use App\Models\Transaction;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+
+/**
+ * Sumber kebenaran tunggal perhitungan saldo & arus kas (FR-LED-01..05, BR-01..03, Lampiran B).
+ * Seluruh nominal menggunakan integer Rupiah bulat (BIGINT).
+ */
+class LedgerService
+{
+    public function resolvePeriod(?string $period): string
+    {
+        if (is_string($period) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $period) === 1) {
+            return $period;
+        }
+
+        return CarbonImmutable::now('Asia/Jakarta')->format('Y-m');
+    }
+
+    /**
+     * @return array{start: string, end: string}
+     */
+    public function getPeriodBounds(string $period): array
+    {
+        $resolved = $this->resolvePeriod($period);
+        $start = CarbonImmutable::createFromFormat('Y-m-d', $resolved.'-01', 'Asia/Jakarta');
+
+        return [
+            'start' => $start->startOfMonth()->format('Y-m-d'),
+            'end' => $start->endOfMonth()->format('Y-m-d'),
+        ];
+    }
+
+    public function isPeriodClosed(string $period): bool
+    {
+        return AccountingPeriod::query()
+            ->where('period', $this->resolvePeriod($period))
+            ->where('status', 'closed')
+            ->exists();
+    }
+
+    /**
+     * FR-LED-01 & Lampiran B:
+     * Saldo awal periode = jumlah saldo awal akun terpilih + jumlah bertanda semua transaksi aktif sebelum periode.
+     */
+    public function getOpeningBalanceForPeriod(string $period, ?int $accountId = null): int
+    {
+        $bounds = $this->getPeriodBounds($period);
+
+        $accountsOpening = (int) Account::query()
+            ->when($accountId !== null, fn ($query) => $query->whereKey($accountId))
+            ->whereDate('opening_date', '<=', $bounds['end'])
+            ->sum('opening_balance');
+
+        // Hindari pengurangan langsung di kolom UNSIGNED BIGINT agar aman di MySQL 8 & MariaDB.
+        $prior = Transaction::query()
+            ->where('status', TransactionStatus::Posted->value)
+            ->whereDate('trx_date', '<', $bounds['start'])
+            ->when($accountId !== null, fn ($query) => $query->where('account_id', $accountId))
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'in' THEN amount ELSE 0 END), 0) AS total_in")
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'out' THEN amount ELSE 0 END), 0) AS total_out")
+            ->first();
+
+        $priorNet = (int) ($prior->total_in ?? 0) - (int) ($prior->total_out ?? 0);
+
+        return $accountsOpening + $priorNet;
+    }
+
+    /**
+     * FR-LED-01..05 & Lampiran B:
+     * Saldo berjalan selalu dihitung atas seluruh transaksi aktif urut (trx_date ASC, id ASC).
+     * Penyaringan jenis (Kas Masuk / Kas Keluar) dilakukan SETELAH saldo berjalan dihitung.
+     *
+     * @return array{
+     *     period: string,
+     *     account_id: int|null,
+     *     is_period_closed: bool,
+     *     opening_balance: int,
+     *     total_in: int,
+     *     total_out: int,
+     *     closing_balance: int,
+     *     posted_count: int,
+     *     void_count: int,
+     *     filtered_posted_total: int,
+     *     filtered_posted_count: int,
+     *     filtered_void_count: int,
+     *     rows: array<int, array<string, mixed>>
+     * }
+     */
+    public function getLedger(string $period, ?int $accountId = null, ?TransactionType $filterType = null): array
+    {
+        $resolvedPeriod = $this->resolvePeriod($period);
+        $bounds = $this->getPeriodBounds($resolvedPeriod);
+        $openingBalance = $this->getOpeningBalanceForPeriod($resolvedPeriod, $accountId);
+        $isClosed = $this->isPeriodClosed($resolvedPeriod);
+
+        $transactions = Transaction::query()
+            ->with([
+                'account:id,name,type',
+                'category:id,name,type',
+                'fundSource:id,name',
+                'creator:id,name',
+            ])
+            ->withCount('attachments')
+            ->whereBetween('trx_date', [$bounds['start'], $bounds['end']])
+            ->when($accountId !== null, fn ($query) => $query->where('account_id', $accountId))
+            ->orderBy('trx_date')
+            ->orderBy('id')
+            ->get();
+
+        $running = $openingBalance;
+        $totalIn = 0;
+        $totalOut = 0;
+        $postedCount = 0;
+        $voidCount = 0;
+        $allRows = [];
+
+        foreach ($transactions as $transaction) {
+            $isPosted = $transaction->isPosted();
+            $rowRunning = null;
+
+            if ($isPosted) {
+                if ($transaction->type === TransactionType::In) {
+                    $running += $transaction->amount;
+                    $totalIn += $transaction->amount;
+                } else {
+                    $running -= $transaction->amount;
+                    $totalOut += $transaction->amount;
+                }
+                $postedCount++;
+                $rowRunning = $running;
+            } else {
+                $voidCount++;
+            }
+
+            $allRows[] = [
+                'id' => $transaction->id,
+                'trx_date' => $transaction->trx_date->format('Y-m-d'),
+                'type' => $transaction->type->value,
+                'status' => $transaction->status->value,
+                'source' => $transaction->source->value,
+                'amount' => $transaction->amount,
+                'description' => $transaction->description,
+                'counterparty' => $transaction->counterparty,
+                'reference_no' => $transaction->reference_no,
+                'void_reason' => $transaction->void_reason,
+                'account' => $transaction->account ? [
+                    'id' => $transaction->account->id,
+                    'name' => $transaction->account->name,
+                    'type' => $transaction->account->type->value,
+                ] : null,
+                'category' => $transaction->category ? [
+                    'id' => $transaction->category->id,
+                    'name' => $transaction->category->name,
+                    'type' => $transaction->category->type->value,
+                ] : null,
+                'fund_source' => $transaction->fundSource ? [
+                    'id' => $transaction->fundSource->id,
+                    'name' => $transaction->fundSource->name,
+                ] : null,
+                'creator_name' => $transaction->creator?->name,
+                'attachments_count' => (int) $transaction->attachments_count,
+                'running_balance' => $rowRunning,
+            ];
+        }
+
+        $rows = $filterType === null
+            ? $allRows
+            : array_values(array_filter($allRows, fn (array $row): bool => $row['type'] === $filterType->value));
+
+        $filteredPostedTotal = 0;
+        $filteredPostedCount = 0;
+        $filteredVoidCount = 0;
+        foreach ($rows as $row) {
+            if ($row['status'] === TransactionStatus::Posted->value) {
+                $filteredPostedTotal += (int) $row['amount'];
+                $filteredPostedCount++;
+            } else {
+                $filteredVoidCount++;
+            }
+        }
+
+        return [
+            'period' => $resolvedPeriod,
+            'account_id' => $accountId,
+            'is_period_closed' => $isClosed,
+            'opening_balance' => $openingBalance,
+            'total_in' => $totalIn,
+            'total_out' => $totalOut,
+            'closing_balance' => $openingBalance + $totalIn - $totalOut,
+            'posted_count' => $postedCount,
+            'void_count' => $voidCount,
+            'filtered_posted_total' => $filteredPostedTotal,
+            'filtered_posted_count' => $filteredPostedCount,
+            'filtered_void_count' => $filteredVoidCount,
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * Rekap saldo seluruh akun untuk satu periode tanpa query N+1.
+     *
+     * @return array<int, array{
+     *     id: int,
+     *     name: string,
+     *     type: string,
+     *     is_active: bool,
+     *     opening_date: string,
+     *     opening_balance: int,
+     *     period_in: int,
+     *     period_out: int,
+     *     closing_balance: int
+     * }>
+     */
+    public function getAccountBalancesForPeriod(string $period): array
+    {
+        $bounds = $this->getPeriodBounds($period);
+
+        $accounts = Account::query()
+            ->orderByDesc('is_active')
+            ->orderBy('type')
+            ->orderBy('name')
+            ->get();
+
+        $priorByAccount = Transaction::query()
+            ->where('status', TransactionStatus::Posted->value)
+            ->whereDate('trx_date', '<', $bounds['start'])
+            ->groupBy('account_id')
+            ->selectRaw('account_id')
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'in' THEN amount ELSE 0 END), 0) AS total_in")
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'out' THEN amount ELSE 0 END), 0) AS total_out")
+            ->get()
+            ->keyBy('account_id');
+
+        $periodByAccount = Transaction::query()
+            ->where('status', TransactionStatus::Posted->value)
+            ->whereBetween('trx_date', [$bounds['start'], $bounds['end']])
+            ->groupBy('account_id')
+            ->selectRaw('account_id')
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'in' THEN amount ELSE 0 END), 0) AS total_in")
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'out' THEN amount ELSE 0 END), 0) AS total_out")
+            ->get()
+            ->keyBy('account_id');
+
+        $result = [];
+        foreach ($accounts as $account) {
+            $baseOpening = $account->opening_date->format('Y-m-d') <= $bounds['end']
+                ? $account->opening_balance
+                : 0;
+
+            $prior = $priorByAccount->get($account->id);
+            $priorNet = (int) ($prior->total_in ?? 0) - (int) ($prior->total_out ?? 0);
+
+            $inPeriod = $periodByAccount->get($account->id);
+            $periodIn = (int) ($inPeriod->total_in ?? 0);
+            $periodOut = (int) ($inPeriod->total_out ?? 0);
+
+            $opening = $baseOpening + $priorNet;
+
+            $result[] = [
+                'id' => $account->id,
+                'name' => $account->name,
+                'type' => $account->type->value,
+                'is_active' => $account->is_active,
+                'opening_date' => $account->opening_date->format('Y-m-d'),
+                'opening_balance' => $opening,
+                'period_in' => $periodIn,
+                'period_out' => $periodOut,
+                'closing_balance' => $opening + $periodIn - $periodOut,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * FR-LED-03 & FR-LED-04: Ringkasan dashboard yang dijamin identik dengan Buku Kas.
+     *
+     * @return array<string, mixed>
+     */
+    public function getDashboardSummary(string $period, ?int $accountId = null): array
+    {
+        $resolvedPeriod = $this->resolvePeriod($period);
+        $ledger = $this->getLedger($resolvedPeriod, $accountId);
+
+        $weeklyBuckets = [
+            ['label' => 'Minggu 1 (1–7)', 'short_label' => 'M1', 'total_in' => 0, 'total_out' => 0],
+            ['label' => 'Minggu 2 (8–14)', 'short_label' => 'M2', 'total_in' => 0, 'total_out' => 0],
+            ['label' => 'Minggu 3 (15–21)', 'short_label' => 'M3', 'total_in' => 0, 'total_out' => 0],
+            ['label' => 'Minggu 4 (22–akhir)', 'short_label' => 'M4', 'total_in' => 0, 'total_out' => 0],
+        ];
+
+        foreach ($ledger['rows'] as $row) {
+            if ($row['status'] !== TransactionStatus::Posted->value) {
+                continue;
+            }
+            $day = (int) substr((string) $row['trx_date'], 8, 2);
+            $bucketIndex = match (true) {
+                $day <= 7 => 0,
+                $day <= 14 => 1,
+                $day <= 21 => 2,
+                default => 3,
+            };
+
+            if ($row['type'] === TransactionType::In->value) {
+                $weeklyBuckets[$bucketIndex]['total_in'] += (int) $row['amount'];
+            } else {
+                $weeklyBuckets[$bucketIndex]['total_out'] += (int) $row['amount'];
+            }
+        }
+
+        $sixMonthTrend = $this->buildSixMonthTrend($resolvedPeriod, $accountId);
+        $latestTransactions = array_slice(array_reverse($ledger['rows']), 0, 8);
+
+        return [
+            'period' => $resolvedPeriod,
+            'account_id' => $accountId,
+            'is_period_closed' => $ledger['is_period_closed'],
+            'opening_balance' => $ledger['opening_balance'],
+            'total_in' => $ledger['total_in'],
+            'total_out' => $ledger['total_out'],
+            'closing_balance' => $ledger['closing_balance'],
+            'posted_count' => $ledger['posted_count'],
+            'void_count' => $ledger['void_count'],
+            'weekly_cashflow' => $weeklyBuckets,
+            'monthly_cashflow' => $sixMonthTrend,
+            'recent_transactions' => $latestTransactions,
+            'account_balances' => $this->getAccountBalancesForPeriod($resolvedPeriod),
+        ];
+    }
+
+    /**
+     * BR-06 & FR-TRX-09: Simulasikan risiko saldo Kas Tunai menjadi negatif sepanjang lini waktu akun.
+     *
+     * @param  array{trx_date: string, type: TransactionType, amount: int}|null  $candidate
+     * @return array{is_negative: bool, projected_balance: int, min_balance: int}
+     */
+    public function evaluateCashNegativeRisk(Account $account, ?Transaction $excluding = null, ?array $candidate = null): array
+    {
+        if ($account->type !== AccountType::Cash) {
+            return [
+                'is_negative' => false,
+                'projected_balance' => 0,
+                'min_balance' => 0,
+            ];
+        }
+
+        /** @var Collection<int, Transaction> $existing */
+        $existing = Transaction::query()
+            ->where('account_id', $account->id)
+            ->where('status', TransactionStatus::Posted->value)
+            ->when($excluding !== null, fn ($query) => $query->whereKeyNot($excluding->id))
+            ->orderBy('trx_date')
+            ->orderBy('id')
+            ->get(['id', 'trx_date', 'type', 'amount']);
+
+        $events = [];
+        $candidateInserted = $candidate === null;
+
+        foreach ($existing as $trx) {
+            $trxDate = $trx->trx_date->format('Y-m-d');
+            if (! $candidateInserted && $trxDate > $candidate['trx_date']) {
+                $events[] = [
+                    'type' => $candidate['type'],
+                    'amount' => (int) $candidate['amount'],
+                ];
+                $candidateInserted = true;
+            }
+
+            $events[] = [
+                'type' => $trx->type,
+                'amount' => $trx->amount,
+            ];
+        }
+
+        if (! $candidateInserted && $candidate !== null) {
+            $events[] = [
+                'type' => $candidate['type'],
+                'amount' => (int) $candidate['amount'],
+            ];
+        }
+
+        $running = $account->opening_balance;
+        $minBalance = $running;
+
+        foreach ($events as $event) {
+            if ($event['type'] === TransactionType::In) {
+                $running += $event['amount'];
+            } else {
+                $running -= $event['amount'];
+            }
+            if ($running < $minBalance) {
+                $minBalance = $running;
+            }
+        }
+
+        return [
+            'is_negative' => $minBalance < 0,
+            'projected_balance' => $running,
+            'min_balance' => $minBalance,
+        ];
+    }
+
+    /**
+     * Agregasi 6 bulan terakhir di PHP agar portabel antara MySQL 8 & MariaDB tanpa DATE_FORMAT().
+     *
+     * @return array<int, array{period: string, label: string, total_in: int, total_out: int}>
+     */
+    private function buildSixMonthTrend(string $period, ?int $accountId): array
+    {
+        $end = CarbonImmutable::createFromFormat('Y-m-d', $period.'-01', 'Asia/Jakarta')->endOfMonth();
+        $start = $end->startOfMonth()->subMonths(5);
+
+        $buckets = [];
+        for ($i = 0; $i < 6; $i++) {
+            $month = $start->addMonths($i);
+            $key = $month->format('Y-m');
+            $buckets[$key] = [
+                'period' => $key,
+                'label' => $month->locale('id')->translatedFormat('M y'),
+                'total_in' => 0,
+                'total_out' => 0,
+            ];
+        }
+
+        $rows = Transaction::query()
+            ->where('status', TransactionStatus::Posted->value)
+            ->whereBetween('trx_date', [$start->format('Y-m-d'), $end->format('Y-m-d')])
+            ->when($accountId !== null, fn ($query) => $query->where('account_id', $accountId))
+            ->get(['trx_date', 'type', 'amount']);
+
+        foreach ($rows as $row) {
+            $key = $row->trx_date->format('Y-m');
+            if (! isset($buckets[$key])) {
+                continue;
+            }
+
+            if ($row->type === TransactionType::In) {
+                $buckets[$key]['total_in'] += $row->amount;
+            } else {
+                $buckets[$key]['total_out'] += $row->amount;
+            }
+        }
+
+        return array_values($buckets);
+    }
+}

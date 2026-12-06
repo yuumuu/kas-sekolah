@@ -11,14 +11,14 @@ Indeks seluruh dokumentasi teknis, desain, keputusan arsitektur, dan spesifikasi
 - [design-mockup.html](design-mockup.html) — Mockup visual interaktif mandiri (buka langsung di browser).
 - [style.md](style.md) — Catatan referensi gaya dari pemilik proyek.
 
-## Arsitektur & Basis Data (Diperbarui Setiap Milestone)
-- [architecture.md](architecture.md) — Gambaran arsitektur monolit Laravel 13 + Vue 3 TS Inertia (+ Laravel Boost dev-only), lapisan layanan, dan diagram urutan alur OCR (`queue` & `sync`).
+## Arsitektur, Aturan Bisnis, Pengujian & Basis Data (Diperbarui Setiap Milestone)
+- [architecture.md](architecture.md) — Gambaran arsitektur monolit Laravel 13 + Vue 3 TS Inertia (+ Laravel Boost dev-only), lapisan layanan aktif (M1–M2), dan diagram urutan alur OCR (`queue` & `sync`).
 - [database.md](database.md) — ERD Mermaid 13 tabel domain, kamus data, indeks, aturan integritas (`BR-01`, `BR-07`, `BR-10`, `BR-12`), dan catatan kompatibilitas MySQL 8 / MariaDB.
+- [business-rules.md](business-rules.md) — Pemetaan tiap `BR-01` s.d. `BR-14` ke file kode dan uji otomatis.
+- [traceability.md](traceability.md) — Matriks `FR-*` / `NFR-*` ke kode, uji, dan status.
+- [testing.md](testing.md) — Strategi pengujian Pest & Vitest, `DemoSeeder`, dan skenario uji manual desktop & mobile (`390px`).
 
 ## Dokumen yang Menyusul pada Milestone Berikutnya
-- `docs/business-rules.md` *(M2)* — Pemetaan tiap `BR-xx` ke file kode dan uji otomatis.
-- `docs/traceability.md` *(M2)* — Matriks `FR-*` / `NFR-*` ke kode, uji, dan status.
-- `docs/testing.md` *(M2)* — Strategi pengujian Pest & Vitest, `DemoSeeder`, skenario manual.
 - `docs/ocr.md` *(M4)* — Provider OCR, prompt & skema JSON, ambang keyakinan, `ocr:evaluate`, prosedur golden set.
 - `docs/deployment.md` *(M5)* — Persyaratan hosting, struktur folder luar `public_html`, cron, migrasi tanpa SSH, rollback.
 - `docs/runbook.md` *(M5)* — Backup/pemulihan, tutup periode, penanganan OCR gagal, pergantian bendahara.

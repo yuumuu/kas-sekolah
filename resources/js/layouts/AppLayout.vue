@@ -34,6 +34,22 @@ const mobileMenuOpen = ref(false);
 const pendingGKey = ref(false);
 let gKeyTimer: ReturnType<typeof setTimeout> | null = null;
 
+interface NavEntry {
+    label: string;
+    href: string;
+    prefix: string;
+    icon: AppIconName;
+    shortcut: string;
+    tooltip: string;
+}
+
+const mainNavItems: NavEntry[] = [
+    { label: 'Dashboard', href: '/dashboard', prefix: '/dashboard', icon: 'dashboard', shortcut: 'D', tooltip: 'Buka halaman Dashboard' },
+    { label: 'Kas Masuk', href: '/kas-masuk', prefix: '/kas-masuk', icon: 'cash-in', shortcut: 'I', tooltip: 'Buka halaman Kas Masuk' },
+    { label: 'Kas Keluar', href: '/kas-keluar', prefix: '/kas-keluar', icon: 'cash-out', shortcut: 'O', tooltip: 'Buka halaman Kas Keluar' },
+    { label: 'Buku Kas', href: '/buku-kas', prefix: '/buku-kas', icon: 'ledger', shortcut: 'B', tooltip: 'Buka halaman Buku Kas' },
+];
+
 const initials = computed(() => {
     const name = user.value?.name ?? 'KS';
     return name
@@ -65,6 +81,9 @@ function onKeydown(event: KeyboardEvent) {
         pendingGKey.value = false;
         if (gKeyTimer) clearTimeout(gKeyTimer);
         if (key === 'd') router.visit('/dashboard');
+        else if (key === 'i') router.visit('/kas-masuk');
+        else if (key === 'o') router.visit('/kas-keluar');
+        else if (key === 'b') router.visit('/buku-kas');
         else if (key === 's' && isBendahara.value) router.visit('/pengaturan/profil');
         return;
     }
@@ -100,12 +119,12 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- Search bar hint (⌘ K) -->
+            <!-- Shortcut hint -->
             <div class="flex items-center justify-between gap-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[12px] text-[var(--text-muted)]">
                 <span>Menu cepat</span>
                 <span class="inline-flex items-center gap-0.5">
                     <span class="kbd-chip">G</span>
-                    <span class="kbd-chip">D</span>
+                    <span class="kbd-chip">B</span>
                 </span>
             </div>
 
@@ -117,26 +136,28 @@ onBeforeUnmount(() => {
                 </div>
                 <nav class="flex flex-col gap-0.5">
                     <Link
-                        :href="route('dashboard')"
+                        v-for="item in mainNavItems"
+                        :key="item.href"
+                        :href="item.href"
                         class="group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] font-medium transition"
-                        :class="isActiveUrl('/dashboard')
+                        :class="isActiveUrl(item.prefix)
                             ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-semibold'
                             : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'"
                     >
-                        <AppIcon name="dashboard" :size="17" />
-                        <span>Dashboard</span>
+                        <AppIcon :name="item.icon" :size="17" />
+                        <span>{{ item.label }}</span>
                         <span class="nav-item-tooltip">
-                            <span>Buka halaman Dashboard</span>
+                            <span>{{ item.tooltip }}</span>
                             <span class="inline-flex items-center gap-1">
                                 <span class="kbd-chip !bg-[var(--tooltip-kbd-bg)] !border-[var(--tooltip-kbd-bd)] !text-[var(--tooltip-fg)]">G</span>
                                 <span class="text-[10.5px] text-[var(--tooltip-muted)]">lalu</span>
-                                <span class="kbd-chip !bg-[var(--tooltip-kbd-bg)] !border-[var(--tooltip-kbd-bd)] !text-[var(--tooltip-fg)]">D</span>
+                                <span class="kbd-chip !bg-[var(--tooltip-kbd-bg)] !border-[var(--tooltip-kbd-bd)] !text-[var(--tooltip-fg)]">{{ item.shortcut }}</span>
                             </span>
                         </span>
                     </Link>
 
                     <div class="px-2 pt-2 pb-0.5 text-[10.5px] font-medium text-[var(--text-muted)]">
-                        Segera hadir (M2–M4): Kas Masuk, Kas Keluar, Buku Kas, Pindai OCR, Laporan, Audit Log
+                        Segera hadir (M3–M4): Laporan Bulanan, Audit Log, Pindai OCR
                     </div>
                 </nav>
             </div>
@@ -223,9 +244,16 @@ onBeforeUnmount(() => {
                     <button type="button" class="min-w-[44px] min-h-[44px] grid place-items-center text-lg" @click="mobileMenuOpen = false" aria-label="Tutup menu">×</button>
                 </div>
                 <nav class="flex flex-col gap-1">
-                    <Link :href="route('dashboard')" class="flex items-center gap-2.5 rounded-md px-3 min-h-[44px] text-[14px] font-medium hover:bg-[var(--bg-hover)]" @click="mobileMenuOpen = false">
-                        <AppIcon name="dashboard" :size="18" />
-                        <span>Dashboard</span>
+                    <Link
+                        v-for="item in mainNavItems"
+                        :key="item.href"
+                        :href="item.href"
+                        class="flex items-center gap-2.5 rounded-md px-3 min-h-[44px] text-[14px] font-medium hover:bg-[var(--bg-hover)]"
+                        :class="isActiveUrl(item.prefix) ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-semibold' : 'text-[var(--text-secondary)]'"
+                        @click="mobileMenuOpen = false"
+                    >
+                        <AppIcon :name="item.icon" :size="18" />
+                        <span>{{ item.label }}</span>
                     </Link>
                     <Link v-if="isBendahara" href="/pengaturan/profil" class="flex items-center gap-2.5 rounded-md px-3 min-h-[44px] text-[14px] font-medium hover:bg-[var(--bg-hover)]" @click="mobileMenuOpen = false">
                         <AppIcon name="settings" :size="18" />
@@ -265,6 +293,7 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="flex items-center gap-1.5">
+                    <slot name="header-actions" />
                     <button
                         type="button"
                         class="min-w-[32px] min-h-[32px] grid place-items-center rounded-md hover:bg-[var(--bg-hover)] text-[14px]"
@@ -293,7 +322,7 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <main class="flex-1 min-w-0">
+            <main class="flex-1 min-w-0 flex flex-col">
                 <slot />
             </main>
         </div>

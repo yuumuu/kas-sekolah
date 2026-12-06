@@ -71,4 +71,58 @@ export interface SharedData {
     [key: string]: unknown;
 }
 
+export type TransactionType = 'in' | 'out';
+export type TransactionStatus = 'posted' | 'void';
+export type TransactionSource = 'manual' | 'ocr';
+
+export interface AccountOption {
+    id: number;
+    name: string;
+    type: 'bank' | 'cash';
+    opening_date?: string;
+    is_active: boolean;
+}
+
+export interface CategoryOption {
+    id: number;
+    name: string;
+    type: TransactionType;
+    is_active: boolean;
+}
+
+export interface FundSourceOption {
+    id: number;
+    name: string;
+    is_active: boolean;
+}
+
+export interface LedgerRow {
+    id: number;
+    trx_date: string;
+    type: TransactionType;
+    status: TransactionStatus;
+    source: TransactionSource;
+    amount: number;
+    description: string;
+    counterparty: string | null;
+    reference_no: string | null;
+    void_reason: string | null;
+    account: { id: number; name: string; type: 'bank' | 'cash' } | null;
+    category: { id: number; name: string; type: TransactionType } | null;
+    fund_source: { id: number; name: string } | null;
+    creator_name: string | null;
+    attachments_count: number;
+    running_balance: number | null;
+}
+
+export interface AttachmentItem {
+    id: number;
+    original_name: string;
+    mime: string;
+    size: number;
+    sha256?: string;
+    url: string;
+    download_url?: string;
+}
+
 export type BreadcrumbItemType = BreadcrumbItem;

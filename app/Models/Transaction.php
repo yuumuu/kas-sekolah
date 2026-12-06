@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\TransactionSource;
+use App\Enums\TransactionStatus;
+use App\Enums\TransactionType;
+use Database\Factories\TransactionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Transaction extends Model
 {
-    /** @use HasFactory<\Database\Factories\TransactionFactory> */
+    /** @use HasFactory<TransactionFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -34,10 +38,28 @@ class Transaction extends Model
     protected function casts(): array
     {
         return [
+            'type' => TransactionType::class,
+            'status' => TransactionStatus::class,
+            'source' => TransactionSource::class,
             'trx_date' => 'date:Y-m-d',
             'amount' => 'integer',
             'voided_at' => 'datetime',
         ];
+    }
+
+    public function isPosted(): bool
+    {
+        return $this->status === TransactionStatus::Posted;
+    }
+
+    public function isVoid(): bool
+    {
+        return $this->status === TransactionStatus::Void;
+    }
+
+    public function period(): string
+    {
+        return $this->trx_date->format('Y-m');
     }
 
     public function account(): BelongsTo
