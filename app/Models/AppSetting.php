@@ -18,6 +18,7 @@ class AppSetting extends Model
     ];
 
     protected $fillable = [
+        'id',
         'receipt_required_threshold',
         'max_upload_size_mb',
         'max_scan_photos',

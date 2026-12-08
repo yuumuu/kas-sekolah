@@ -48,6 +48,8 @@ const mainNavItems: NavEntry[] = [
     { label: 'Kas Masuk', href: '/kas-masuk', prefix: '/kas-masuk', icon: 'cash-in', shortcut: 'I', tooltip: 'Buka halaman Kas Masuk' },
     { label: 'Kas Keluar', href: '/kas-keluar', prefix: '/kas-keluar', icon: 'cash-out', shortcut: 'O', tooltip: 'Buka halaman Kas Keluar' },
     { label: 'Buku Kas', href: '/buku-kas', prefix: '/buku-kas', icon: 'ledger', shortcut: 'B', tooltip: 'Buka halaman Buku Kas' },
+    { label: 'Laporan Bulanan', href: '/laporan/bulanan', prefix: '/laporan', icon: 'report', shortcut: 'L', tooltip: 'Buka Laporan Bulanan' },
+    { label: 'Audit Log', href: '/audit-log', prefix: '/audit-log', icon: 'audit', shortcut: 'A', tooltip: 'Buka riwayat Audit Log' },
 ];
 
 const initials = computed(() => {
@@ -84,6 +86,8 @@ function onKeydown(event: KeyboardEvent) {
         else if (key === 'i') router.visit('/kas-masuk');
         else if (key === 'o') router.visit('/kas-keluar');
         else if (key === 'b') router.visit('/buku-kas');
+        else if (key === 'l') router.visit('/laporan/bulanan');
+        else if (key === 'a') router.visit('/audit-log');
         else if (key === 's' && isBendahara.value) router.visit('/pengaturan/profil');
         return;
     }
@@ -157,7 +161,7 @@ onBeforeUnmount(() => {
                     </Link>
 
                     <div class="px-2 pt-2 pb-0.5 text-[10.5px] font-medium text-[var(--text-muted)]">
-                        Segera hadir (M3–M4): Laporan Bulanan, Audit Log, Pindai OCR
+                        Segera hadir (M4): Pindai Kuitansi OCR
                     </div>
                 </nav>
             </div>

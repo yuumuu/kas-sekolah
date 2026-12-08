@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class SchoolProfile extends Model
 {
     protected $fillable = [
+        'id',
         'name',
         'address',
         'logo_path',

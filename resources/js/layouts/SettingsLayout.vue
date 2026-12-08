@@ -4,7 +4,7 @@ import { Link } from '@inertiajs/vue3';
 
 defineProps<{
     title: string;
-    activeTab: 'profile' | 'general' | 'users' | 'accounts' | 'categories' | 'fund-sources';
+    activeTab: 'profile' | 'general' | 'users' | 'accounts' | 'categories' | 'fund-sources' | 'templates' | 'periods';
 }>();
 
 const tabs = [
@@ -14,6 +14,8 @@ const tabs = [
     { key: 'accounts', label: 'Akun Kas', href: '/pengaturan/akun' },
     { key: 'categories', label: 'Kategori', href: '/pengaturan/kategori' },
     { key: 'fund-sources', label: 'Sumber Dana', href: '/pengaturan/sumber-dana' },
+    { key: 'templates', label: 'Template Laporan', href: '/pengaturan/template' },
+    { key: 'periods', label: 'Tutup Periode', href: '/pengaturan/periode' },
 ] as const;
 </script>
 

@@ -1,6 +1,6 @@
 # Arsitektur Sistem — Buku Kas Sekolah
 
-Status: Milestone 2 (Transaksi, Lampiran Bukti, Buku Kas, & Dashboard) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
+Status: Milestone 3 (Laporan Multi-Template, Cetak/PDF/Excel, Tutup Periode, & Audit Log) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
 
 ---
 
@@ -18,8 +18,8 @@ flowchart LR
     subgraph App["Laravel 13 Monolith (PHP >= 8.3 Wajib)"]
         MW["Middleware<br/>SecurityHeaders · EnsureUserIsActive · HandleInertiaRequests"]
         Ctrl["Thin Controllers + Policies + FormRequests"]
-        SvcM1["Services M1–M2 (Aktif)<br/>LedgerService (sumber tunggal saldo)<br/>TransactionService · AttachmentService<br/>AuditService · UserManagementService<br/>AccountService · CategoryService<br/>FundSourceService · SchoolProfileService<br/>AppSettingService"]
-        SvcNext["Services M3–M4 (Terencana)<br/>ReportService · AccountingPeriodService<br/>OcrProvider"]
+        SvcM1["Services M1–M3 (Aktif)<br/>LedgerService (sumber tunggal saldo)<br/>TransactionService · AttachmentService<br/>ReportService · ReportTemplateService<br/>AccountingPeriodService · MonthlyReportExport<br/>AuditService · UserManagementService<br/>AccountService · CategoryService<br/>FundSourceService · SchoolProfileService<br/>AppSettingService"]
+        SvcNext["Services M4 (Terencana)<br/>OcrProvider · ProcessOcrScanJob"]
     end
 
     subgraph Infra["Penyimpanan & Latar Belakang"]
@@ -49,6 +49,7 @@ flowchart LR
 | **Form Requests** | `app/Http/Requests/` | Validasi bentuk input dasar & otorisasi transaksi (`Store/Update/VoidTransactionRequest`). |
 | **Controllers** | `app/Http/Controllers/` | Tipis (*thin*): otorisasi Policy, memanggil Service, lalu mengembalikan respon Inertia/redirect/stream privat. |
 | **Services** | `app/Services/` | Seluruh logika bisnis, transaksi database, penguncian baris (`lockForUpdate()` berurutan ID — `NFR-08`), validasi `BR-*`, dan `AuditLog`. `LedgerService` adalah satu-satunya sumber kebenaran perhitungan saldo (tanpa pengurangan langsung di kolom `UNSIGNED BIGINT`). |
+| **Exports & PDF** | `app/Exports/`, `resources/views/reports/monthly-pdf.blade.php` | Ekspor laporan multi-sheet Excel (`maatwebsite/excel ^4.0`) dan PDF A4 murni PHP (`barryvdh/laravel-dompdf ^3.1`) yang seluruh angkanya bersumber dari `ReportService` → `LedgerService`. |
 | **Models & Enums** | `app/Models/`, `app/Enums/` | Pemetaan ORM 13 tabel domain dan PHP 8.3 Backed Enums (`UserRole`, `AccountType`, `CategoryType`, `CashNegativePolicy`, `ReceiptType`, `TransactionType`, `TransactionStatus`, `TransactionSource`). |
 | **Frontend** | `resources/js/` | Vue 3 Composition API + TypeScript, token Attio (`resources/css/app.css`), utilitas format `id-ID` WIB, aturan murni `transactionRules.ts`, dan registry ikon dinamis `<AppIcon>`. |
 

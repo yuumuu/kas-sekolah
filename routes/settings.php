@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\Settings\AccountController;
+use App\Http\Controllers\Settings\AccountingPeriodController;
 use App\Http\Controllers\Settings\AppSettingController;
 use App\Http\Controllers\Settings\CategoryController;
 use App\Http\Controllers\Settings\FundSourceController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\ReportTemplateController;
 use App\Http\Controllers\Settings\SchoolProfileController;
 use App\Http\Controllers\Settings\UserController;
 use Illuminate\Support\Facades\Route;
@@ -50,5 +52,16 @@ Route::middleware('auth')->group(function () {
         Route::post('sumber-dana', [FundSourceController::class, 'store'])->name('fund-sources.store');
         Route::put('sumber-dana/{fundSource}', [FundSourceController::class, 'update'])->name('fund-sources.update');
         Route::delete('sumber-dana/{fundSource}', [FundSourceController::class, 'destroy'])->name('fund-sources.destroy');
+
+        Route::get('template', [ReportTemplateController::class, 'index'])->name('templates.index');
+        Route::post('template', [ReportTemplateController::class, 'store'])->name('templates.store');
+        Route::put('template/{reportTemplate}', [ReportTemplateController::class, 'update'])->name('templates.update');
+        Route::post('template/{reportTemplate}/duplicate', [ReportTemplateController::class, 'duplicate'])->name('templates.duplicate');
+        Route::patch('template/{reportTemplate}/default', [ReportTemplateController::class, 'setDefault'])->name('templates.set-default');
+        Route::delete('template/{reportTemplate}', [ReportTemplateController::class, 'destroy'])->name('templates.destroy');
+
+        Route::get('periode', [AccountingPeriodController::class, 'index'])->name('periods.index');
+        Route::post('periode/close', [AccountingPeriodController::class, 'close'])->name('periods.close');
+        Route::post('periode/reopen', [AccountingPeriodController::class, 'reopen'])->name('periods.reopen');
     });
 });

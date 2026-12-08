@@ -96,7 +96,7 @@ test('FR-MST-03 & NFR-04: profil sekolah dan logo PNG disanitasi tanpa error', f
         'treasurer_name' => 'Siti Rahmawati',
         'principal_name' => 'Ahmad Fauzi',
         'logo' => $logo,
-    ])->assertRedirect();
+    ])->assertSessionHasNoErrors()->assertRedirect();
 
     $profile->refresh();
     expect($profile->name)->toBe('SD Muhammadiyah Harapan');

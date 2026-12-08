@@ -1,6 +1,6 @@
 # Strategi & Panduan Pengujian — Buku Kas Sekolah
 
-Status: **Milestone 2** (diperbarui setiap milestone).
+Status: **Milestone 3** (diperbarui setiap milestone).
 
 ## 1. Lapisan Pengujian Otomatis
 
@@ -61,3 +61,12 @@ Isi `DemoSeeder`:
 6. **Kas Tunai Negatif (`BR-06`)**: Catat pengeluaran Kas Tunai melebihi saldo → modal peringatan muncul dan meminta konfirmasi; setelah dikonfirmasi berhasil tersimpan.
 7. **Ubah & Void (`FR-TRX-03`, `FR-TRX-04`, `FR-LED-06`)**: Buka detail transaksi → ubah keterangan & nominal → pastikan `Nilai Lama` dan `Nilai Baru` muncul di Riwayat Perubahan. Lalu lakukan Void dengan alasan → baris tampil dicoret di Buku Kas dengan saldo berjalan `—`.
 8. **Responsivitas Mobile (`390px`)**: Buka drawer navigasi, pastikan tombol sentuh nyaman (`≥ 44px`), tabel Buku Kas dapat digulir horizontal tanpa memotong layout halaman.
+
+## 5. Skenario Uji Manual M3
+
+1. **Laporan Bulanan & Multi-Template**: Buka `/laporan/bulanan`, bandingkan 4 angka ringkasan dengan `/buku-kas` pada periode & akun yang sama. Ganti preset template di dropdown → judul dan bagian yang tampil berubah, namun angka tetap **identik** (`BR-11`).
+2. **Cetak Browser**: Aktifkan Dark Mode di app shell, lalu klik **Cetak** → pratinjau cetak harus otomatis kembali ke **Light Mode** dengan sidebar/toolbar tersembunyi (`FR-RPT-04`).
+3. **Unduh PDF & Excel**: Unduh PDF (`laporan-kas-*.pdf`) dan Excel (`laporan-kas-*.xlsx`). Buka Excel dan pastikan sheet `Ringkasan`, `Rincian Transaksi`, dan `Daftar Bukti` memiliki nominal numerik asli berformat Rupiah yang sama persis dengan web.
+4. **Template Laporan**: Buka `/pengaturan/template` sebagai bendahara, tambah & duplikasi template, coba hapus template default (harus ditolak), lalu pindahkan default ke template lain.
+5. **Tutup & Buka Periode**: Buka `/pengaturan/periode`, tutup satu periode, coba tambah transaksi di periode tersebut (harus ditolak `BR-04`). Buka kembali periode tanpa alasan (harus ditolak), lalu isi alasan dan pastikan muncul di `/audit-log`.
+6. **Audit Log Terfilter**: Login sebagai `pembaca`, buka `/audit-log`, filter berdasarkan pelaku/aksi/rentang tanggal, lalu klik **Lihat Detail** untuk memverifikasi `Nilai Lama` dan `Nilai Baru`.

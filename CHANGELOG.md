@@ -2,6 +2,20 @@
 
 Seluruh perubahan penting pada repositori ini dicatat berdasarkan milestone implementasi.
 
+## [0.3.0-m3] — 2026-12-25 (Milestone 3: Laporan Multi-Template, PDF/Excel, Tutup Periode, & Audit Log)
+
+### Ditambahkan
+- **Dependensi Baru**: `barryvdh/laravel-dompdf ^3.1` (`v3.1.2`) dan `maatwebsite/excel ^4.0` (`4.0.8`, `phpoffice/phpspreadsheet 5.13.0`), kompatibel Laravel 13 & PHP ≥ 8.3 (`config.platform.php = 8.3.0`).
+- **Layanan Domain**:
+  - `ReportTemplateService`: CRUD, duplikasi, set default, dan proteksi minimal satu template default (`FR-MST-06`, `BR-11`).
+  - `AccountingPeriodService`: daftar 12 bulan dengan agregasi transaksi portabel MariaDB/MySQL, tutup & buka kembali periode dengan alasan wajib dan audit trail (`FR-AUD-01`, `FR-AUD-02`, `BR-04`).
+  - `ReportService`: penyusun data laporan bulanan tunggal dari `LedgerService` (kop dengan logo base64 data URI, saldo awal, rincian, rekap kategori, rekap akun, rekap arus sumber dana tanpa saldo berjalan `BR-10`, daftar nomor bukti `FR-RPT-06`, blok tanda tangan `FR-RPT-03`).
+- **Ekspor PDF & Excel**: view Blade `resources/views/reports/monthly-pdf.blade.php` (CSS 2.1 A4 DomPDF) dan workbook multi-sheet `MonthlyReportExport` (`Ringkasan`, `Rincian Transaksi`, `Daftar Bukti`) sesuai API strict typing Laravel Excel 4.x.
+- **Controller & Route**: `ReportController`, `AuditLogController`, `Settings\ReportTemplateController`, `Settings\AccountingPeriodController`, beserta rute `/laporan/bulanan`, `/laporan/bulanan/export`, `/audit-log`, `/pengaturan/template/*`, dan `/pengaturan/periode/*`.
+- **Antarmuka Vue 3 + TS (Attio)**: pembaruan `AppLayout.vue` (`G` lalu `L`/`A`) dan `SettingsLayout.vue`, serta halaman `reports/Monthly.vue` (cetak *forced-light*, unduh PDF & Excel), `audit/Index.vue`, `settings/ReportTemplates.vue`, dan `settings/Periods.vue`.
+- **Pengujian Otomatis**: `MonthlyReportTest.php` (verifikasi angka web, PDF, dan sel Excel PhpSpreadsheet identik), `ReportTemplateManagementTest.php`, `AccountingPeriodTest.php`, dan `AuditLogPageTest.php`.
+- **Dokumentasi**: pembaruan `docs/business-rules.md`, `docs/traceability.md`, `docs/architecture.md`, `docs/testing.md`, dan `docs/adr/004-dompdf-dan-laravel-excel.md`.
+
 ## [0.2.0-m2] — 2026-12-25 (Milestone 2: Transaksi, Bukti Privat, Buku Kas, & Dashboard)
 
 ### Ditambahkan

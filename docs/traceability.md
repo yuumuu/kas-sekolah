@@ -1,6 +1,6 @@
 # Matriks Keterlacakan (Traceability Matrix) — Buku Kas Sekolah
 
-Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md v0.3](artifacts/SRS.md) ke implementasi kode, pengujian otomatis, dan status per **Milestone 2**.
+Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md v0.3](artifacts/SRS.md) ke implementasi kode, pengujian otomatis, dan status per **Milestone 3**.
 
 ## Kebutuhan Fungsional
 
@@ -19,7 +19,7 @@ Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md
 | FR-MST-03 | Profil sekolah & sanitasi logo | `SchoolProfileService.php`, `SchoolProfileController.php`, `settings/Profile.vue` | `MasterDataTest.php` | Selesai (M1) |
 | FR-MST-04 | Pengaturan umum (ambang bukti, kas negatif, OCR, retensi) | `AppSettingService.php`, `AppSettingController.php`, `settings/General.vue` | `MasterDataTest.php` | Selesai (M1) |
 | FR-MST-05 | CRUD sumber dana (`BR-07`) | `FundSourceService.php`, `FundSourceController.php`, `settings/FundSources.vue` | `MasterDataTest.php` | Selesai (M1) |
-| FR-MST-06 | CRUD template laporan | Tabel & model sudah ada (M1) | — | Terencana (M3) |
+| FR-MST-06 | CRUD template laporan, duplikasi, set default | `ReportTemplateService.php`, `ReportTemplateController.php`, `settings/ReportTemplates.vue` | `ReportTemplateManagementTest.php` | Selesai (M3) |
 | FR-TRX-01 | Tambah transaksi masuk/keluar dengan sumber dana wajib | `TransactionService::create()`, `TransactionController.php`, `TransactionForm.vue` | `TransactionManagementTest.php` | Selesai (M2) |
 | FR-TRX-02 | Kolom penerima/toko & nomor referensi opsional | `TransactionService.php`, `TransactionForm.vue` | `TransactionManagementTest.php` | Selesai (M2) |
 | FR-TRX-03 | Ubah transaksi di periode terbuka + audit log | `TransactionService::update()`, `transactions/Edit.vue` | `TransactionManagementTest.php` | Selesai (M2) |
@@ -37,10 +37,17 @@ Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md
 | FR-LED-06 | Detail transaksi, bukti, pelaku, riwayat perubahan | `TransactionController::show()`, `transactions/Show.vue` | `TransactionManagementTest.php` | Selesai (M2) |
 | FR-LED-07 | Pencarian & filter lanjutan (Fase 2) | — | — | **Ditunda (Fase 2)** |
 | FR-OCR-01..17 | Pindai kuitansi OCR, verifikasi, `ocr:evaluate` | Skema tabel & `config/ocr.php` siap (M1) | — | Terencana (M4) |
-| FR-RPT-01..07 | Laporan bulanan, multi-template, cetak, PDF, Excel | — | — | Terencana (M3) |
-| FR-AUD-01..02 | Tutup & buka kembali periode | Tabel `accounting_periods` & cek `BR-04` aktif (M2) | `TransactionManagementTest.php` (`BR-04`) | UI Terencana (M3) |
-| FR-AUD-03 | Audit log append-only | `AuditService.php`, tabel `audit_logs` | `TransactionManagementTest.php` | Selesai (M1/M2) |
-| FR-AUD-04 | Halaman riwayat audit (ikut MVP) | — | — | Terencana (M3) |
+| FR-RPT-01 | Laporan bulanan: kop, periode, saldo awal, rincian, total, saldo akhir | `ReportService.php`, `ReportController.php`, `reports/Monthly.vue` | `MonthlyReportTest.php` | Selesai (M3) |
+| FR-RPT-02 | Rekap per kategori, akun, dan sumber dana (`BR-10`) | `ReportService.php`, `reports/Monthly.vue`, `monthly-pdf.blade.php`, `ReportSummarySheet.php` | `MonthlyReportTest.php` | Selesai (M3) |
+| FR-RPT-03 | Blok tanda tangan bendahara & kepala sekolah | `ReportService.php`, `reports/Monthly.vue`, `monthly-pdf.blade.php`, `ReportSummarySheet.php` | `MonthlyReportTest.php` | Selesai (M3) |
+| FR-RPT-04 | Cetak lewat browser dengan gaya cetak *forced-light* | `resources/css/app.css` (`@media print`), `reports/Monthly.vue` | Verifikasi manual M3 | Selesai (M3) |
+| FR-RPT-05 | Ekspor PDF (DomPDF) & Excel (Laravel Excel 4.x) identik | `ReportController::export()`, `monthly-pdf.blade.php`, `app/Exports/*` | `MonthlyReportTest.php` | Selesai (M3) |
+| FR-RPT-06 | Daftar lampiran / nomor bukti pada laporan | `ReportService::buildAttachmentList()`, `ReportAttachmentsSheet.php` | `MonthlyReportTest.php` | Selesai (M3) |
+| FR-RPT-07 | Multi-template laporan (`FR-MST-06`, `BR-11`) | `ReportTemplateService.php`, `ReportService.php`, `reports/Monthly.vue` | `MonthlyReportTest.php` | Selesai (M3) |
+| FR-AUD-01 | Tutup periode oleh bendahara (`BR-04`) | `AccountingPeriodService::close()`, `AccountingPeriodController.php`, `settings/Periods.vue` | `AccountingPeriodTest.php` | Selesai (M3) |
+| FR-AUD-02 | Buka kembali periode dengan alasan wajib | `AccountingPeriodService::reopen()`, `settings/Periods.vue` | `AccountingPeriodTest.php` | Selesai (M3) |
+| FR-AUD-03 | Audit log append-only | `AuditService.php`, tabel `audit_logs` | `TransactionManagementTest.php`, `AuditLogPageTest.php` | Selesai (M1–M3) |
+| FR-AUD-04 | Halaman riwayat audit terfilter (ikut MVP) | `AuditLogController.php`, `audit/Index.vue` | `AuditLogPageTest.php` | Selesai (M3) |
 
 ## Kebutuhan Non-Fungsional
 
