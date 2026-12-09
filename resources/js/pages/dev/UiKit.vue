@@ -1,17 +1,26 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue';
 import {
+    Accordion,
+    Avatar,
+    AvatarGroup,
+    Badge,
+    Button,
+    Card,
+    Checkbox,
+    Input,
+    PinInput,
+    RadioGroup,
+    Separator,
+    Slider,
+    Switch,
+    Tag,
+    Textarea,
     UiAlert,
-    UiBadge,
     UiBreadcrumb,
-    UiButton,
-    UiCard,
-    UiCheckbox,
     UiCommandTrigger,
-    UiDivider,
     UiDrawer,
     UiEmptyState,
-    UiInput,
     UiKbd,
     UiModal,
     UiPagination,
@@ -19,10 +28,8 @@ import {
     UiProgress,
     UiSelect,
     UiSkeleton,
-    UiSwitch,
     UiTable,
     UiTabs,
-    UiTextarea,
     UiTimeline,
     UiToast,
     UiTooltip,
@@ -30,9 +37,10 @@ import {
 import { useIconPack, type IconPack } from '@/composables/useIconPack';
 import { useTableDensity } from '@/composables/useTableDensity';
 import { useTheme } from '@/composables/useTheme';
+import { formatRupiah } from '@/utils/format';
 import { Head } from '@inertiajs/vue3';
-import { Moon, Plus, SlidersHorizontal, Sun } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { Download, Moon, Plus, Search, SlidersHorizontal, Sun } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
 
 const { theme, toggleTheme } = useTheme();
 const { iconPack, setIconPack, options: iconPackOptions } = useIconPack();
@@ -43,16 +51,89 @@ const activeTabUnderline = ref('all');
 const activeTabPills = ref('weekly');
 const currentPage = ref(2);
 
-const inputDefault = ref('SD Muhammadiyah Harapan');
+// Accordion state
+const accordionSingle = ref('q1');
+const accordionMultiple = ref<string[]>(['m1', 'm2']);
+const accordionItems = [
+    {
+        key: 'q1',
+        title: 'Bagaimana cara kerja kunci saldo awal akun?',
+        subtitle: 'Aturan Bisnis BR-12',
+        content: 'Saldo awal dan tanggal saldo awal akun otomatis terkunci begitu ada transaksi apa pun pada akun tersebut, termasuk transaksi berstatus void.',
+    },
+    {
+        key: 'q2',
+        title: 'Kapan lampiran bukti transaksi wajib diunggah?',
+        subtitle: 'Aturan Bisnis BR-13',
+        content: 'Untuk setiap pengeluaran dengan nominal lebih besar atau sama dengan ambang pengaturan (bawaan Rp100.000). Isi 0 untuk menonaktifkan kewajiban.',
+    },
+    {
+        key: 'q3',
+        title: 'Item Nonaktif (Disabled)',
+        content: 'Tidak dapat dibuka.',
+        disabled: true,
+    },
+];
+const accordionMultiItems = [
+    { key: 'm1', title: 'Mode Multiple — Panel 1', content: 'Beberapa panel dapat terbuka secara bersamaan.' },
+    { key: 'm2', title: 'Mode Multiple — Panel 2', content: 'Animasi tinggi menggunakan CSS grid-rows tanpa JavaScript berat.' },
+];
+
+// Form states
+const inputSearch = ref('Toko ATK Harapan');
 const inputAmount = ref('150000');
+const inputPassword = ref('rahasia123');
 const inputError = ref('0');
 const selectValue = ref('bos');
-const textareaValue = ref('Pembelian kertas HVS dan spidol papan tulis untuk kelas 4.');
-const checkboxA = ref(true);
-const checkboxB = ref(false);
+const textareaAuto = ref('Baris pertama uraian transaksi.\nKetik beberapa baris tambahan untuk melihat tinggi textarea menyesuaikan otomatis.');
+
+// Checkbox indeterminate ("Pilih Semua")
+const subChecks = ref({ bos: true, spp: false, komite: true });
+const allChecked = computed(() => Object.values(subChecks.value).every(Boolean));
+const someChecked = computed(() => Object.values(subChecks.value).some(Boolean));
+const isIndeterminate = computed(() => someChecked.value && !allChecked.value);
+function toggleAll(next: boolean) {
+    subChecks.value = { bos: next, spp: next, komite: next };
+}
+
+// RadioGroup, Switch, Slider, PinInput
+const radioPolicy = ref<string | number>('warn');
+const radioOrientation = ref<string | number>('all');
 const switchOcr = ref(false);
 const switchFutureDate = ref(true);
+const sliderConfidence = ref<number | [number, number]>(75);
+const sliderRange = ref<number | [number, number]>([1000000, 6500000]);
+const pinOtp = ref('');
+const pinMasked = ref('48');
+const pinCompletedMsg = ref('');
 
+// Removable tags demo
+const initialTags = [
+    { key: 'bos', label: 'Dana BOS', variant: 'brand' as const },
+    { key: 'spp', label: 'SPP Harian', variant: 'success' as const },
+    { key: 'komite', label: 'Komite Sekolah', variant: 'info' as const },
+    { key: 'ocr', label: 'Perlu Diperiksa', variant: 'warning' as const },
+    { key: 'void', label: 'Dibatalkan', variant: 'danger' as const },
+];
+const activeTags = ref([...initialTags]);
+function removeTag(key: string) {
+    activeTags.value = activeTags.value.filter((t) => t.key !== key);
+}
+function resetTags() {
+    activeTags.value = [...initialTags];
+}
+
+// AvatarGroup demo
+const teamAvatars = [
+    { name: 'Bendahara Utama', status: 'online' as const },
+    { name: 'Bendahara Cadangan', status: 'away' as const },
+    { name: 'Kepala Sekolah', status: 'online' as const },
+    { name: 'Pengawas Yayasan', status: 'offline' as const },
+    { name: 'Staf Tata Usaha', status: 'busy' as const },
+    { name: 'Auditor Internal', status: 'offline' as const },
+];
+
+// Overlays & Feedback
 const modalOpen = ref(false);
 const drawerOpen = ref(false);
 const toastOpen = ref(false);
@@ -60,7 +141,7 @@ const toastVariant = ref<'info' | 'success' | 'warning' | 'danger'>('success');
 const alertVisible = ref(true);
 
 const sectionTabs = [
-    { key: 'tokens', label: 'Token & Aturan' },
+    { key: 'tokens', label: 'Token' },
     { key: 'primitives', label: 'Primitives' },
     { key: 'forms', label: 'Forms' },
     { key: 'overlays', label: 'Overlays' },
@@ -85,6 +166,11 @@ const selectOptions = [
     { value: 'spp', label: 'SPP (Agregat Harian)' },
     { value: 'komite', label: 'Komite Sekolah' },
     { value: 'donasi', label: 'Donasi', disabled: true },
+];
+
+const policyOptions = [
+    { value: 'warn', label: 'Peringatan + Konfirmasi', description: 'Tampilkan dialog peringatan saat saldo Kas Tunai menjadi negatif.' },
+    { value: 'block', label: 'Blokir Transaksi', description: 'Tolak penyimpanan apabila saldo Kas Tunai akan menjadi negatif.' },
 ];
 
 const sampleTimeline = [
@@ -126,6 +212,11 @@ function triggerToast(variant: 'info' | 'success' | 'warning' | 'danger') {
 function handleIconPackChange(event: Event) {
     setIconPack((event.target as HTMLSelectElement).value as IconPack);
 }
+
+function simulateOtpPaste() {
+    pinOtp.value = '482910';
+    pinCompletedMsg.value = 'Kode OTP lengkap: 482910';
+}
 </script>
 
 <template>
@@ -139,7 +230,7 @@ function handleIconPackChange(event: Event) {
                     <AppIcon name="settings" :size="20" />
                     <div class="min-w-0">
                         <h1 class="text-[14.5px] font-semibold truncate">UI-Kit Sandbox &amp; Design System</h1>
-                        <p class="text-[11px] text-[var(--text-muted)] truncate">Khusus environment local · Presisi Attio v2.2</p>
+                        <p class="text-[11px] text-[var(--text-muted)] truncate">Khusus environment local · Murni Vue 3 + Tailwind CSS</p>
                     </div>
                 </div>
 
@@ -155,7 +246,7 @@ function handleIconPackChange(event: Event) {
                         </option>
                     </select>
 
-                    <UiButton
+                    <Button
                         size="sm"
                         variant="secondary"
                         :aria-label="density === 'compact' ? 'Ubah ke nyaman' : 'Ubah ke padat'"
@@ -165,15 +256,15 @@ function handleIconPackChange(event: Event) {
                             <SlidersHorizontal class="w-3.5 h-3.5" aria-hidden="true" />
                         </template>
                         {{ density === 'compact' ? 'Padat' : 'Nyaman' }}
-                    </UiButton>
+                    </Button>
 
-                    <UiButton size="sm" variant="secondary" aria-label="Ganti tema terang atau gelap" @click="toggleTheme">
+                    <Button size="sm" variant="secondary" aria-label="Ganti tema terang atau gelap" @click="toggleTheme">
                         <template #icon-left>
                             <Sun v-if="theme === 'dark'" class="w-3.5 h-3.5" aria-hidden="true" />
                             <Moon v-else class="w-3.5 h-3.5" aria-hidden="true" />
                         </template>
                         {{ theme === 'dark' ? 'Terang' : 'Gelap' }}
-                    </UiButton>
+                    </Button>
                 </div>
             </div>
 
@@ -188,20 +279,20 @@ function handleIconPackChange(event: Event) {
                 <div>
                     <h2 class="text-lg font-semibold tracking-tight">0. Token Desain &amp; Aturan v2.2</h2>
                     <p class="text-[13px] text-[var(--text-secondary)]">
-                        Hasil ekstraksi dan standarisasi token dari CSS variables, Tailwind config, dan seluruh halaman M1–M3.
+                        Hasil standarisasi token dari CSS variables, Tailwind config, dan aturan ikonografi + tipografi.
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <UiAlert variant="info" title="Aturan Ikon: Tanpa ASCII / Emoji">
-                        Seluruh ikon UI wajib memakai kombinasi vektor: <strong>&lt;AppIcon&gt;</strong> (@icons-d2/vue) untuk fitur/navigasi/KPI/empty state, dan <strong>lucide-vue-next</strong> untuk ikon kontrol mikro.
+                        Gunakan <strong>&lt;AppIcon&gt;</strong> (@icons-d2/vue) untuk fitur/navigasi/KPI/empty state, dan <strong>lucide-vue-next</strong> untuk ikon kontrol mikro.
                     </UiAlert>
                     <UiAlert variant="warning" title="Aturan Tipografi: Batasi font-mono">
-                        Gunakan <strong>Inter + tabular-nums</strong> untuk nominal, tanggal, ID, dan nomor bukti. <code>font-mono</code> hanya untuk blok kode/JSON dan chip <code>&lt;UiKbd&gt;</code>.
+                        Gunakan <strong>Inter + tabular-nums</strong> untuk nominal, tanggal, counter, OTP, dan nomor bukti. <code>font-mono</code> hanya untuk blok kode dan <code>&lt;UiKbd&gt;</code>.
                     </UiAlert>
                 </div>
 
-                <UiCard>
+                <Card>
                     <template #header>
                         <h3 class="text-[13.5px] font-semibold">Palet Warna Semantik</h3>
                     </template>
@@ -214,219 +305,319 @@ function handleIconPackChange(event: Event) {
                             </div>
                         </div>
                     </div>
-                </UiCard>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <UiCard>
-                        <template #header><h3 class="text-[13px] font-semibold">Skala Radius</h3></template>
-                        <div class="space-y-2.5 text-[12px]">
-                            <div class="flex items-center justify-between"><span class="px-2 py-1 bg-[var(--bg-subtle)] border rounded-[4px]">xs</span><span class="text-[var(--text-muted)] tabular-nums">4px (kbd, checkbox)</span></div>
-                            <div class="flex items-center justify-between"><span class="px-2 py-1 bg-[var(--bg-subtle)] border rounded-[6px]">sm</span><span class="text-[var(--text-muted)] tabular-nums">6px (button, input)</span></div>
-                            <div class="flex items-center justify-between"><span class="px-2 py-1 bg-[var(--bg-subtle)] border rounded-[8px]">md</span><span class="text-[var(--text-muted)] tabular-nums">8px (alert, popover)</span></div>
-                            <div class="flex items-center justify-between"><span class="px-2 py-1 bg-[var(--bg-subtle)] border rounded-[10px]">lg</span><span class="text-[var(--text-muted)] tabular-nums">10px (card, table)</span></div>
-                            <div class="flex items-center justify-between"><span class="px-2 py-1 bg-[var(--bg-subtle)] border rounded-[12px]">xl</span><span class="text-[var(--text-muted)] tabular-nums">12px (modal)</span></div>
-                        </div>
-                    </UiCard>
-
-                    <UiCard>
-                        <template #header><h3 class="text-[13px] font-semibold">Skala Elevasi (Shadow)</h3></template>
-                        <div class="space-y-3 text-[12px]">
-                            <div class="p-2.5 rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] shadow-attio-xs">shadow-attio-xs</div>
-                            <div class="p-2.5 rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] shadow-attio-sm">shadow-attio-sm</div>
-                            <div class="p-2.5 rounded-[var(--radius-md)] border bg-[var(--bg-surface)] shadow-attio-popover">shadow-attio-popover</div>
-                            <div class="p-2.5 rounded-[var(--radius-md)] border bg-[var(--bg-surface)] shadow-attio-modal">shadow-attio-modal</div>
-                        </div>
-                    </UiCard>
-
-                    <UiCard>
-                        <template #header><h3 class="text-[13px] font-semibold">Kombinasi Ikon Fitur (&lt;AppIcon&gt;)</h3></template>
-                        <div class="grid grid-cols-4 gap-3 place-items-center py-2">
-                            <AppIcon name="dashboard" :size="24" />
-                            <AppIcon name="cash-in" :size="24" />
-                            <AppIcon name="cash-out" :size="24" />
-                            <AppIcon name="ledger" :size="24" />
-                            <AppIcon name="scan" :size="24" />
-                            <AppIcon name="report" :size="24" />
-                            <AppIcon name="audit" :size="24" />
-                            <AppIcon name="lock" :size="24" />
-                        </div>
-                    </UiCard>
-                </div>
+                </Card>
             </section>
 
-            <UiDivider />
+            <Separator />
 
-            <!-- Bagian 1: Primitives -->
+            <!-- Bagian 1: A. Primitives & Layout -->
             <section id="section-primitives" class="space-y-4 scroll-mt-28">
                 <div>
-                    <h2 class="text-lg font-semibold tracking-tight">1. Primitives</h2>
-                    <p class="text-[13px] text-[var(--text-secondary)]"><code>UiButton</code>, <code>UiCard</code>, <code>UiDivider</code>, dan <code>UiKbd</code> beserta state interaktif.</p>
+                    <h2 class="text-lg font-semibold tracking-tight">1. Primitives &amp; Layout</h2>
+                    <p class="text-[13px] text-[var(--text-secondary)]"><code>Button</code>, <code>Card</code>, <code>Separator</code>, <code>Accordion</code>, dan <code>UiKbd</code>.</p>
                 </div>
 
-                <UiCard>
-                    <template #header><h3 class="text-[13.5px] font-semibold">UiButton — Varian, Ukuran, &amp; State</h3></template>
+                <Card>
+                    <template #header><h3 class="text-[13.5px] font-semibold">Button — 5 Varian, 5 Ukuran, &amp; State</h3></template>
                     <div class="space-y-4">
                         <div class="flex flex-wrap items-center gap-2">
-                            <UiButton variant="primary">
+                            <Button variant="primary">
                                 <template #icon-left><Plus class="w-3.5 h-3.5" aria-hidden="true" /></template>
-                                Primary Default
-                            </UiButton>
-                            <UiButton variant="secondary">Secondary</UiButton>
-                            <UiButton variant="ghost">Ghost</UiButton>
-                            <UiButton variant="danger">Danger</UiButton>
-                            <UiButton variant="primary" loading>Loading</UiButton>
-                            <UiButton variant="secondary" disabled>Disabled</UiButton>
-                            <UiButton variant="primary" class="ring-focus">Focus Ring</UiButton>
+                                Primary
+                            </Button>
+                            <Button variant="secondary">Secondary</Button>
+                            <Button variant="outline">
+                                Outline
+                                <template #icon-right><Download class="w-3.5 h-3.5" aria-hidden="true" /></template>
+                            </Button>
+                            <Button variant="ghost">Ghost</Button>
+                            <Button variant="danger">Danger</Button>
+                            <Button variant="primary" loading>Loading</Button>
+                            <Button variant="secondary" disabled>Disabled</Button>
+                            <Button variant="primary" class="ring-focus">Focus</Button>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2">
-                            <UiButton size="sm" variant="secondary">Small (28px)</UiButton>
-                            <UiButton size="md" variant="secondary">Medium (36px)</UiButton>
-                            <UiButton size="lg" variant="secondary">Large (44px Mobile)</UiButton>
+                            <Button size="xs" variant="secondary">XS (24px)</Button>
+                            <Button size="sm" variant="secondary">SM (28px)</Button>
+                            <Button size="md" variant="secondary">MD (36px)</Button>
+                            <Button size="lg" variant="secondary">LG (44px)</Button>
+                            <Button size="icon" variant="outline" aria-label="Cari">
+                                <Search class="w-4 h-4" aria-hidden="true" />
+                            </Button>
                         </div>
                     </div>
-                </UiCard>
+                </Card>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <Card variant="bordered">
+                        <template #header><h3 class="text-[13px] font-semibold">Card — Bordered</h3></template>
+                        <template #body>
+                            <p class="text-[12.5px] text-[var(--text-secondary)]">Garis hairline 1px tenang tanpa bayangan, ideal untuk panel utama.</p>
+                        </template>
+                        <template #footer><span class="text-[11.5px] text-[var(--text-muted)]">Footer slot</span></template>
+                    </Card>
+
+                    <Card variant="elevated">
+                        <template #header><h3 class="text-[13px] font-semibold">Card — Elevated</h3></template>
+                        <template #body>
+                            <p class="text-[12.5px] text-[var(--text-secondary)]">Dengan bayangan halus untuk elemen yang menonjol di atas kanvas.</p>
+                        </template>
+                        <template #footer><span class="text-[11.5px] text-[var(--text-muted)]">shadow-attio-popover</span></template>
+                    </Card>
+
+                    <Card variant="interactive">
+                        <template #header><h3 class="text-[13px] font-semibold">Card — Interactive</h3></template>
+                        <template #body>
+                            <p class="text-[12.5px] text-[var(--text-secondary)]">Arahkan kursor untuk melihat state hover dan pergeseran elevasi.</p>
+                        </template>
+                        <template #footer><span class="text-[11.5px] text-[var(--link-fg)] font-medium">Klik untuk aksi</span></template>
+                    </Card>
+                </div>
+
+                <Card>
+                    <template #header><h3 class="text-[13.5px] font-semibold">Separator &amp; UiKbd</h3></template>
+                    <div class="space-y-4">
+                        <div class="flex flex-wrap items-center gap-2 text-[12.5px]">
+                            <span>Pintasan:</span>
+                            <UiKbd>G</UiKbd>
+                            <span class="text-[var(--text-muted)]">lalu</span>
+                            <UiKbd>B</UiKbd>
+                            <Separator orientation="vertical" />
+                            <span>Dashed vertikal:</span>
+                            <Separator orientation="vertical" dashed />
+                            <span>Tooltip:</span>
+                            <span class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--tooltip-bg)] px-2 py-1">
+                                <UiKbd variant="tooltip">Ctrl</UiKbd>
+                                <UiKbd variant="tooltip">K</UiKbd>
+                            </span>
+                        </div>
+                        <Separator label="atau lanjutkan manual" />
+                        <Separator dashed />
+                    </div>
+                </Card>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <UiCard variant="interactive">
-                        <template #header><h3 class="text-[13px] font-semibold">UiCard (Interactive Hover)</h3></template>
-                        <p class="text-[13px] text-[var(--text-secondary)]">Arahkan kursor untuk menguji state hover halus tanpa bayangan berat.</p>
-                        <template #footer>
-                            <span class="text-[12px] text-[var(--text-muted)]">Footer card opsional</span>
-                        </template>
-                    </UiCard>
-
-                    <UiCard variant="subtle">
-                        <template #header><h3 class="text-[13px] font-semibold">UiKbd &amp; UiDivider</h3></template>
-                        <div class="space-y-3">
-                            <div class="flex flex-wrap items-center gap-2 text-[12.5px]">
-                                <span>Surface:</span>
-                                <UiKbd>G</UiKbd>
-                                <span class="text-[var(--text-muted)]">lalu</span>
-                                <UiKbd>B</UiKbd>
-                                <UiDivider orientation="vertical" />
-                                <span>Tooltip:</span>
-                                <span class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--tooltip-bg)] px-2 py-1">
-                                    <UiKbd variant="tooltip">Ctrl</UiKbd>
-                                    <UiKbd variant="tooltip">K</UiKbd>
-                                </span>
-                            </div>
-                            <UiDivider label="atau lanjutkan manual" />
-                        </div>
-                    </UiCard>
+                    <div class="space-y-2">
+                        <div class="text-[12.5px] font-semibold text-[var(--text-secondary)]">Accordion — Single Open</div>
+                        <Accordion v-model="accordionSingle" :items="accordionItems" />
+                    </div>
+                    <div class="space-y-2">
+                        <div class="text-[12.5px] font-semibold text-[var(--text-secondary)]">Accordion — Multiple Open</div>
+                        <Accordion v-model="accordionMultiple" :items="accordionMultiItems" multiple />
+                    </div>
                 </div>
             </section>
 
-            <UiDivider />
+            <Separator />
 
-            <!-- Bagian 2: Forms -->
+            <!-- Bagian 2: B. Standard & Enhanced Forms -->
             <section id="section-forms" class="space-y-4 scroll-mt-28">
                 <div>
-                    <h2 class="text-lg font-semibold tracking-tight">2. Forms</h2>
-                    <p class="text-[13px] text-[var(--text-secondary)]">Kontrol input lengkap dalam state default, locked, disabled, dan error.</p>
+                    <h2 class="text-lg font-semibold tracking-tight">2. Standard &amp; Enhanced Forms</h2>
+                    <p class="text-[13px] text-[var(--text-secondary)]">Seluruh komponen mendukung <code>v-model</code>, <code>disabled</code>, dan prop <code>error</code>.</p>
                 </div>
 
-                <UiCard>
+                <Card>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <UiInput
-                            id="kit-input-default"
-                            v-model="inputDefault"
-                            label="Nama Sekolah (Default)"
-                            required
-                            hint="Tampil di kop laporan bulanan dan PDF."
-                        />
-                        <UiInput
-                            id="kit-input-amount"
+                        <Input
+                            id="kit-in-search"
+                            v-model="inputSearch"
+                            label="Input Clearable + Icon Prefix + Counter"
+                            clearable
+                            :maxlength="40"
+                            show-count
+                            placeholder="Cari nama toko..."
+                        >
+                            <template #prefix>
+                                <Search class="w-3.5 h-3.5" aria-hidden="true" />
+                            </template>
+                        </Input>
+
+                        <Input
+                            id="kit-in-amount"
                             v-model="inputAmount"
                             type="number"
-                            label="Nominal Rupiah (tabular-nums)"
+                            label="Nominal (Prefix & Suffix Teks)"
+                            prefix="Rp"
+                            suffix="bulat"
                             tabular-nums
-                            hint="Rp bulat tanpa desimal."
                         />
-                        <UiInput
-                            id="kit-input-locked"
+
+                        <Input
+                            id="kit-in-password"
+                            v-model="inputPassword"
+                            type="password"
+                            label="Kata Sandi (Toggle Show/Hide)"
+                            hint="Klik ikon mata untuk menampilkan atau menyembunyikan."
+                        />
+
+                        <Input
+                            id="kit-in-locked"
                             model-value="15000000"
                             label="Saldo Awal Terkunci (BR-12)"
+                            prefix="Rp"
                             locked
                             tabular-nums
-                            hint="Terkunci otomatis setelah ada transaksi."
                         />
-                        <UiInput
-                            id="kit-input-error"
+
+                        <Input
+                            id="kit-in-error"
                             v-model="inputError"
-                            label="Contoh State Error (BR-01)"
+                            label="Contoh State Error (Laravel Validation)"
+                            prefix="Rp"
                             tabular-nums
-                            error="Nominal transaksi harus lebih dari 0 Rupiah."
+                            error="Nominal transaksi harus lebih dari 0 Rupiah (BR-01)."
                         />
+
                         <UiSelect
                             id="kit-select"
                             v-model="selectValue"
-                            label="Sumber Dana (UiSelect)"
+                            label="Sumber Dana (Select)"
                             :options="selectOptions"
                             required
                         />
-                        <UiSelect
-                            id="kit-select-disabled"
-                            v-model="selectValue"
-                            label="Select Disabled"
-                            :options="selectOptions"
-                            disabled
-                        />
+
                         <div class="md:col-span-2">
-                            <UiTextarea
-                                id="kit-textarea"
-                                v-model="textareaValue"
-                                label="Uraian Transaksi (UiTextarea)"
+                            <Textarea
+                                id="kit-textarea-auto"
+                                v-model="textareaAuto"
+                                label="Textarea Auto-Resize + Counter"
                                 :rows="2"
-                                hint="Maksimal 500 karakter."
+                                :maxlength="300"
+                                show-count
+                                auto-resize
+                                hint="Ketik Enter beberapa kali untuk melihat tinggi melebar otomatis."
                             />
                         </div>
-                        <div class="space-y-3">
-                            <UiCheckbox id="kit-cb-a" v-model="checkboxA" label="Saya sudah mencocokkan draf dengan bukti" description="Wajib dicentang sebelum menyimpan hasil OCR (FR-OCR-08)." />
-                            <UiCheckbox id="kit-cb-b" v-model="checkboxB" label="Checkbox Disabled" disabled />
+
+                        <!-- Checkbox dengan state indeterminate -->
+                        <div class="space-y-2.5 p-3.5 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-sidebar)]">
+                            <Checkbox
+                                id="kit-cb-all"
+                                :model-value="allChecked"
+                                :indeterminate="isIndeterminate"
+                                label="Pilih semua sumber dana"
+                                description="State indeterminate aktif otomatis saat hanya sebagian dipilih."
+                                @update:model-value="toggleAll"
+                            />
+                            <Separator />
+                            <div class="pl-5 space-y-2">
+                                <Checkbox id="kit-cb-bos" v-model="subChecks.bos" label="BOS" />
+                                <Checkbox id="kit-cb-spp" v-model="subChecks.spp" label="SPP" />
+                                <Checkbox id="kit-cb-komite" v-model="subChecks.komite" label="Komite" />
+                            </div>
                         </div>
+
+                        <!-- RadioGroup default & card + Switch -->
+                        <div class="space-y-4">
+                            <RadioGroup
+                                v-model="radioPolicy"
+                                name="cash_policy"
+                                label="RadioGroup (Varian Card)"
+                                variant="card"
+                                orientation="horizontal"
+                                :options="policyOptions"
+                            />
+
+                            <RadioGroup
+                                v-model="radioOrientation"
+                                name="view_filter"
+                                label="RadioGroup (Default Horizontal)"
+                                orientation="horizontal"
+                                :options="[
+                                    { value: 'all', label: 'Semua' },
+                                    { value: 'in', label: 'Kas Masuk' },
+                                    { value: 'out', label: 'Kas Keluar' },
+                                ]"
+                            />
+                        </div>
+
                         <div class="space-y-3">
-                            <UiSwitch id="kit-sw-ocr" v-model="switchOcr" label="Aktifkan Pindai OCR" description="Saat nonaktif, unggah foto tetap jalan secara manual." />
-                            <UiSwitch id="kit-sw-future" v-model="switchFutureDate" label="Izinkan tanggal masa depan" />
+                            <Switch id="kit-sw-sm" v-model="switchOcr" size="sm" label="Switch Small — Aktifkan OCR" />
+                            <Switch id="kit-sw-md" v-model="switchFutureDate" size="md" label="Switch Medium — Izinkan tanggal masa depan" />
+                            <Switch id="kit-sw-err" :model-value="false" label="Switch Disabled + Error" disabled error="Fitur memerlukan persetujuan sekolah." />
+                        </div>
+
+                        <!-- Slider single & dual-thumb -->
+                        <div class="space-y-4">
+                            <Slider
+                                v-model="sliderConfidence"
+                                :min="0"
+                                :max="100"
+                                :step="5"
+                                label="Ambang Keyakinan OCR (Single)"
+                                show-ticks
+                                :format-value="(v) => `${v}%`"
+                            />
+                            <Slider
+                                v-model="sliderRange"
+                                :min="0"
+                                :max="10000000"
+                                :step="250000"
+                                label="Rentang Nominal (Dual-Thumb Range)"
+                                show-ticks
+                                :format-value="(v) => formatRupiah(v)"
+                            />
+                        </div>
+
+                        <!-- PinInput / OTP -->
+                        <div class="md:col-span-2 pt-2 border-t border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="space-y-2">
+                                <PinInput
+                                    v-model="pinOtp"
+                                    id="kit-otp-6"
+                                    :length="6"
+                                    label="PinInput / OTP 6 Digit (Auto-Focus, Paste, Backspace)"
+                                    :hint="pinCompletedMsg || 'Coba ketik atau paste 6 angka sekaligus.'"
+                                    @complete="(code) => (pinCompletedMsg = `Kode OTP lengkap: ${code}`)"
+                                />
+                                <Button size="xs" variant="outline" @click="simulateOtpPaste">Simulasikan Paste 482910</Button>
+                            </div>
+                            <div class="space-y-3">
+                                <PinInput
+                                    v-model="pinMasked"
+                                    id="kit-otp-4"
+                                    :length="4"
+                                    mask
+                                    label="PIN 4 Digit Masked (Error State)"
+                                    error="Kode PIN tidak cocok, silakan ulangi."
+                                />
+                            </div>
                         </div>
                     </div>
-                </UiCard>
+                </Card>
             </section>
 
-            <UiDivider />
+            <Separator />
 
             <!-- Bagian 3: Overlays -->
             <section id="section-overlays" class="space-y-4 scroll-mt-28">
                 <div>
                     <h2 class="text-lg font-semibold tracking-tight">3. Overlays</h2>
-                    <p class="text-[13px] text-[var(--text-secondary)]"><code>UiModal</code>, <code>UiDrawer</code>, <code>UiPopover</code>, dan <code>UiTooltip</code> kapsul gelap Attio.</p>
+                    <p class="text-[13px] text-[var(--text-secondary)]"><code>UiModal</code>, <code>UiDrawer</code>, <code>UiPopover</code>, dan <code>UiTooltip</code>.</p>
                 </div>
 
-                <UiCard>
+                <Card>
                     <div class="flex flex-wrap items-center gap-3">
-                        <UiButton variant="primary" @click="modalOpen = true">Buka UiModal</UiButton>
-                        <UiButton variant="secondary" @click="drawerOpen = true">Buka UiDrawer</UiButton>
-
+                        <Button variant="primary" @click="modalOpen = true">Buka UiModal</Button>
+                        <Button variant="secondary" @click="drawerOpen = true">Buka UiDrawer</Button>
                         <UiPopover>
-                            <template #trigger>
-                                <UiButton variant="secondary">Buka UiPopover</UiButton>
-                            </template>
+                            <template #trigger><Button variant="outline">Buka UiPopover</Button></template>
                             <div class="space-y-1 text-[12.5px]">
                                 <div class="px-2 py-1 font-semibold text-[var(--text-muted)] text-[11px]">Aksi Cepat</div>
                                 <button type="button" class="w-full text-left px-2 py-1.5 rounded hover:bg-[var(--bg-hover)]">Catat Kas Masuk</button>
                                 <button type="button" class="w-full text-left px-2 py-1.5 rounded hover:bg-[var(--bg-hover)]">Catat Kas Keluar</button>
-                                <button type="button" class="w-full text-left px-2 py-1.5 rounded hover:bg-[var(--bg-hover)]">Ekspor Laporan PDF</button>
                             </div>
                         </UiPopover>
-
                         <UiTooltip text="Buka halaman Buku Kas" :keys="['G', 'B']" position="top">
-                            <UiButton variant="ghost">Hover untuk UiTooltip</UiButton>
+                            <Button variant="ghost">Hover untuk UiTooltip</Button>
                         </UiTooltip>
                     </div>
-                </UiCard>
+                </Card>
             </section>
 
-            <UiDivider />
+            <Separator />
 
             <!-- Bagian 4: Navigation -->
             <section id="section-navigation" class="space-y-4 scroll-mt-28">
@@ -435,64 +626,104 @@ function handleIconPackChange(event: Event) {
                     <p class="text-[13px] text-[var(--text-secondary)]"><code>UiTabs</code>, <code>UiBreadcrumb</code>, <code>UiPagination</code>, dan <code>UiCommandTrigger</code>.</p>
                 </div>
 
-                <UiCard class="space-y-5">
-                    <UiBreadcrumb
-                        :items="[
-                            { label: 'Buku Kas', href: '/buku-kas' },
-                            { label: 'Desember 2026' },
-                            { label: 'Detail BKK-2612-001' },
-                        ]"
-                    />
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                        <UiTabs
-                            v-model="activeTabUnderline"
+                <Card>
+                    <div class="space-y-5">
+                        <UiBreadcrumb
                             :items="[
-                                { key: 'all', label: 'Semua', badge: 16 },
-                                { key: 'in', label: 'Kas Masuk', badge: 6 },
-                                { key: 'out', label: 'Kas Keluar', badge: 10 },
-                                { key: 'locked', label: 'Terkunci', disabled: true },
+                                { label: 'Buku Kas', href: '/buku-kas' },
+                                { label: 'Desember 2026' },
+                                { label: 'Detail BKK-2612-001' },
                             ]"
                         />
-                        <div class="flex md:justify-end">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                             <UiTabs
-                                v-model="activeTabPills"
-                                variant="pills"
+                                v-model="activeTabUnderline"
                                 :items="[
-                                    { key: 'weekly', label: 'Mingguan' },
-                                    { key: 'monthly', label: '6 Bulan' },
+                                    { key: 'all', label: 'Semua', badge: 16 },
+                                    { key: 'in', label: 'Kas Masuk', badge: 6 },
+                                    { key: 'out', label: 'Kas Keluar', badge: 10 },
                                 ]"
                             />
+                            <div class="flex md:justify-end">
+                                <UiTabs
+                                    v-model="activeTabPills"
+                                    variant="pills"
+                                    :items="[
+                                        { key: 'weekly', label: 'Mingguan' },
+                                        { key: 'monthly', label: '6 Bulan' },
+                                    ]"
+                                />
+                            </div>
                         </div>
+                        <div class="max-w-xs">
+                            <UiCommandTrigger @trigger="triggerToast('info')" />
+                        </div>
+                        <UiPagination v-model:current-page="currentPage" :total-pages="5" :total-items="118" />
                     </div>
-
-                    <div class="max-w-xs">
-                        <UiCommandTrigger @trigger="triggerToast('info')" />
-                    </div>
-
-                    <UiPagination v-model:current-page="currentPage" :total-pages="5" :total-items="118" />
-                </UiCard>
+                </Card>
             </section>
 
-            <UiDivider />
+            <Separator />
 
             <!-- Bagian 5: DataDisplay -->
             <section id="section-data-display" class="space-y-4 scroll-mt-28">
                 <div>
                     <h2 class="text-lg font-semibold tracking-tight">5. DataDisplay</h2>
-                    <p class="text-[13px] text-[var(--text-secondary)]"><code>UiBadge</code>, <code>UiTable</code>, <code>UiEmptyState</code>, dan <code>UiTimeline</code>.</p>
+                    <p class="text-[13px] text-[var(--text-secondary)]"><code>Badge</code>, <code>Tag</code>, <code>Avatar</code>, <code>AvatarGroup</code>, <code>UiTable</code>, <code>UiEmptyState</code>, dan <code>UiTimeline</code>.</p>
                 </div>
 
-                <UiCard>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <UiBadge variant="neutral" dot>Netral</UiBadge>
-                        <UiBadge variant="brand" dot>Dana BOS</UiBadge>
-                        <UiBadge variant="success" dot>Kas Masuk</UiBadge>
-                        <UiBadge variant="warning" dot>Perlu Diperiksa</UiBadge>
-                        <UiBadge variant="danger" dot>Kas Keluar</UiBadge>
-                        <UiBadge variant="success" size="md">Ukuran Sedang</UiBadge>
-                    </div>
-                </UiCard>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">Badge &amp; Tag (Removable)</h3></template>
+                        <div class="space-y-4">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <Badge variant="neutral" dot>Netral</Badge>
+                                <Badge variant="brand" dot>Brand</Badge>
+                                <Badge variant="info" dot>Info</Badge>
+                                <Badge variant="success" dot>Masuk</Badge>
+                                <Badge variant="warning" dot>Peringatan</Badge>
+                                <Badge variant="danger" dot>Keluar</Badge>
+                            </div>
+                            <Separator dashed />
+                            <div class="space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <Tag
+                                        v-for="tag in activeTags"
+                                        :key="tag.key"
+                                        :variant="tag.variant"
+                                        dot
+                                        removable
+                                        @remove="removeTag(tag.key)"
+                                    >
+                                        {{ tag.label }}
+                                    </Tag>
+                                    <span v-if="activeTags.length === 0" class="text-[12px] text-[var(--text-muted)]">Semua tag dihapus.</span>
+                                </div>
+                                <Button v-if="activeTags.length < initialTags.length" size="xs" variant="outline" @click="resetTags">
+                                    Pulihkan Semua Tag
+                                </Button>
+                            </div>
+                        </div>
+                    </Card>
+
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">Avatar &amp; AvatarGroup</h3></template>
+                        <div class="space-y-4">
+                            <div class="flex flex-wrap items-end gap-3">
+                                <Avatar name="Siti Rahmawati" size="xs" status="online" />
+                                <Avatar name="Ahmad Fauzi" size="sm" status="away" />
+                                <Avatar name="Bendahara Utama" size="md" status="online" />
+                                <Avatar name="Kepala Sekolah" size="lg" status="busy" />
+                                <Avatar name="Pengawas Yayasan" size="xl" status="offline" />
+                            </div>
+                            <Separator dashed />
+                            <div class="flex items-center gap-3">
+                                <AvatarGroup :items="teamAvatars" :max="4" size="md" />
+                                <span class="text-[12px] text-[var(--text-secondary)]">6 anggota sekolah (+2 overflow)</span>
+                            </div>
+                        </div>
+                    </Card>
+                </div>
 
                 <UiTable :density="density">
                     <template #head>
@@ -508,41 +739,36 @@ function handleIconPackChange(event: Event) {
                         <td class="tabular-nums">25 Des 2026</td>
                         <td class="tabular-nums font-medium text-[var(--link-fg)]">BKM-2612-001</td>
                         <td>Penerimaan SPP agregat harian</td>
-                        <td><UiBadge variant="success">SPP</UiBadge></td>
+                        <td><Badge variant="success">SPP</Badge></td>
                         <td class="text-right tabular-nums font-semibold text-[var(--success-fg)]">+Rp2.400.000</td>
                     </tr>
                     <tr>
                         <td class="tabular-nums">25 Des 2026</td>
                         <td class="tabular-nums font-medium text-[var(--link-fg)]">BKK-2612-001</td>
                         <td>Pembelian kertas HVS &amp; tinta printer</td>
-                        <td><UiBadge variant="brand">BOS</UiBadge></td>
+                        <td><Badge variant="brand">BOS</Badge></td>
                         <td class="text-right tabular-nums font-semibold text-[var(--out-fg)]">-Rp420.000</td>
                     </tr>
                     <template #footer>
-                        <span class="text-[var(--text-secondary)]">2 baris contoh (Mode: {{ density === 'compact' ? 'Padat' : 'Nyaman' }})</span>
+                        <span class="text-[var(--text-secondary)]">2 baris contoh ({{ density === 'compact' ? 'Padat' : 'Nyaman' }})</span>
                         <span class="font-semibold tabular-nums">Saldo Bersih: Rp1.980.000</span>
                     </template>
                 </UiTable>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <UiCard>
-                        <UiEmptyState
-                            title="Belum ada transaksi periode ini"
-                            description="Ikon ilustrasi otomatis mengikuti paket ikon yang dipilih di topbar (default Sticker)."
-                        >
-                            <template #action>
-                                <UiButton variant="primary" size="sm">Tambah Transaksi</UiButton>
-                            </template>
+                    <Card>
+                        <UiEmptyState title="Belum ada transaksi periode ini" description="Ikon ilustrasi mengikuti preferensi paket ikon aktif.">
+                            <template #action><Button variant="primary" size="sm">Tambah Transaksi</Button></template>
                         </UiEmptyState>
-                    </UiCard>
-                    <UiCard>
+                    </Card>
+                    <Card>
                         <template #header><h3 class="text-[13.5px] font-semibold">UiTimeline (Audit Trail)</h3></template>
                         <UiTimeline :items="sampleTimeline" />
-                    </UiCard>
+                    </Card>
                 </div>
             </section>
 
-            <UiDivider />
+            <Separator />
 
             <!-- Bagian 6: Feedback -->
             <section id="section-feedback" class="space-y-4 scroll-mt-28">
@@ -560,24 +786,20 @@ function handleIconPackChange(event: Event) {
                     <UiAlert variant="danger" title="Periode Terkunci">Tidak dapat mengubah transaksi pada periode yang ditutup (BR-04).</UiAlert>
                 </div>
 
-                <UiCard>
+                <Card>
                     <div class="flex flex-wrap items-center gap-2 mb-5">
-                        <UiButton size="sm" @click="triggerToast('info')">Toast Info</UiButton>
-                        <UiButton size="sm" @click="triggerToast('success')">Toast Success</UiButton>
-                        <UiButton size="sm" @click="triggerToast('warning')">Toast Warning</UiButton>
-                        <UiButton size="sm" @click="triggerToast('danger')">Toast Danger</UiButton>
+                        <Button size="sm" @click="triggerToast('info')">Toast Info</Button>
+                        <Button size="sm" @click="triggerToast('success')">Toast Success</Button>
+                        <Button size="sm" @click="triggerToast('warning')">Toast Warning</Button>
+                        <Button size="sm" @click="triggerToast('danger')">Toast Danger</Button>
                     </div>
-
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="space-y-3">
-                            <div class="text-[12px] font-semibold text-[var(--text-secondary)]">UiProgress</div>
                             <UiProgress :value="68" label="Kelengkapan bukti pengeluaran" variant="success" />
                             <UiProgress :value="42" label="Kuota scan OCR bulan ini" variant="brand" />
                             <UiProgress indeterminate label="Memproses gambar kuitansi..." variant="warning" />
                         </div>
-
                         <div class="space-y-3">
-                            <div class="text-[12px] font-semibold text-[var(--text-secondary)]">UiSkeleton (Loading State)</div>
                             <div class="flex items-center gap-3">
                                 <UiSkeleton variant="avatar" />
                                 <div class="flex-1 space-y-2">
@@ -588,41 +810,25 @@ function handleIconPackChange(event: Event) {
                             <UiSkeleton variant="row" />
                         </div>
                     </div>
-                </UiCard>
+                </Card>
             </section>
         </main>
 
-        <!-- Overlays Interaktif -->
-        <UiModal
-            :open="modalOpen"
-            title="Contoh UiModal"
-            description="Mendukung tombol Escape dan klik area latar untuk menutup."
-            @close="modalOpen = false"
-        >
-            <p class="text-[13px] text-[var(--text-secondary)]">
-                Seluruh dialog konfirmasi Void, peringatan Kas Tunai negatif, dan form CRUD akan bermigrasi menggunakan komponen ini pada tahap hardening berikutnya.
-            </p>
+        <UiModal :open="modalOpen" title="Contoh UiModal" description="Mendukung Escape dan klik latar untuk menutup." @close="modalOpen = false">
+            <p class="text-[13px] text-[var(--text-secondary)]">Seluruh dialog konfirmasi akan bermigrasi menggunakan komponen ini.</p>
             <template #footer>
-                <UiButton variant="secondary" @click="modalOpen = false">Tutup</UiButton>
-                <UiButton variant="primary" @click="modalOpen = false; triggerToast('success')">Konfirmasi</UiButton>
+                <Button variant="secondary" @click="modalOpen = false">Tutup</Button>
+                <Button variant="primary" @click="modalOpen = false; triggerToast('success')">Konfirmasi</Button>
             </template>
         </UiModal>
 
         <UiDrawer :open="drawerOpen" title="Contoh UiDrawer" @close="drawerOpen = false">
-            <p class="text-[13px] text-[var(--text-secondary)]">
-                Panel geser untuk detail cepat, filter lanjutan, atau menu navigasi mobile.
-            </p>
+            <p class="text-[13px] text-[var(--text-secondary)]">Panel geser untuk detail cepat dan navigasi mobile.</p>
             <template #footer>
-                <UiButton variant="secondary" block @click="drawerOpen = false">Tutup Drawer</UiButton>
+                <Button variant="secondary" block @click="drawerOpen = false">Tutup Drawer</Button>
             </template>
         </UiDrawer>
 
-        <UiToast
-            :open="toastOpen"
-            :variant="toastVariant"
-            title="Notifikasi Sandbox"
-            message="Komponen UiToast tampil dengan role='status' dan aria-live='polite'."
-            @close="toastOpen = false"
-        />
+        <UiToast :open="toastOpen" :variant="toastVariant" title="Notifikasi Sandbox" message="Komponen UiToast aktif dengan aria-live polite." @close="toastOpen = false" />
     </div>
 </template>

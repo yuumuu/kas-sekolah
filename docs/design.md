@@ -248,11 +248,11 @@ Hindari penggunaan `font-mono` berlebihan agar tampilan tetap tenang, rapi, dan 
 
 ### 9.3 Arsitektur UI-Kit (`resources/js/components/ui/`)
 Seluruh komponen reusable UI-Kit dikelompokkan dalam 6 kategori di bawah `resources/js/components/ui/` (huruf kecil agar konsisten dengan struktur starter kit dan aman di Linux *case-sensitive*):
-- **`Primitives/`**: `UiButton`, `UiCard`, `UiDivider`, `UiKbd`
-- **`Forms/`**: `UiInput`, `UiSelect`, `UiTextarea`, `UiCheckbox`, `UiSwitch`
+- **`Primitives/`**: `Button` (alias `UiButton`), `Card` (`UiCard`), `Separator` (`UiDivider`), `Accordion`, `UiKbd`
+- **`Forms/`**: `Input` (`UiInput`), `Textarea` (`UiTextarea`), `Checkbox` (`UiCheckbox`), `RadioGroup`, `Switch` (`UiSwitch`), `Slider`, `PinInput`, `UiSelect`
 - **`Overlays/`**: `UiModal`, `UiDrawer`, `UiPopover`, `UiTooltip`
 - **`Navigation/`**: `UiTabs`, `UiBreadcrumb`, `UiPagination`, `UiCommandTrigger`
-- **`DataDisplay/`**: `UiBadge`, `UiTable`, `UiEmptyState`, `UiTimeline`
+- **`DataDisplay/`**: `Badge` (`UiBadge`), `Tag`, `Avatar`, `AvatarGroup`, `UiTable`, `UiEmptyState`, `UiTimeline`
 - **`Feedback/`**: `UiAlert`, `UiToast`, `UiSkeleton`, `UiProgress`
 
 Central barrel export tersedia di `resources/js/components/ui/kit.ts`.

@@ -1,4 +1,5 @@
-export { default as UiButton } from './UiButton.vue';
-export { default as UiCard } from './UiCard.vue';
-export { default as UiDivider } from './UiDivider.vue';
+export { default as Accordion, type AccordionItem } from './Accordion.vue';
+export { default as Button, default as UiButton } from './Button.vue';
+export { default as Card, default as UiCard } from './Card.vue';
+export { default as Separator, default as UiDivider } from './Separator.vue';
 export { default as UiKbd } from './UiKbd.vue';

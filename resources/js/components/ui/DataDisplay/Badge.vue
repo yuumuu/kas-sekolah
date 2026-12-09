@@ -3,7 +3,7 @@ import { computed } from 'vue';
 
 const props = withDefaults(
     defineProps<{
-        variant?: 'neutral' | 'brand' | 'success' | 'warning' | 'danger';
+        variant?: 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'danger';
         size?: 'sm' | 'md';
         dot?: boolean;
     }>(),
@@ -17,6 +17,7 @@ const props = withDefaults(
 const toneClass = computed(() => ({
     neutral: 'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
     brand: 'border-[var(--brand-accent-border)] bg-[var(--brand-accent-soft)] text-[var(--link-fg)]',
+    info: 'border-[var(--info-border)] bg-[var(--info-bg)] text-[var(--info-fg)]',
     success: 'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-fg)]',
     warning: 'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-fg)]',
     danger: 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger-fg)]',
@@ -25,6 +26,7 @@ const toneClass = computed(() => ({
 const dotClass = computed(() => ({
     neutral: 'bg-[var(--text-muted)]',
     brand: 'bg-[var(--brand-accent)]',
+    info: 'bg-blue-500',
     success: 'bg-emerald-500',
     warning: 'bg-amber-500',
     danger: 'bg-rose-500',
