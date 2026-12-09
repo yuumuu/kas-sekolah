@@ -12,7 +12,13 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Instrument Sans', ...defaultTheme.fontFamily.sans],
+                sans: ['Inter', ...defaultTheme.fontFamily.sans],
+            },
+            boxShadow: {
+                'attio-xs': 'var(--shadow-xs)',
+                'attio-sm': 'var(--shadow-sm)',
+                'attio-popover': 'var(--shadow-popover)',
+                'attio-modal': 'var(--shadow-modal)',
             },
             borderRadius: {
                 lg: 'var(--radius)',
@@ -69,6 +75,35 @@ export default {
                     'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
                     border: 'hsl(var(--sidebar-border))',
                     ring: 'hsl(var(--sidebar-ring))',
+                },
+                canvas: 'var(--bg-canvas)',
+                surface: 'var(--bg-surface)',
+                subtle: 'var(--bg-subtle)',
+                brand: {
+                    DEFAULT: 'var(--brand-accent)',
+                    hover: 'var(--btn-primary-hover)',
+                    soft: 'var(--brand-accent-soft)',
+                    border: 'var(--brand-accent-border)',
+                },
+                success: {
+                    DEFAULT: 'var(--success-fg)',
+                    soft: 'var(--success-bg)',
+                    border: 'var(--success-border)',
+                },
+                warning: {
+                    DEFAULT: 'var(--warn-fg)',
+                    soft: 'var(--warn-bg)',
+                    border: 'var(--warn-border)',
+                },
+                danger: {
+                    DEFAULT: 'var(--danger-fg)',
+                    soft: 'var(--danger-bg)',
+                    border: 'var(--danger-border)',
+                },
+                info: {
+                    DEFAULT: 'var(--info-fg)',
+                    soft: 'var(--info-bg)',
+                    border: 'var(--info-border)',
                 },
             },
         },

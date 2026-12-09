@@ -7,6 +7,7 @@ use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::get('/', function () {
     return auth()->check()
@@ -40,3 +41,7 @@ Route::middleware(['auth'])->group(function () {
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
+
+if (app()->isLocal()) {
+    Route::get('ui-kit', fn () => Inertia::render('dev/UiKit'))->name('dev.ui-kit');
+}

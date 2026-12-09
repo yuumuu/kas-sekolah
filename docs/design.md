@@ -1,6 +1,6 @@
 # Sistem Desain — Buku Kas Sekolah (Gaya Attio)
 
-Versi 2.1 · 25 Desember 2026 · Referensi visual: [style.md](style.md) & tangkapan layar *Attio Companies Table View* · Pasangan dokumen: [PRD.md](artifacts/PRD.md), [SRS.md](artifacts/SRS.md), [ADR-006](adr/006-design-system-dan-ikonografi.md)
+Versi 2.2 · 25 Desember 2026 · Referensi visual: [style.md](style.md) & tangkapan layar *Attio Companies Table View* · Pasangan dokumen: [PRD.md](artifacts/PRD.md), [SRS.md](artifacts/SRS.md), [ADR-006](adr/006-design-system-dan-ikonografi.md)
 
 Pratinjau visual interaktif tersedia di [design-mockup.html](design-mockup.html) (buka langsung di browser, tanpa server — sudah dilengkapi *live switcher* tema, viewport, peran, dan 4 paket ikon).
 
@@ -234,7 +234,35 @@ flowchart TB
 
 ---
 
-## 8. Atribusi Lisensi Ikon & Font
+## 9. Aturan Desain Wajib v2.2 & Arsitektur UI-Kit
+
+### 9.1 Larangan Karakter ASCII / Simbol Emoji sebagai Ikon UI
+Dilarang menggunakan karakter teks/Unicode/emoji (`☀`, `◐`, `☰`, `×`, `⌄`, `‹`, `›`, `→`, `←`, dsb.) untuk elemen ikon atau tombol kontrol antarmuka. Gunakan kombinasi dua lapis ikon vektor:
+1. **`<AppIcon>` (`@icons-d2/vue`, default `sticker` / `solar` Bold Duotone / `vadivam` / `pixelarticons`)** untuk ikon fitur utama: navigasi sidebar, kartu KPI, status domain, dan ilustrasi *empty state*.
+2. **`lucide-vue-next`** untuk ikon mikro kontrol UI: panah navigasi/paginasi (`ChevronLeft`, `ChevronRight`, `ChevronDown`), tutup modal (`X`), tema (`Sun`, `Moon`), centang (`Check`), spinner loading (`Loader2`), pencarian (`Search`), dan ikon alert (`Info`, `CheckCircle2`, `AlertTriangle`, `AlertCircle`).
+
+### 9.2 Pembatasan Ketat `font-mono`
+Hindari penggunaan `font-mono` berlebihan agar tampilan tetap tenang, rapi, dan selaras dengan gaya **Attio**.
+- Gunakan **`font-sans tabular-nums`** untuk seluruh angka, nominal Rupiah, tanggal, periode (`2026-12`), ID, nomor bukti (`BKM-2612-001`), dan label/badge aksi.
+- Batasi `font-mono` **hanya** untuk blok kode/JSON diff (`<pre>`) dan chip pintasan keyboard (`<UiKbd>`).
+
+### 9.3 Arsitektur UI-Kit (`resources/js/components/ui/`)
+Seluruh komponen reusable UI-Kit dikelompokkan dalam 6 kategori di bawah `resources/js/components/ui/` (huruf kecil agar konsisten dengan struktur starter kit dan aman di Linux *case-sensitive*):
+- **`Primitives/`**: `UiButton`, `UiCard`, `UiDivider`, `UiKbd`
+- **`Forms/`**: `UiInput`, `UiSelect`, `UiTextarea`, `UiCheckbox`, `UiSwitch`
+- **`Overlays/`**: `UiModal`, `UiDrawer`, `UiPopover`, `UiTooltip`
+- **`Navigation/`**: `UiTabs`, `UiBreadcrumb`, `UiPagination`, `UiCommandTrigger`
+- **`DataDisplay/`**: `UiBadge`, `UiTable`, `UiEmptyState`, `UiTimeline`
+- **`Feedback/`**: `UiAlert`, `UiToast`, `UiSkeleton`, `UiProgress`
+
+Central barrel export tersedia di `resources/js/components/ui/kit.ts`.
+
+### 9.4 Halaman Sandbox / Kitchen Sink (`/ui-kit`)
+Rute `/ui-kit` (khusus `APP_ENV=local`, otomatis `404` di produksi) merender `resources/js/pages/dev/UiKit.vue` untuk memajang seluruh token desain dan menguji semua 24 komponen dalam seluruh state (`default`, `hover`, `focus`, `disabled`, `loading`, `error`).
+
+---
+
+## 10. Atribusi Lisensi Ikon & Font
 
 - **withicons Sticker** oleh Evergrow — MIT (`@icons-d2/vue/sticker`).
 - **Solar** oleh 480 Design — **CC BY 4.0** (`@icons-d2/vue`, atribusi wajib ditampilkan di aplikasi/dokumentasi saat paket Solar tersedia).
