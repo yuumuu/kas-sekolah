@@ -10,16 +10,25 @@ import {
     Button,
     Card,
     Checkbox,
+    Combobox,
+    CommandPalette,
     ContextMenu,
+    DataTable,
+    DatePicker,
+    DateRangePicker,
     Drawer,
     DropdownMenu,
+    EditableText,
+    FileUploader,
     Input,
     Modal,
+    MultiSelect,
     PinInput,
     Popover,
     RadioGroup,
     Separator,
     Slider,
+    Stepper,
     Switch,
     Tabs,
     Tag,
@@ -36,7 +45,13 @@ import {
     UiSkeleton,
     UiTable,
     UiTimeline,
+    type ComboboxOption,
+    type CommandItem,
+    type DataTableColumn,
+    type DateRangeValue,
     type MenuItem,
+    type StepItem,
+    type UploadFileItem,
 } from '@/components/ui/kit';
 import { useIconPack, type IconPack } from '@/composables/useIconPack';
 import { useTableDensity } from '@/composables/useTableDensity';
@@ -176,6 +191,104 @@ const longBreadcrumbs = [
     { label: 'Rekening Sekolah' },
     { label: 'Detail BKK-2612-001' },
 ];
+
+// Komponen Kompleks Demo
+const commandOpen = ref(false);
+const commandItems: CommandItem[] = [
+    { id: 'nav-dashboard', label: 'Buka Dashboard', group: 'Navigasi', href: '/dashboard', shortcut: ['G', 'D'] },
+    { id: 'nav-ledger', label: 'Buka Buku Kas', group: 'Navigasi', href: '/buku-kas', shortcut: ['G', 'B'] },
+    { id: 'nav-report', label: 'Buka Laporan Bulanan', group: 'Navigasi', href: '/laporan/bulanan', shortcut: ['G', 'L'] },
+    { id: 'act-toast', label: 'Tampilkan Toast Sukses', group: 'Aksi Cepat', action: () => triggerToast('success') },
+    { id: 'act-theme', label: 'Ganti Tema Terang / Gelap', group: 'Aksi Cepat', action: () => toggleTheme() },
+];
+
+const vendorOptions = ref<ComboboxOption[]>([
+    { value: 'atk', label: 'Toko ATK Harapan', description: 'Alat tulis kantor' },
+    { value: 'pln', label: 'PLN & Telkom', description: 'Listrik & internet' },
+    { value: 'media', label: 'CV Media Belajar', description: 'Buku & bahan ujian' },
+    { value: 'pos', label: 'Kantor Pos', description: 'Materai & kirim' },
+]);
+const comboboxValue = ref<string | number | null>('atk');
+const comboboxAsyncValue = ref<string | number | null>(null);
+const multiSelectOptions = ref<ComboboxOption[]>([
+    { value: 'bos', label: 'BOS' },
+    { value: 'spp', label: 'SPP' },
+    { value: 'komite', label: 'Komite' },
+    { value: 'donasi', label: 'Donasi' },
+]);
+const multiSelectValue = ref<Array<string | number>>(['bos', 'spp']);
+
+async function fakeAsyncVendorSearch(q: string): Promise<ComboboxOption[]> {
+    await new Promise((r) => setTimeout(r, 320));
+    const lower = q.trim().toLowerCase();
+    return vendorOptions.value.filter((opt) => opt.label.toLowerCase().includes(lower));
+}
+
+function addCreatedOption(label: string) {
+    if (!vendorOptions.value.some((o) => o.label.toLowerCase() === label.toLowerCase())) {
+        vendorOptions.value = [...vendorOptions.value, { value: label, label }];
+    }
+}
+
+function addCreatedTagOption(label: string) {
+    if (!multiSelectOptions.value.some((o) => o.label.toLowerCase() === label.toLowerCase())) {
+        multiSelectOptions.value = [...multiSelectOptions.value, { value: label, label }];
+    }
+}
+
+const pickedDate = ref<string | null>('2026-12-25');
+const pickedRange = ref<DateRangeValue>({ start: '2026-12-19', end: '2026-12-25' });
+function disableWeekends(iso: string): boolean {
+    const day = new Date(`${iso}T00:00:00`).getDay();
+    return day === 0 || day === 6;
+}
+
+const uploadFiles = ref<UploadFileItem[]>([
+    { id: 'demo-1', name: 'kuitansi-atk.png', size: 245760, type: 'image/png', progress: 100, status: 'done' },
+    { id: 'demo-2', name: 'nota-buram.jpg', size: 512000, type: 'image/jpeg', progress: 35, status: 'error', error: 'Koneksi terputus saat mengunggah.' },
+]);
+function retryUploadItem(item: UploadFileItem) {
+    uploadFiles.value = uploadFiles.value.map((f) => (f.id === item.id ? { ...f, status: 'uploading', progress: 40, error: undefined } : f));
+    setTimeout(() => {
+        uploadFiles.value = uploadFiles.value.map((f) => (f.id === item.id ? { ...f, status: 'done', progress: 100 } : f));
+    }, 600);
+}
+
+const editableTitle = ref('Pembelian Kertas HVS A4 (10 Rim)');
+const editableAmount = ref('420000');
+
+const wizardStep = ref(1);
+const wizardSteps: StepItem[] = [
+    { key: 'upload', title: 'Unggah Foto', description: '1–5 lembar kuitansi' },
+    { key: 'verify', title: 'Verifikasi OCR', description: 'Cocokkan nominal & tanggal' },
+    { key: 'confirm', title: 'Konfirmasi', description: 'Simpan ke Buku Kas' },
+];
+const verticalSteps: StepItem[] = [
+    { key: 'v1', title: 'Selesai', description: 'Foto tersimpan privat.', status: 'completed' },
+    { key: 'v2', title: 'Perlu Diperiksa', description: 'Angka total gagal dibaca.', status: 'error' },
+    { key: 'v3', title: 'Simpan Transaksi', description: 'Menunggu konfirmasi bendahara.', status: 'upcoming' },
+];
+
+const dtColumns: DataTableColumn[] = [
+    { key: 'date', label: 'Tanggal', sortable: true, width: '120px' },
+    { key: 'ref', label: 'No. Bukti', sortable: true, width: '130px' },
+    { key: 'description', label: 'Uraian', sortable: true },
+    { key: 'source', label: 'Sumber', sortable: true, width: '110px' },
+    { key: 'amount', label: 'Nominal', sortable: true, align: 'right', width: '140px' },
+];
+const dtRows = [
+    { id: 1, date: '2026-12-02', ref: 'BKM-2612-001', description: 'Penerimaan SPP agregat harian', source: 'SPP', amount: 2400000 },
+    { id: 2, date: '2026-12-04', ref: 'BKM-2612-002', description: 'Donasi alumni perpustakaan', source: 'Donasi', amount: 2000000 },
+    { id: 3, date: '2026-12-05', ref: 'BKK-2612-001', description: 'Pembelian buku tulis & spidol', source: 'BOS', amount: 420000 },
+    { id: 4, date: '2026-12-10', ref: 'BKK-2612-003', description: 'Tagihan listrik & internet', source: 'BOS', amount: 1750000 },
+    { id: 5, date: '2026-12-15', ref: 'BKM-2612-003', description: 'Iuran komite kegiatan siswa', source: 'Komite', amount: 1800000 },
+];
+const dtSearch = ref('');
+const dtSortBy = ref<string | null>('date');
+const dtSortDir = ref<'asc' | 'desc'>('desc');
+const dtSelected = ref<Array<string | number>>([1]);
+const dtLoading = ref(false);
+const dtEmpty = ref(false);
 
 const sectionTabs = [
     { key: 'tokens', label: 'Token' },
@@ -673,6 +786,76 @@ function simulateOtpPaste() {
                                 />
                             </div>
                         </div>
+
+                        <!-- Komponen Form Kompleks: Combobox, MultiSelect, DatePicker, DateRangePicker, FileUploader, EditableText -->
+                        <div class="md:col-span-2 pt-4 border-t border-[var(--border-subtle)] space-y-5">
+                            <div class="text-[13px] font-semibold text-[var(--text-primary)]">Komponen Form Kompleks</div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <Combobox
+                                    id="kit-cb-vendor"
+                                    v-model="comboboxValue"
+                                    :options="vendorOptions"
+                                    creatable
+                                    label="Combobox (Pencarian Lokal + Creatable)"
+                                    hint="Ketik nama toko baru lalu tekan Enter untuk membuat opsi baru."
+                                    @create="addCreatedOption"
+                                />
+                                <Combobox
+                                    id="kit-cb-async"
+                                    v-model="comboboxAsyncValue"
+                                    :options="[]"
+                                    :async-search="fakeAsyncVendorSearch"
+                                    label="Combobox (Async Remote Search)"
+                                    placeholder="Ketik untuk mencari (simulasi 320 ms)..."
+                                />
+                                <div class="md:col-span-2">
+                                    <MultiSelect
+                                        id="kit-ms-sources"
+                                        v-model="multiSelectValue"
+                                        :options="multiSelectOptions"
+                                        creatable
+                                        label="MultiSelect (Chip Tag + Creatable + Backspace)"
+                                        hint="Tekan Backspace saat kosong untuk menghapus chip terakhir."
+                                        @create="addCreatedTagOption"
+                                    />
+                                </div>
+                                <DatePicker
+                                    id="kit-dp"
+                                    v-model="pickedDate"
+                                    label="DatePicker (Akhir Pekan Dinonaktifkan)"
+                                    :disabled-dates="disableWeekends"
+                                />
+                                <DateRangePicker
+                                    id="kit-drp"
+                                    v-model="pickedRange"
+                                    label="DateRangePicker (Preset Rentang Waktu)"
+                                />
+                            </div>
+
+                            <FileUploader
+                                v-model="uploadFiles"
+                                label="FileUploader (Drag-and-Drop, Validasi, Progress & Retry)"
+                                :max-files="5"
+                                :max-size-mb="5"
+                                @retry="retryUploadItem"
+                                @validation-error="(msgs) => toast.error('Validasi berkas gagal', msgs[0])"
+                            />
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-sidebar)] p-4">
+                                <EditableText
+                                    v-model="editableTitle"
+                                    label="EditableText (Klik untuk ubah, Enter simpan, Esc batal)"
+                                    @save="(v) => toast.success('Teks disimpan', v)"
+                                />
+                                <EditableText
+                                    v-model="editableAmount"
+                                    label="EditableText Nominal (tabular-nums)"
+                                    tabular-nums
+                                    @save="(v) => toast.success('Nominal disimpan', formatRupiah(Number(v) || 0))"
+                                />
+                            </div>
+                        </div>
                     </div>
                 </Card>
             </section>
@@ -804,9 +987,25 @@ function simulateOtpPaste() {
                             </div>
                         </div>
                         <div class="max-w-xs">
-                            <UiCommandTrigger @trigger="triggerToast('info')" />
+                            <UiCommandTrigger placeholder="Buka CommandPalette..." @trigger="commandOpen = true" />
                         </div>
                         <UiPagination v-model:current-page="currentPage" :total-pages="5" :total-items="118" />
+
+                        <Separator dashed />
+
+                        <div class="space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-[12.5px] font-semibold text-[var(--text-secondary)]">Stepper (Horizontal &amp; Vertical)</div>
+                                <div class="flex gap-1.5">
+                                    <Button size="xs" variant="secondary" :disabled="wizardStep <= 0" @click="wizardStep--">Sebelumnya</Button>
+                                    <Button size="xs" variant="primary" :disabled="wizardStep >= wizardSteps.length - 1" @click="wizardStep++">Berikutnya</Button>
+                                </div>
+                            </div>
+                            <Stepper :steps="wizardSteps" :current-step="wizardStep" clickable @select="(idx) => (wizardStep = idx)" />
+                            <div class="pt-2 border-t border-[var(--border-subtle)]">
+                                <Stepper :steps="verticalSteps" orientation="vertical" />
+                            </div>
+                        </div>
                     </div>
                 </Card>
             </section>
@@ -871,6 +1070,46 @@ function simulateOtpPaste() {
                             </div>
                         </div>
                     </Card>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="text-[12.5px] font-semibold text-[var(--text-secondary)]">DataTable (Sort, Search, Bulk Select, Loading Skeleton, Empty State &amp; Pagination)</div>
+                    <DataTable
+                        v-model:search="dtSearch"
+                        v-model:sort-by="dtSortBy"
+                        v-model:sort-dir="dtSortDir"
+                        v-model:selected-keys="dtSelected"
+                        :columns="dtColumns"
+                        :rows="dtEmpty ? [] : dtRows"
+                        :loading="dtLoading"
+                        :density="density"
+                        client-side
+                        selectable
+                        :pagination="{ current_page: 1, last_page: 1, total: dtEmpty ? 0 : dtRows.length, from: dtEmpty ? 0 : 1, to: dtEmpty ? 0 : dtRows.length }"
+                    >
+                        <template #toolbar>
+                            <Button size="xs" variant="secondary" @click="dtLoading = !dtLoading">
+                                {{ dtLoading ? 'Matikan Loading' : 'Simulasi Loading' }}
+                            </Button>
+                            <Button size="xs" variant="outline" @click="dtEmpty = !dtEmpty">
+                                {{ dtEmpty ? 'Tampilkan Data' : 'Simulasi Kosong' }}
+                            </Button>
+                        </template>
+                        <template #bulk-actions="{ clear }">
+                            <Button size="xs" variant="danger" @click="toast.warning('Aksi massal dipicu', `${dtSelected.length} baris dipilih`); clear()">
+                                Tandai Diperiksa
+                            </Button>
+                        </template>
+                        <template #cell-ref="{ value }">
+                            <span class="font-medium text-[var(--link-fg)] tabular-nums">{{ value }}</span>
+                        </template>
+                        <template #cell-source="{ value }">
+                            <Badge variant="brand">{{ value }}</Badge>
+                        </template>
+                        <template #cell-amount="{ value }">
+                            <span class="font-semibold tabular-nums">{{ formatRupiah(Number(value)) }}</span>
+                        </template>
+                    </DataTable>
                 </div>
 
                 <UiTable :density="density">
@@ -1003,6 +1242,8 @@ function simulateOtpPaste() {
                 <Button variant="secondary" block @click="drawerOpen = false">Tutup Drawer</Button>
             </template>
         </Drawer>
+
+        <CommandPalette v-model:open="commandOpen" :items="commandItems" />
 
         <Toast position="bottom-right" />
     </div>

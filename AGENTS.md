@@ -196,3 +196,16 @@ Vue components must have a single root element.
 - IMPORTANT: Activate `inertia-vue-development` when working with Inertia Vue client-side patterns.
 
 </laravel-boost-guidelines>
+
+=== ui-kit & design system rules ===
+
+# Aturan UI-Kit & Desain Wajib (Buku Kas Sekolah)
+
+1. **Wajib Gunakan UI-Kit**: Untuk setiap halaman atau fitur frontend baru di `resources/js/pages/`, **WAJIB** menggunakan komponen reusable dari `@/components/ui/kit` (`resources/js/components/ui/{Primitives,Forms,Overlays,Navigation,DataDisplay,Feedback}`).
+   - Dilarang membuat ulang elemen UI mentah berulang (`<button>`, `<input>`, `<select>`, `<textarea>`, modal backdrop manual, atau tabel custom berulang) di dalam folder `resources/js/pages/`.
+   - Jika komponen baru dibutuhkan, tambahkan terlebih dahulu ke kategori UI-Kit yang sesuai, ekspor lewat `index.ts`, dan tambahkan demo interaktifnya di `resources/js/pages/dev/UiKit.vue` (rute `/ui-kit`, khusus `APP_ENV=local`).
+2. **Tanpa Karakter ASCII / Simbol Emoji sebagai Ikon UI**: Gunakan kombinasi vektor **`<AppIcon>`** (`@icons-d2/vue`: default `sticker`, opsi `solar` Bold Duotone, `vadivam`, `pixelarticons`) untuk ikon fitur/navigasi/KPI/empty state, dan **`lucide-vue-next`** untuk ikon kontrol mikro.
+3. **Pembatasan `font-mono`**: Gunakan `font-sans tabular-nums` untuk seluruh angka, nominal Rupiah, tanggal, periode, ID, nomor bukti, counter, dan OTP. Batasi `font-mono` hanya untuk blok kode/JSON diff (`<pre>`) dan `<UiKbd>`.
+4. **Element Melayang & Aksesibilitas**: Seluruh overlay/dropdown/kalender/tooltip/toast wajib memakai `<Teleport to="body">`, mendukung navigasi keyboard penuh (`Tab`, `Escape`, panah), Light/Dark mode (`resources/css/app.css`), serta `aria-invalid` & `role="alert"` untuk pesan validasi Laravel/Inertia.
+5. **Kompatibilitas Lintas-OS**: Pertahankan casing huruf kecil pada `resources/js/components/ui/` dan `resources/js/pages/...` agar aman di Linux *shared hosting* (*case-sensitive*).
+

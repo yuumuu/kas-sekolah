@@ -249,14 +249,14 @@ Hindari penggunaan `font-mono` berlebihan agar tampilan tetap tenang, rapi, dan 
 ### 9.3 Arsitektur UI-Kit (`resources/js/components/ui/`)
 Seluruh komponen reusable UI-Kit dikelompokkan dalam 6 kategori di bawah `resources/js/components/ui/` (huruf kecil agar konsisten dengan struktur starter kit dan aman di Linux *case-sensitive*):
 - **`Primitives/`**: `Button` (alias `UiButton`), `Card` (`UiCard`), `Separator` (`UiDivider`), `Accordion`, `UiKbd`
-- **`Forms/`**: `Input` (`UiInput`), `Textarea` (`UiTextarea`), `Checkbox` (`UiCheckbox`), `RadioGroup`, `Switch` (`UiSwitch`), `Slider`, `PinInput`, `UiSelect`
+- **`Forms/`**: `Input` (`UiInput`), `Textarea` (`UiTextarea`), `Checkbox` (`UiCheckbox`), `RadioGroup`, `Switch` (`UiSwitch`), `Slider`, `PinInput`, `Combobox`, `MultiSelect`, `DatePicker`, `DateRangePicker`, `FileUploader`, `EditableText`, `UiSelect`
 - **`Overlays/`**: `Modal` (`UiModal`), `AlertDialog`, `Drawer` (`UiDrawer`), `DropdownMenu`, `ContextMenu`, `Popover` (`UiPopover`), `Tooltip` (`UiTooltip`) — seluruhnya memakai `<Teleport to="body">`
-- **`Navigation/`**: `Tabs` (`UiTabs`, indikator bergeser mulus), `Breadcrumb` (`UiBreadcrumb`, ringkas `...` otomatis), `UiPagination`, `UiCommandTrigger`
-- **`DataDisplay/`**: `Badge` (`UiBadge`), `Tag`, `Avatar`, `AvatarGroup`, `UiTable`, `UiEmptyState`, `UiTimeline`
+- **`Navigation/`**: `Tabs` (`UiTabs`, indikator bergeser mulus), `Breadcrumb` (`UiBreadcrumb`, ringkas `...` otomatis), `CommandPalette` (`Ctrl+K` / `Cmd+K`), `Stepper` (4 status), `UiPagination`, `UiCommandTrigger`
+- **`DataDisplay/`**: `Badge` (`UiBadge`), `Tag`, `Avatar`, `AvatarGroup`, `DataTable` (sort, search, bulk select, skeleton, empty state, paginasi Inertia), `UiTable`, `UiEmptyState`, `UiTimeline`
 - **`Feedback/`**: `UiAlert`, `Toast` (`UiToast` + `useToast()` antrean & progress bar), `UiSkeleton`, `UiProgress`
 - **Composable Helpers (`resources/js/composables/`)**: `useClickOutside`, `useEscapeKey`, `useFocusTrap`, `useFloatingPosition`, `useToast`
 
-Central barrel export tersedia di `resources/js/components/ui/kit.ts`.
+Central barrel export tersedia di `resources/js/components/ui/kit.ts`. Aturan wajib pemakaian UI-Kit dicatat di [AGENTS.md](../AGENTS.md) dan [.cursorrules](../.cursorrules).
 
 ### 9.4 Halaman Sandbox / Kitchen Sink (`/ui-kit`)
 Rute `/ui-kit` (khusus `APP_ENV=local`, otomatis `404` di produksi) merender `resources/js/pages/dev/UiKit.vue` untuk memajang seluruh token desain dan menguji semua 24 komponen dalam seluruh state (`default`, `hover`, `focus`, `disabled`, `loading`, `error`).

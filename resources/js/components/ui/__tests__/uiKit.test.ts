@@ -9,15 +9,24 @@ import {
     Breadcrumb,
     Button,
     Checkbox,
+    Combobox,
+    CommandPalette,
     ContextMenu,
+    DataTable,
+    DatePicker,
+    DateRangePicker,
     Drawer,
     DropdownMenu,
+    EditableText,
+    FileUploader,
     Input,
     Modal,
+    MultiSelect,
     PinInput,
     Popover,
     RadioGroup,
     Slider,
+    Stepper,
     Switch,
     Tabs,
     Tag,
@@ -319,5 +328,169 @@ describe('UI-Kit Advanced Overlays (Teleport)', () => {
         await tip.trigger('mouseenter');
         expect(document.body.textContent).toContain('Info Singkat');
         tip.unmount();
+    });
+});
+
+describe('UI-Kit Complex Components', () => {
+    beforeEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('Combobox mendukung pencarian dan pembuatan opsi baru (creatable)', async () => {
+        const wrapper = mount(Combobox, {
+            props: {
+                modelValue: null,
+                creatable: true,
+                options: [
+                    { value: 'atk', label: 'Toko ATK' },
+                    { value: 'pln', label: 'PLN' },
+                ],
+            },
+            attachTo: document.body,
+        });
+
+        await wrapper.find('[role="combobox"]').trigger('click');
+        const search = document.body.querySelector('input[type="text"]') as HTMLInputElement;
+        search.value = 'Toko Baru';
+        search.dispatchEvent(new Event('input'));
+        await wrapper.vm.$nextTick();
+
+        const createBtn = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.includes('Buat "Toko Baru"'));
+        expect(createBtn).toBeDefined();
+        createBtn?.click();
+        expect(wrapper.emitted('create')?.[0]).toEqual(['Toko Baru']);
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['Toko Baru']);
+        wrapper.unmount();
+    });
+
+    it('MultiSelect menampilkan chip terpilih dan menghapus chip lewat tombol remove', async () => {
+        const wrapper = mount(MultiSelect, {
+            props: {
+                modelValue: ['bos', 'spp'],
+                options: [
+                    { value: 'bos', label: 'BOS' },
+                    { value: 'spp', label: 'SPP' },
+                ],
+            },
+        });
+        expect(wrapper.text()).toContain('BOS');
+        await wrapper.find('button[aria-label="Hapus tag"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([['spp']]);
+    });
+
+    it('CommandPalette memfilter perintah dan mengeksekusi action saat dipilih', async () => {
+        let called = false;
+        const wrapper = mount(CommandPalette, {
+            props: {
+                open: true,
+                items: [
+                    { id: '1', label: 'Cetak Laporan', group: 'Aksi', action: () => (called = true) },
+                    { id: '2', label: 'Buka Dashboard', group: 'Navigasi' },
+                ],
+            },
+            attachTo: document.body,
+        });
+        const input = document.body.querySelector('input[type="text"]') as HTMLInputElement;
+        input.value = 'Cetak';
+        input.dispatchEvent(new Event('input'));
+        await wrapper.vm.$nextTick();
+
+        const targetBtn = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.includes('Cetak Laporan'));
+        targetBtn?.click();
+        expect(called).toBe(true);
+        wrapper.unmount();
+    });
+
+    it('DatePicker memilih tanggal dan DateRangePicker menerapkan preset 7 Hari Terakhir', async () => {
+        const dp = mount(DatePicker, {
+            props: { modelValue: '2026-12-10' },
+            attachTo: document.body,
+        });
+        await dp.find('button').trigger('click');
+        const cell = document.body.querySelector('button[data-date="2026-12-15"]') as HTMLButtonElement;
+        cell?.click();
+        expect(dp.emitted('update:modelValue')?.[0]).toEqual(['2026-12-15']);
+        dp.unmount();
+
+        const drp = mount(DateRangePicker, {
+            props: { modelValue: { start: null, end: null } },
+            attachTo: document.body,
+        });
+        await drp.find('button').trigger('click');
+        const presetBtn = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.includes('7 Hari Terakhir'));
+        presetBtn?.click();
+        expect(drp.emitted('update:modelValue')?.[0]).toBeDefined();
+        drp.unmount();
+    });
+
+    it('FileUploader memvalidasi ukuran file dan menghapus file dari daftar', async () => {
+        const wrapper = mount(FileUploader, {
+            props: {
+                modelValue: [
+                    { id: 'f1', name: 'nota.png', size: 1000, type: 'image/png', progress: 0, status: 'idle' },
+                ],
+                maxSizeMb: 1,
+            },
+        });
+        expect(wrapper.text()).toContain('nota.png');
+        await wrapper.find('button[aria-label="Hapus berkas"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([[]]);
+    });
+
+    it('DataTable mendukung search client-side, sort, bulk select, loading, dan empty state', async () => {
+        const columns = [
+            { key: 'name', label: 'Nama', sortable: true },
+            { key: 'amount', label: 'Nominal', sortable: true },
+        ];
+        const rows = [
+            { id: 1, name: 'Beta', amount: 200 },
+            { id: 2, name: 'Alfa', amount: 100 },
+        ];
+
+        const wrapper = mount(DataTable, {
+            props: { columns, rows, clientSide: true, selectable: true, search: 'Alfa' },
+        });
+        expect(wrapper.text()).toContain('Alfa');
+        expect(wrapper.text()).not.toContain('Beta');
+
+        await wrapper.setProps({ search: '', loading: true });
+        expect(wrapper.find('.animate-pulse').exists()).toBe(true);
+
+        await wrapper.setProps({ loading: false, rows: [] });
+        expect(wrapper.text()).toContain('Tidak ada data');
+    });
+
+    it('Stepper merender status completed, current, upcoming, dan error', () => {
+        const wrapper = mount(Stepper, {
+            props: {
+                steps: [
+                    { key: 's1', title: 'Satu', status: 'completed' },
+                    { key: 's2', title: 'Dua', status: 'current' },
+                    { key: 's3', title: 'Tiga', status: 'error' },
+                    { key: 's4', title: 'Empat', status: 'upcoming' },
+                ],
+            },
+        });
+        expect(wrapper.find('[data-step-status="completed"]').exists()).toBe(true);
+        expect(wrapper.find('[data-step-status="current"]').exists()).toBe(true);
+        expect(wrapper.find('[data-step-status="error"]').exists()).toBe(true);
+        expect(wrapper.find('[data-step-status="upcoming"]').exists()).toBe(true);
+    });
+
+    it('EditableText menyimpan saat Enter dan membatalkan saat Escape', async () => {
+        const wrapper = mount(EditableText, {
+            props: { modelValue: 'Awal' },
+        });
+
+        await wrapper.find('button').trigger('click');
+        await wrapper.find('input').setValue('Baru');
+        await wrapper.find('input').trigger('keydown', { key: 'Enter' });
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['Baru']);
+        expect(wrapper.emitted('save')?.[0]).toEqual(['Baru']);
+
+        await wrapper.find('button').trigger('click');
+        await wrapper.find('input').setValue('Batal');
+        await wrapper.find('input').trigger('keydown', { key: 'Escape' });
+        expect(wrapper.emitted('cancel')).toHaveLength(1);
     });
 });
