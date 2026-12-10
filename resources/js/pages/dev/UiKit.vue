@@ -2,44 +2,49 @@
 import AppIcon from '@/components/AppIcon.vue';
 import {
     Accordion,
+    AlertDialog,
     Avatar,
     AvatarGroup,
     Badge,
+    Breadcrumb,
     Button,
     Card,
     Checkbox,
+    ContextMenu,
+    Drawer,
+    DropdownMenu,
     Input,
+    Modal,
     PinInput,
+    Popover,
     RadioGroup,
     Separator,
     Slider,
     Switch,
+    Tabs,
     Tag,
     Textarea,
+    Toast,
+    Tooltip,
     UiAlert,
-    UiBreadcrumb,
     UiCommandTrigger,
-    UiDrawer,
     UiEmptyState,
     UiKbd,
-    UiModal,
     UiPagination,
-    UiPopover,
     UiProgress,
     UiSelect,
     UiSkeleton,
     UiTable,
-    UiTabs,
     UiTimeline,
-    UiToast,
-    UiTooltip,
+    type MenuItem,
 } from '@/components/ui/kit';
 import { useIconPack, type IconPack } from '@/composables/useIconPack';
 import { useTableDensity } from '@/composables/useTableDensity';
 import { useTheme } from '@/composables/useTheme';
+import { useToast } from '@/composables/useToast';
 import { formatRupiah } from '@/utils/format';
 import { Head } from '@inertiajs/vue3';
-import { Download, Moon, Plus, Search, SlidersHorizontal, Sun } from 'lucide-vue-next';
+import { Copy, Download, Eye, FileSpreadsheet, FileText, Moon, Pencil, Plus, Search, SlidersHorizontal, Sun, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const { theme, toggleTheme } = useTheme();
@@ -134,11 +139,43 @@ const teamAvatars = [
 ];
 
 // Overlays & Feedback
+const toast = useToast();
 const modalOpen = ref(false);
+const modalSize = ref<'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full'>('md');
+const modalInput = ref('');
+const alertDialogOpen = ref(false);
+const alertDialogLoading = ref(false);
 const drawerOpen = ref(false);
-const toastOpen = ref(false);
-const toastVariant = ref<'info' | 'success' | 'warning' | 'danger'>('success');
+const drawerSide = ref<'right' | 'left' | 'top' | 'bottom'>('right');
+const lastMenuAction = ref('Belum ada aksi dipilih');
 const alertVisible = ref(true);
+
+const advancedMenuItems: MenuItem[] = [
+    { key: 'label-main', type: 'label', label: 'Aksi Transaksi' },
+    { key: 'view', label: 'Lihat Detail', icon: Eye, shortcut: ['Enter'] },
+    { key: 'edit', label: 'Ubah Transaksi', icon: Pencil, shortcut: ['E'] },
+    { key: 'copy', label: 'Salin Nomor Bukti', icon: Copy, shortcut: ['Ctrl', 'C'] },
+    {
+        key: 'export',
+        label: 'Ekspor Sebagai',
+        icon: Download,
+        children: [
+            { key: 'export-pdf', label: 'Dokumen PDF (A4)', icon: FileText },
+            { key: 'export-xlsx', label: 'Spreadsheet Excel (.xlsx)', icon: FileSpreadsheet },
+        ],
+    },
+    { key: 'sep-1', type: 'separator' },
+    { key: 'void', label: 'Batalkan (Void)', icon: Trash2, danger: true, shortcut: ['Del'] },
+];
+
+const longBreadcrumbs = [
+    { label: 'Beranda', href: '/dashboard' },
+    { label: 'Buku Kas', href: '/buku-kas' },
+    { label: '2026' },
+    { label: 'Desember' },
+    { label: 'Rekening Sekolah' },
+    { label: 'Detail BKK-2612-001' },
+];
 
 const sectionTabs = [
     { key: 'tokens', label: 'Token' },
@@ -204,9 +241,60 @@ function scrollToSection(key: string) {
     document.getElementById(`section-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function triggerToast(variant: 'info' | 'success' | 'warning' | 'danger') {
-    toastVariant.value = variant;
-    toastOpen.value = true;
+function triggerToast(variant: 'info' | 'success' | 'warning' | 'error') {
+    const titles: Record<typeof variant, string> = {
+        success: 'Berhasil Disimpan',
+        error: 'Terjadi Kesalahan',
+        warning: 'Perlu Diperiksa',
+        info: 'Informasi Sistem',
+    };
+    const messages: Record<typeof variant, string> = {
+        success: 'Transaksi berhasil ditambahkan ke Buku Kas.',
+        error: 'Saldo Kas Tunai tidak mencukupi (kebijakan blokir).',
+        warning: 'Keyakinan OCR berada di bawah ambang 0,75.',
+        info: 'Penerimaan SPP dicatat agregat per hari (BR-14).',
+    };
+    toast.add({ variant, title: titles[variant], message: messages[variant] });
+}
+
+function triggerToastQueue() {
+    toast.info('Mengunggah 3 foto...', 'Foto sedang dikompresi sebelum diproses.');
+    setTimeout(() => toast.warning('Kualitas foto ke-2 rendah', 'Pastikan angka total tetap terbaca.'), 250);
+    setTimeout(() => toast.success('Draf scan siap diperiksa', 'Silakan verifikasi sebelum menyimpan.'), 500);
+}
+
+function triggerUndoToast() {
+    toast.warning('Transaksi ditandai batal (void)', 'Kamu bisa mengurungkan tindakan ini selama 6 detik.', {
+        duration: 6000,
+        action: {
+            label: 'Urungkan',
+            onClick: () => toast.success('Pembatalan diurungkan', 'Transaksi kembali berstatus aktif.'),
+        },
+    });
+}
+
+function openModalWithSize(size: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full') {
+    modalSize.value = size;
+    modalOpen.value = true;
+}
+
+function openDrawerWithSide(side: 'right' | 'left' | 'top' | 'bottom') {
+    drawerSide.value = side;
+    drawerOpen.value = true;
+}
+
+function confirmDangerAction() {
+    alertDialogLoading.value = true;
+    setTimeout(() => {
+        alertDialogLoading.value = false;
+        alertDialogOpen.value = false;
+        triggerUndoToast();
+    }, 600);
+}
+
+function handleMenuSelect(item: MenuItem) {
+    lastMenuAction.value = `${item.label} (${item.key})`;
+    toast.info('Aksi menu dipilih', lastMenuAction.value);
 }
 
 function handleIconPackChange(event: Event) {
@@ -269,7 +357,7 @@ function simulateOtpPaste() {
             </div>
 
             <div class="max-w-6xl mx-auto px-4 md:px-6">
-                <UiTabs :model-value="activeSection" :items="sectionTabs" @update:model-value="scrollToSection" />
+                <Tabs :model-value="activeSection" :items="sectionTabs" @update:model-value="scrollToSection" />
             </div>
         </header>
 
@@ -591,30 +679,92 @@ function simulateOtpPaste() {
 
             <Separator />
 
-            <!-- Bagian 3: Overlays -->
+            <!-- Bagian 3: Overlays Tingkat Lanjut -->
             <section id="section-overlays" class="space-y-4 scroll-mt-28">
                 <div>
-                    <h2 class="text-lg font-semibold tracking-tight">3. Overlays</h2>
-                    <p class="text-[13px] text-[var(--text-secondary)]"><code>UiModal</code>, <code>UiDrawer</code>, <code>UiPopover</code>, dan <code>UiTooltip</code>.</p>
+                    <h2 class="text-lg font-semibold tracking-tight">3. Advanced Overlays (Teleport to body)</h2>
+                    <p class="text-[13px] text-[var(--text-secondary)]">
+                        Seluruh elemen melayang dirender melalui <code>&lt;Teleport to="body"&gt;</code> agar tidak terpotong <code>overflow-hidden</code>.
+                    </p>
                 </div>
 
-                <Card>
-                    <div class="flex flex-wrap items-center gap-3">
-                        <Button variant="primary" @click="modalOpen = true">Buka UiModal</Button>
-                        <Button variant="secondary" @click="drawerOpen = true">Buka UiDrawer</Button>
-                        <UiPopover>
-                            <template #trigger><Button variant="outline">Buka UiPopover</Button></template>
-                            <div class="space-y-1 text-[12.5px]">
-                                <div class="px-2 py-1 font-semibold text-[var(--text-muted)] text-[11px]">Aksi Cepat</div>
-                                <button type="button" class="w-full text-left px-2 py-1.5 rounded hover:bg-[var(--bg-hover)]">Catat Kas Masuk</button>
-                                <button type="button" class="w-full text-left px-2 py-1.5 rounded hover:bg-[var(--bg-hover)]">Catat Kas Keluar</button>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">Modal (6 Ukuran + Focus Trap) &amp; AlertDialog</h3></template>
+                        <div class="space-y-3">
+                            <div class="flex flex-wrap gap-2">
+                                <Button size="sm" variant="secondary" @click="openModalWithSize('sm')">SM</Button>
+                                <Button size="sm" variant="secondary" @click="openModalWithSize('md')">MD</Button>
+                                <Button size="sm" variant="secondary" @click="openModalWithSize('lg')">LG</Button>
+                                <Button size="sm" variant="secondary" @click="openModalWithSize('xl')">XL</Button>
+                                <Button size="sm" variant="secondary" @click="openModalWithSize('2xl')">2XL</Button>
+                                <Button size="sm" variant="outline" @click="openModalWithSize('full')">Full</Button>
                             </div>
-                        </UiPopover>
-                        <UiTooltip text="Buka halaman Buku Kas" :keys="['G', 'B']" position="top">
-                            <Button variant="ghost">Hover untuk UiTooltip</Button>
-                        </UiTooltip>
-                    </div>
-                </Card>
+                            <Separator dashed />
+                            <Button variant="danger" @click="alertDialogOpen = true">
+                                Buka AlertDialog (Anti-Backdrop Close)
+                            </Button>
+                        </div>
+                    </Card>
+
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">Drawer / Sheet (4 Arah)</h3></template>
+                        <div class="flex flex-wrap gap-2">
+                            <Button size="sm" variant="secondary" @click="openDrawerWithSide('right')">Kanan (Right)</Button>
+                            <Button size="sm" variant="secondary" @click="openDrawerWithSide('left')">Kiri (Left)</Button>
+                            <Button size="sm" variant="secondary" @click="openDrawerWithSide('top')">Atas (Top)</Button>
+                            <Button size="sm" variant="secondary" @click="openDrawerWithSide('bottom')">Bawah (Bottom)</Button>
+                        </div>
+                    </Card>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">DropdownMenu, Popover, &amp; Tooltip</h3></template>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <DropdownMenu :items="advancedMenuItems" @select="handleMenuSelect">
+                                <template #trigger>
+                                    <Button variant="primary">DropdownMenu (Sub-Menu)</Button>
+                                </template>
+                            </DropdownMenu>
+
+                            <Popover trigger="click">
+                                <template #trigger><Button variant="outline">Popover (Click)</Button></template>
+                                <div class="p-1 text-[12.5px] space-y-1">
+                                    <div class="font-semibold">Trigger Click</div>
+                                    <p class="text-[var(--text-secondary)]">Posisi otomatis menyesuaikan batas layar (viewport boundary).</p>
+                                </div>
+                            </Popover>
+
+                            <Popover trigger="hover" placement="top">
+                                <template #trigger><Button variant="secondary">Popover (Hover)</Button></template>
+                                <div class="p-1 text-[12.5px] space-y-1">
+                                    <div class="font-semibold">Trigger Hover</div>
+                                    <p class="text-[var(--text-secondary)]">Dengan jeda 120 ms agar kursor sempat masuk ke isi panel.</p>
+                                </div>
+                            </Popover>
+
+                            <Tooltip text="Buka halaman Buku Kas" :keys="['G', 'B']" placement="top">
+                                <Button variant="ghost">Tooltip Hover</Button>
+                            </Tooltip>
+
+                            <Tooltip text="Klik lagi untuk menutup tooltip" trigger="click" placement="bottom">
+                                <Button variant="ghost">Tooltip Click</Button>
+                            </Tooltip>
+                        </div>
+                    </Card>
+
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">ContextMenu (Klik Kanan)</h3></template>
+                        <ContextMenu :items="advancedMenuItems" @select="handleMenuSelect">
+                            <div class="rounded-[var(--radius-md)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] p-5 text-center space-y-1 cursor-context-menu select-none">
+                                <div class="text-[13px] font-semibold text-[var(--text-primary)]">Klik kanan di area ini</div>
+                                <div class="text-[12px] text-[var(--text-secondary)]">Mendukung sub-menu bersarang, shortcut, dan navigasi panah keyboard.</div>
+                                <div class="text-[11.5px] text-[var(--link-fg)] pt-1">Aksi terakhir: {{ lastMenuAction }}</div>
+                            </div>
+                        </ContextMenu>
+                    </Card>
+                </div>
             </section>
 
             <Separator />
@@ -623,20 +773,18 @@ function simulateOtpPaste() {
             <section id="section-navigation" class="space-y-4 scroll-mt-28">
                 <div>
                     <h2 class="text-lg font-semibold tracking-tight">4. Navigation</h2>
-                    <p class="text-[13px] text-[var(--text-secondary)]"><code>UiTabs</code>, <code>UiBreadcrumb</code>, <code>UiPagination</code>, dan <code>UiCommandTrigger</code>.</p>
+                    <p class="text-[13px] text-[var(--text-secondary)]"><code>Tabs</code> indikator bergeser mulus, <code>Breadcrumb</code> ringkas otomatis (<code>...</code>), <code>UiPagination</code>, dan <code>UiCommandTrigger</code>.</p>
                 </div>
 
                 <Card>
                     <div class="space-y-5">
-                        <UiBreadcrumb
-                            :items="[
-                                { label: 'Buku Kas', href: '/buku-kas' },
-                                { label: 'Desember 2026' },
-                                { label: 'Detail BKK-2612-001' },
-                            ]"
-                        />
+                        <div class="space-y-1.5">
+                            <div class="text-[11.5px] font-medium text-[var(--text-muted)]">Breadcrumb panjang (klik tombol titik tiga untuk membuka jalur tersembunyi):</div>
+                            <Breadcrumb :items="longBreadcrumbs" :max-items="4" :mobile-max-items="2" />
+                        </div>
+
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                            <UiTabs
+                            <Tabs
                                 v-model="activeTabUnderline"
                                 :items="[
                                     { key: 'all', label: 'Semua', badge: 16 },
@@ -645,7 +793,7 @@ function simulateOtpPaste() {
                                 ]"
                             />
                             <div class="flex md:justify-end">
-                                <UiTabs
+                                <Tabs
                                     v-model="activeTabPills"
                                     variant="pills"
                                     :items="[
@@ -791,7 +939,9 @@ function simulateOtpPaste() {
                         <Button size="sm" @click="triggerToast('info')">Toast Info</Button>
                         <Button size="sm" @click="triggerToast('success')">Toast Success</Button>
                         <Button size="sm" @click="triggerToast('warning')">Toast Warning</Button>
-                        <Button size="sm" @click="triggerToast('danger')">Toast Danger</Button>
+                        <Button size="sm" @click="triggerToast('error')">Toast Error</Button>
+                        <Button size="sm" variant="outline" @click="triggerToastQueue">Antre 3 Notifikasi</Button>
+                        <Button size="sm" variant="primary" @click="triggerUndoToast">Toast + Tombol Urungkan</Button>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="space-y-3">
@@ -814,21 +964,46 @@ function simulateOtpPaste() {
             </section>
         </main>
 
-        <UiModal :open="modalOpen" title="Contoh UiModal" description="Mendukung Escape dan klik latar untuk menutup." @close="modalOpen = false">
-            <p class="text-[13px] text-[var(--text-secondary)]">Seluruh dialog konfirmasi akan bermigrasi menggunakan komponen ini.</p>
+        <Modal
+            :open="modalOpen"
+            :size="modalSize"
+            :title="`Contoh Modal (${modalSize.toUpperCase()})`"
+            description="Backdrop blur, animasi scale/fade, focus trap (coba tekan Tab), dan Escape."
+            @close="modalOpen = false"
+        >
+            <div class="space-y-3">
+                <p class="text-[13px] text-[var(--text-secondary)]">Fokus keyboard otomatis terjebak di dalam modal ini sampai ditutup.</p>
+                <Input id="modal-trap-input" v-model="modalInput" label="Uji Focus Trap" placeholder="Tekan Tab berulang kali..." />
+            </div>
             <template #footer>
                 <Button variant="secondary" @click="modalOpen = false">Tutup</Button>
-                <Button variant="primary" @click="modalOpen = false; triggerToast('success')">Konfirmasi</Button>
+                <Button variant="primary" @click="modalOpen = false; triggerToast('success')">Simpan</Button>
             </template>
-        </UiModal>
+        </Modal>
 
-        <UiDrawer :open="drawerOpen" title="Contoh UiDrawer" @close="drawerOpen = false">
-            <p class="text-[13px] text-[var(--text-secondary)]">Panel geser untuk detail cepat dan navigasi mobile.</p>
+        <AlertDialog
+            :open="alertDialogOpen"
+            title="Batalkan Transaksi (Void)?"
+            description="Dialog ini sengaja tidak bisa ditutup lewat klik backdrop. Pilih Batal atau Konfirmasi Void."
+            confirm-label="Ya, Batalkan"
+            :loading="alertDialogLoading"
+            @cancel="alertDialogOpen = false"
+            @confirm="confirmDangerAction"
+        />
+
+        <Drawer
+            :open="drawerOpen"
+            :side="drawerSide"
+            :title="`Drawer Sisi ${drawerSide.toUpperCase()}`"
+            description="Panel geser dengan backdrop blur dan focus trap."
+            @close="drawerOpen = false"
+        >
+            <p class="text-[13px] text-[var(--text-secondary)]">Ideal untuk form cepat, filter lanjutan, atau detail item di layar desktop maupun mobile.</p>
             <template #footer>
                 <Button variant="secondary" block @click="drawerOpen = false">Tutup Drawer</Button>
             </template>
-        </UiDrawer>
+        </Drawer>
 
-        <UiToast :open="toastOpen" :variant="toastVariant" title="Notifikasi Sandbox" message="Komponen UiToast aktif dengan aria-live polite." @close="toastOpen = false" />
+        <Toast position="bottom-right" />
     </div>
 </template>

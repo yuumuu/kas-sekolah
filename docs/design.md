@@ -250,10 +250,11 @@ Hindari penggunaan `font-mono` berlebihan agar tampilan tetap tenang, rapi, dan 
 Seluruh komponen reusable UI-Kit dikelompokkan dalam 6 kategori di bawah `resources/js/components/ui/` (huruf kecil agar konsisten dengan struktur starter kit dan aman di Linux *case-sensitive*):
 - **`Primitives/`**: `Button` (alias `UiButton`), `Card` (`UiCard`), `Separator` (`UiDivider`), `Accordion`, `UiKbd`
 - **`Forms/`**: `Input` (`UiInput`), `Textarea` (`UiTextarea`), `Checkbox` (`UiCheckbox`), `RadioGroup`, `Switch` (`UiSwitch`), `Slider`, `PinInput`, `UiSelect`
-- **`Overlays/`**: `UiModal`, `UiDrawer`, `UiPopover`, `UiTooltip`
-- **`Navigation/`**: `UiTabs`, `UiBreadcrumb`, `UiPagination`, `UiCommandTrigger`
+- **`Overlays/`**: `Modal` (`UiModal`), `AlertDialog`, `Drawer` (`UiDrawer`), `DropdownMenu`, `ContextMenu`, `Popover` (`UiPopover`), `Tooltip` (`UiTooltip`) — seluruhnya memakai `<Teleport to="body">`
+- **`Navigation/`**: `Tabs` (`UiTabs`, indikator bergeser mulus), `Breadcrumb` (`UiBreadcrumb`, ringkas `...` otomatis), `UiPagination`, `UiCommandTrigger`
 - **`DataDisplay/`**: `Badge` (`UiBadge`), `Tag`, `Avatar`, `AvatarGroup`, `UiTable`, `UiEmptyState`, `UiTimeline`
-- **`Feedback/`**: `UiAlert`, `UiToast`, `UiSkeleton`, `UiProgress`
+- **`Feedback/`**: `UiAlert`, `Toast` (`UiToast` + `useToast()` antrean & progress bar), `UiSkeleton`, `UiProgress`
+- **Composable Helpers (`resources/js/composables/`)**: `useClickOutside`, `useEscapeKey`, `useFocusTrap`, `useFloatingPosition`, `useToast`
 
 Central barrel export tersedia di `resources/js/components/ui/kit.ts`.
 

@@ -1,20 +1,30 @@
+import { useToast } from '@/composables/useToast';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
     Accordion,
+    AlertDialog,
     Avatar,
     AvatarGroup,
+    Breadcrumb,
     Button,
     Checkbox,
+    ContextMenu,
+    Drawer,
+    DropdownMenu,
     Input,
+    Modal,
     PinInput,
+    Popover,
     RadioGroup,
     Slider,
     Switch,
+    Tabs,
     Tag,
     Textarea,
+    Toast,
+    Tooltip,
     UiAlert,
-    UiTabs,
 } from '../kit';
 
 describe('UI-Kit Primitives & DataDisplay', () => {
@@ -150,8 +160,13 @@ describe('UI-Kit Standard & Enhanced Forms', () => {
 });
 
 describe('UI-Kit Navigation & Feedback', () => {
-    it('UiTabs dan UiAlert bekerja sesuai kontrak', async () => {
-        const tabs = mount(UiTabs, {
+    beforeEach(() => {
+        document.body.innerHTML = '';
+        useToast().clear();
+    });
+
+    it('Tabs dan UiAlert bekerja sesuai kontrak', async () => {
+        const tabs = mount(Tabs, {
             props: { modelValue: 'all', items: [{ key: 'all', label: 'Semua' }, { key: 'in', label: 'Masuk' }] },
         });
         await tabs.findAll('button')[1].trigger('click');
@@ -163,5 +178,146 @@ describe('UI-Kit Navigation & Feedback', () => {
         });
         await alert.find('button').trigger('click');
         expect(alert.emitted('dismiss')).toHaveLength(1);
+    });
+
+    it('Breadcrumb meringkas item tengah ke tombol titik tiga dan membuka daftar tersembunyi', async () => {
+        const wrapper = mount(Breadcrumb, {
+            props: {
+                maxItems: 3,
+                items: [
+                    { label: 'Beranda' },
+                    { label: 'Buku Kas' },
+                    { label: '2026' },
+                    { label: 'Desember' },
+                    { label: 'Detail' },
+                ],
+            },
+            attachTo: document.body,
+        });
+
+        const expandBtn = wrapper.find('button[aria-label="Tampilkan jalur tersembunyi"]');
+        expect(expandBtn.exists()).toBe(true);
+        await expandBtn.trigger('click');
+        expect(document.body.textContent).toContain('Buku Kas');
+        expect(document.body.textContent).toContain('2026');
+        wrapper.unmount();
+    });
+
+    it('useToast + Toast mendukung antrean notifikasi dan tombol aksi Undo', async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+        const toast = useToast();
+        let undone = false;
+
+        toast.success('Berhasil', 'Data tersimpan');
+        toast.warning('Dihapus', 'Klik urungkan', {
+            action: {
+                label: 'Urungkan',
+                onClick: () => {
+                    undone = true;
+                },
+            },
+        });
+        await wrapper.vm.$nextTick();
+
+        expect(document.body.textContent).toContain('Berhasil');
+        expect(document.body.textContent).toContain('Urungkan');
+
+        const undoBtn = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Urungkan');
+        undoBtn?.click();
+        await wrapper.vm.$nextTick();
+
+        expect(undone).toBe(true);
+        wrapper.unmount();
+    });
+});
+
+describe('UI-Kit Advanced Overlays (Teleport)', () => {
+    beforeEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('Modal menutup saat tombol close diklik, sedangkan AlertDialog tidak menutup saat backdrop diklik', async () => {
+        const modal = mount(Modal, {
+            props: { open: true, title: 'Dialog Biasa' },
+            attachTo: document.body,
+        });
+        const closeBtn = document.body.querySelector('button[aria-label="Tutup dialog"]') as HTMLButtonElement;
+        expect(closeBtn).not.toBeNull();
+        closeBtn.click();
+        expect(modal.emitted('close')).toHaveLength(1);
+        modal.unmount();
+
+        const alertDialog = mount(AlertDialog, {
+            props: { open: true, title: 'Hapus Permanen', description: 'Yakin?' },
+            attachTo: document.body,
+        });
+        const backdrop = document.body.querySelector('[role="alertdialog"]')?.parentElement;
+        backdrop?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        expect(alertDialog.emitted('cancel')).toBeUndefined();
+
+        const confirmBtn = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.includes('Ya, Lanjutkan'));
+        confirmBtn?.click();
+        expect(alertDialog.emitted('confirm')).toHaveLength(1);
+        alertDialog.unmount();
+    });
+
+    it('Drawer merender panel di body dengan sisi bottom', () => {
+        const drawer = mount(Drawer, {
+            props: { open: true, title: 'Form Cepat', side: 'bottom' },
+            attachTo: document.body,
+        });
+        expect(document.body.textContent).toContain('Form Cepat');
+        drawer.unmount();
+    });
+
+    it('DropdownMenu memilih item dan ContextMenu terbuka saat klik kanan', async () => {
+        const items = [
+            { key: 'edit', label: 'Ubah Item' },
+            { key: 'delete', label: 'Hapus Item', danger: true },
+        ];
+
+        const dd = mount(DropdownMenu, {
+            props: { items },
+            slots: { trigger: '<button type="button">Buka</button>' },
+            attachTo: document.body,
+        });
+        await dd.find('button').trigger('click');
+        const menuBtn = Array.from(document.body.querySelectorAll('[role="menuitem"]'))[0] as HTMLButtonElement;
+        expect(menuBtn).toBeDefined();
+        menuBtn.click();
+        expect(dd.emitted('select')?.[0]).toEqual([items[0]]);
+        dd.unmount();
+
+        const ctx = mount(ContextMenu, {
+            props: { items },
+            slots: { default: '<div class="target">Area Klik Kanan</div>' },
+            attachTo: document.body,
+        });
+        await ctx.find('.target').trigger('contextmenu', { clientX: 100, clientY: 120 });
+        expect(document.body.textContent).toContain('Ubah Item');
+        ctx.unmount();
+    });
+
+    it('Popover dan Tooltip mendukung trigger click dan hover', async () => {
+        const pop = mount(Popover, {
+            props: { trigger: 'click' },
+            slots: {
+                trigger: '<button type="button">Pemicu Popover</button>',
+                default: '<div>Isi Popover</div>',
+            },
+            attachTo: document.body,
+        });
+        await pop.find('button').trigger('click');
+        expect(document.body.textContent).toContain('Isi Popover');
+        pop.unmount();
+
+        const tip = mount(Tooltip, {
+            props: { text: 'Info Singkat', trigger: 'hover' },
+            slots: { default: '<button type="button">Hover</button>' },
+            attachTo: document.body,
+        });
+        await tip.trigger('mouseenter');
+        expect(document.body.textContent).toContain('Info Singkat');
+        tip.unmount();
     });
 });
