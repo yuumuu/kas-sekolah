@@ -1,17 +1,21 @@
 import { useToast } from '@/composables/useToast';
 import { mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { CheckCircle2 } from 'lucide-vue-next';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     Accordion,
     AlertDialog,
     Avatar,
     AvatarGroup,
     Breadcrumb,
+    BulkActionBar,
     Button,
     Checkbox,
     Combobox,
     CommandPalette,
     ContextMenu,
+    CopyButton,
+    CurrencyInput,
     DataTable,
     DatePicker,
     DateRangePicker,
@@ -25,14 +29,19 @@ import {
     PinInput,
     Popover,
     RadioGroup,
+    ResizableSplitPane,
     Slider,
+    SortableList,
+    StatCard,
     Stepper,
     Switch,
     Tabs,
     Tag,
     Textarea,
+    Timeline,
     Toast,
     Tooltip,
+    TreeView,
     UiAlert,
 } from '../kit';
 
@@ -492,5 +501,194 @@ describe('UI-Kit Complex Components', () => {
         await wrapper.find('input').setValue('Batal');
         await wrapper.find('input').trigger('keydown', { key: 'Escape' });
         expect(wrapper.emitted('cancel')).toHaveLength(1);
+    });
+});
+
+describe('UI-Kit Phase 5 Specialized Components', () => {
+    beforeEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it('CurrencyInput memformat Rp 1.500.000, meng-emit Number murni, dan mendukung stepper + hold-to-repeat', async () => {
+        vi.useFakeTimers();
+        const wrapper = mount(CurrencyInput, {
+            props: { modelValue: 1500000, step: 50000, holdDelay: 200, holdInterval: 50 },
+        });
+        const input = wrapper.find('input');
+        expect((input.element as HTMLInputElement).value).toBe('Rp 1.500.000');
+
+        await input.setValue('2500000');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([2500000]);
+        expect(typeof wrapper.emitted('update:modelValue')?.[0]?.[0]).toBe('number');
+
+        await wrapper.find('button[aria-label="Tambah nominal"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')?.[1]).toEqual([1550000]);
+
+        await wrapper.find('button[aria-label="Kurangi nominal"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')?.[2]).toEqual([1450000]);
+
+        const plusBtn = wrapper.find('button[aria-label="Tambah nominal"]');
+        await plusBtn.trigger('pointerdown', { button: 0 });
+        vi.advanceTimersByTime(360);
+        await plusBtn.trigger('pointerup');
+
+        const emittedValues = wrapper.emitted('update:modelValue') ?? [];
+        expect(emittedValues.length).toBeGreaterThanOrEqual(5);
+    });
+
+    it('TreeView mendukung toggle expand/collapse dan checkbox bertingkat (indeterminate)', async () => {
+        const nodes = [
+            {
+                id: 'root',
+                label: 'Kas Masuk',
+                children: [
+                    { id: 'bos', label: 'BOS' },
+                    { id: 'spp', label: 'SPP' },
+                ],
+            },
+        ];
+
+        const wrapper = mount(TreeView, {
+            props: { nodes, modelValue: ['bos'] },
+        });
+
+        expect(wrapper.find('input[aria-checked="mixed"]').exists()).toBe(true);
+        expect(wrapper.text()).not.toContain('BOS');
+
+        await wrapper.find('button[aria-label="Buka Kas Masuk"]').trigger('click');
+        expect(wrapper.text()).toContain('BOS');
+        expect(wrapper.text()).toContain('SPP');
+
+        // Centang parent dari status indeterminate -> memilih semua anak
+        await wrapper.find('[aria-label="Pilih Kas Masuk"] input').trigger('change');
+        expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual(expect.arrayContaining(['root', 'bos', 'spp']));
+    });
+
+    it('Timeline merender ikon kustom, badge status, aktor, timestamp, dan deskripsi', () => {
+        const wrapper = mount(Timeline, {
+            props: {
+                items: [
+                    {
+                        id: 1,
+                        title: 'Transaksi Diverifikasi',
+                        actor: 'Bendahara Utama',
+                        timestamp: '25 Des 2026, 10:00',
+                        description: 'Sesuai nota fisik.',
+                        icon: CheckCircle2,
+                        badge: 'Selesai',
+                        tone: 'success',
+                    },
+                ],
+            },
+        });
+        expect(wrapper.text()).toContain('Transaksi Diverifikasi');
+        expect(wrapper.text()).toContain('Selesai');
+        expect(wrapper.text()).toContain('Oleh Bendahara Utama');
+        expect(wrapper.text()).toContain('25 Des 2026, 10:00');
+        expect(wrapper.text()).toContain('Sesuai nota fisik.');
+        expect(wrapper.find('svg').exists()).toBe(true);
+    });
+
+    it('BulkActionBar muncul saat selectedCount > 0 dan memancarkan clear saat Batal Pilih diklik', async () => {
+        const wrapper = mount(BulkActionBar, {
+            props: { selectedCount: 0, itemLabel: 'transaksi' },
+            attachTo: document.body,
+        });
+        expect(document.body.querySelector('[role="region"]')).toBeNull();
+
+        await wrapper.setProps({ selectedCount: 3 });
+        expect(document.body.textContent).toContain('3');
+        expect(document.body.textContent).toContain('transaksi dipilih');
+
+        const clearBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+            b.textContent?.includes('Batal Pilih'),
+        );
+        clearBtn?.click();
+        expect(wrapper.emitted('clear')).toHaveLength(1);
+        wrapper.unmount();
+    });
+
+    it('CopyButton menyalin teks dan menampilkan status Tersalin! selama 2 detik', async () => {
+        vi.useFakeTimers();
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText },
+            configurable: true,
+        });
+
+        const wrapper = mount(CopyButton, {
+            props: { text: 'BKK-2612-001', label: 'Salin', duration: 2000 },
+            attachTo: document.body,
+        });
+
+        await wrapper.find('button').trigger('click');
+        await Promise.resolve();
+        await wrapper.vm.$nextTick();
+
+        expect(writeText).toHaveBeenCalledWith('BKK-2612-001');
+        expect(wrapper.text()).toContain('Tersalin!');
+        expect(document.body.querySelector('[role="tooltip"]')?.textContent).toContain('Tersalin!');
+
+        vi.advanceTimersByTime(2000);
+        await wrapper.vm.$nextTick();
+        expect(wrapper.text()).toContain('Salin');
+        wrapper.unmount();
+    });
+
+    it('ResizableSplitPane memperbarui rasio dengan keyboard ArrowRight dan membatasi min/max', async () => {
+        const wrapper = mount(ResizableSplitPane, {
+            props: { modelValue: 50, minFirst: 30, maxFirst: 70 },
+        });
+        const separator = wrapper.find('[role="separator"]');
+        await separator.trigger('keydown', { key: 'ArrowRight' });
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([52]);
+
+        await separator.trigger('keydown', { key: 'End' });
+        expect(wrapper.emitted('update:modelValue')?.[1]).toEqual([70]);
+
+        await separator.trigger('keydown', { key: 'Home' });
+        expect(wrapper.emitted('update:modelValue')?.[2]).toEqual([30]);
+    });
+
+    it('StatCard merender nilai, indikator tren, invertTrend, dan sparkline SVG', () => {
+        const wrapper = mount(StatCard, {
+            props: {
+                title: 'Kas Keluar',
+                value: 'Rp 6.280.000',
+                trend: 4.8,
+                invertTrend: true,
+                sparkline: [10, 20, 15, 30],
+                tone: 'danger',
+            },
+        });
+        expect(wrapper.text()).toContain('Kas Keluar');
+        expect(wrapper.text()).toContain('Rp 6.280.000');
+        expect(wrapper.text()).toContain('+4,8%');
+        expect(wrapper.html()).toContain('var(--danger-fg)');
+        expect(wrapper.find('svg[role="img"] path').exists()).toBe(true);
+    });
+
+    it('SortableList mengurutkan ulang array melalui HTML5 Drag-and-Drop', async () => {
+        const items = [
+            { id: 'a', label: 'Pertama' },
+            { id: 'b', label: 'Kedua' },
+            { id: 'c', label: 'Ketiga' },
+        ];
+        const wrapper = mount(SortableList, {
+            props: { modelValue: items },
+        });
+        const rows = wrapper.findAll('li');
+        await rows[0].trigger('dragstart');
+        await rows[2].trigger('dragover');
+        await rows[2].trigger('drop');
+
+        const updated = wrapper.emitted('update:modelValue')?.[0]?.[0] as Array<{ id: string }>;
+        expect(updated.map((i) => i.id)).toEqual(['b', 'a', 'c']);
+        expect(wrapper.emitted('reorder')).toHaveLength(1);
     });
 });

@@ -1,6 +1,7 @@
 export * from './calendarUtils';
 export { default as Checkbox, default as UiCheckbox } from './Checkbox.vue';
 export { default as Combobox, type ComboboxOption } from './Combobox.vue';
+export { default as CurrencyInput } from './CurrencyInput.vue';
 export { default as DatePicker } from './DatePicker.vue';
 export { default as DateRangePicker } from './DateRangePicker.vue';
 export { default as EditableText } from './EditableText.vue';

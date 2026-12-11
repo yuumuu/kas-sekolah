@@ -7,12 +7,15 @@ import {
     AvatarGroup,
     Badge,
     Breadcrumb,
+    BulkActionBar,
     Button,
     Card,
     Checkbox,
     Combobox,
     CommandPalette,
     ContextMenu,
+    CopyButton,
+    CurrencyInput,
     DataTable,
     DatePicker,
     DateRangePicker,
@@ -26,15 +29,20 @@ import {
     PinInput,
     Popover,
     RadioGroup,
+    ResizableSplitPane,
     Separator,
     Slider,
+    SortableList,
+    StatCard,
     Stepper,
     Switch,
     Tabs,
     Tag,
     Textarea,
+    Timeline,
     Toast,
     Tooltip,
+    TreeView,
     UiAlert,
     UiCommandTrigger,
     UiEmptyState,
@@ -44,13 +52,15 @@ import {
     UiSelect,
     UiSkeleton,
     UiTable,
-    UiTimeline,
     type ComboboxOption,
     type CommandItem,
     type DataTableColumn,
     type DateRangeValue,
     type MenuItem,
+    type SortableListItem,
     type StepItem,
+    type TimelineItem,
+    type TreeNode,
     type UploadFileItem,
 } from '@/components/ui/kit';
 import { useIconPack, type IconPack } from '@/composables/useIconPack';
@@ -59,7 +69,24 @@ import { useTheme } from '@/composables/useTheme';
 import { useToast } from '@/composables/useToast';
 import { formatRupiah } from '@/utils/format';
 import { Head } from '@inertiajs/vue3';
-import { Copy, Download, Eye, FileSpreadsheet, FileText, Moon, Pencil, Plus, Search, SlidersHorizontal, Sun, Trash2 } from 'lucide-vue-next';
+import {
+    CheckCircle2,
+    Copy,
+    Download,
+    Eye,
+    FileSpreadsheet,
+    FileText,
+    Lock,
+    Moon,
+    Pencil,
+    Plus,
+    Receipt,
+    Search,
+    SlidersHorizontal,
+    Sun,
+    Trash2,
+    TriangleAlert,
+} from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const { theme, toggleTheme } = useTheme();
@@ -323,31 +350,114 @@ const policyOptions = [
     { value: 'block', label: 'Blokir Transaksi', description: 'Tolak penyimpanan apabila saldo Kas Tunai akan menjadi negatif.' },
 ];
 
-const sampleTimeline = [
+const sampleTimeline: TimelineItem[] = [
     {
         id: 1,
-        title: 'Transaksi dibuat',
+        title: 'Kuitansi dipindai OCR',
         actor: 'Bendahara Utama',
-        timestamp: '25 Des 2026, 09:15 WIB',
-        description: 'Pembelian alat tulis senilai Rp420.000 dengan bukti terlampir.',
-        tone: 'success' as const,
+        timestamp: '25 Des 2026, 09:12 WIB',
+        description: 'Total terbaca Rp420.000 dari 2 foto nota toko alat tulis.',
+        tone: 'info',
+        icon: Receipt,
+        badge: 'OCR',
     },
     {
         id: 2,
-        title: 'Nominal diperbarui',
+        title: 'Nominal diverifikasi manual',
         actor: 'Bendahara Cadangan',
-        timestamp: '25 Des 2026, 10:02 WIB',
+        timestamp: '25 Des 2026, 09:18 WIB',
         description: 'Koreksi dari Rp400.000 menjadi Rp420.000 sesuai nota fisik.',
-        tone: 'warning' as const,
+        tone: 'warning',
+        icon: TriangleAlert,
+        badge: 'Koreksi',
     },
     {
         id: 3,
-        title: 'Periode ditutup',
+        title: 'Transaksi disimpan ke Buku Kas',
+        actor: 'Bendahara Utama',
+        timestamp: '25 Des 2026, 09:20 WIB',
+        description: 'Nomor bukti BKK-2612-001 dibuat otomatis dan bukti terlampir.',
+        tone: 'success',
+        icon: CheckCircle2,
+        badge: 'Selesai',
+    },
+    {
+        id: 4,
+        title: 'Periode Desember ditutup',
         actor: 'Bendahara Utama',
         timestamp: '25 Des 2026, 16:40 WIB',
-        tone: 'brand' as const,
+        tone: 'brand',
+        icon: Lock,
+        badge: 'Terkunci',
     },
 ];
+
+// Fase 5 Demo States
+const currencyValue = ref(1500000);
+const currencyLimited = ref(250000);
+const splitRatio = ref(44);
+
+const bulkDemoItems = [
+    { id: 'b1', ref: 'BKM-2612-001', label: 'SPP Agregat Harian' },
+    { id: 'b2', ref: 'BKK-2612-001', label: 'Kertas HVS & Tinta' },
+    { id: 'b3', ref: 'BKK-2612-002', label: 'Listrik & Internet' },
+    { id: 'b4', ref: 'BKM-2612-002', label: 'Donasi Perpustakaan' },
+];
+const bulkDemoSelected = ref<string[]>([]);
+function toggleBulkDemoItem(id: string, checked: boolean) {
+    if (checked) {
+        if (!bulkDemoSelected.value.includes(id)) {
+            bulkDemoSelected.value = [...bulkDemoSelected.value, id];
+        }
+    } else {
+        bulkDemoSelected.value = bulkDemoSelected.value.filter((item) => item !== id);
+    }
+}
+
+const statLoading = ref(false);
+
+const accountTreeNodes: TreeNode[] = [
+    {
+        id: 'masuk',
+        label: 'Kas Masuk',
+        badge: 3,
+        children: [
+            { id: 'masuk-bos', label: 'Dana BOS', meta: 'Rp45.000.000' },
+            { id: 'masuk-spp', label: 'SPP Agregat Harian', meta: 'Rp12.400.000' },
+            { id: 'masuk-komite', label: 'Komite Sekolah', meta: 'Rp5.800.000' },
+        ],
+    },
+    {
+        id: 'keluar',
+        label: 'Kas Keluar',
+        badge: 2,
+        children: [
+            { id: 'keluar-atk', label: 'Alat Tulis Kantor', meta: 'Rp1.420.000' },
+            {
+                id: 'keluar-ops',
+                label: 'Operasional',
+                badge: 2,
+                children: [
+                    { id: 'keluar-listrik', label: 'Listrik Sekolah', meta: 'Rp1.250.000' },
+                    { id: 'keluar-internet', label: 'Internet Fiber', meta: 'Rp500.000' },
+                ],
+            },
+        ],
+    },
+];
+const treeChecked = ref<Array<string | number>>(['masuk-bos', 'keluar-listrik']);
+const treeSelected = ref<string | number | null>('masuk-bos');
+
+const initialSortableSources: SortableListItem[] = [
+    { id: 'bos', label: 'Dana BOS', description: 'Bantuan Operasional Sekolah', badge: 'Utama' },
+    { id: 'spp', label: 'SPP Harian', description: 'Dicatat agregat per tanggal setor', badge: 'Rutin' },
+    { id: 'komite', label: 'Komite Sekolah', description: 'Iuran kegiatan siswa & ekstrakurikuler', badge: 'Opsional' },
+    { id: 'donasi', label: 'Donasi Alumni', description: 'Sumbangan tidak mengikat', badge: 'Insidentil' },
+];
+const sortableSources = ref<SortableListItem[]>([...initialSortableSources]);
+function resetSortableSources() {
+    sortableSources.value = [...initialSortableSources];
+}
 
 function scrollToSection(key: string) {
     activeSection.value = key;
@@ -608,6 +718,72 @@ function simulateOtpPaste() {
                         <Accordion v-model="accordionMultiple" :items="accordionMultiItems" multiple />
                     </div>
                 </div>
+
+                <!-- Fase 5: CopyButton & ResizableSplitPane -->
+                <div class="grid grid-cols-1 gap-4">
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">CopyButton (Clipboard + Tooltip "Tersalin!" 2 Detik)</h3></template>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-subtle)] pl-3 pr-1.5 py-1">
+                                <span class="text-[12.5px] font-medium text-[var(--text-primary)] font-sans tabular-nums">BKK-2612-001</span>
+                                <CopyButton
+                                    text="BKK-2612-001"
+                                    size="xs"
+                                    variant="ghost"
+                                    tooltip="Salin nomor bukti"
+                                    @copied="(val) => toast.success('Nomor bukti disalin', val)"
+                                />
+                            </div>
+                            <CopyButton
+                                text="Rp 1.500.000 — Pembelian Kertas HVS A4"
+                                label="Salin Ringkasan"
+                                variant="outline"
+                                size="sm"
+                                @copied="() => toast.info('Ringkasan disalin ke clipboard')"
+                            />
+                            <CopyButton
+                                text="disabled"
+                                label="Nonaktif"
+                                variant="secondary"
+                                size="sm"
+                                disabled
+                            />
+                        </div>
+                    </Card>
+
+                    <Card>
+                        <template #header>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-[13.5px] font-semibold">ResizableSplitPane (Geser Mouse / Touch / Panah Keyboard)</h3>
+                                <span class="text-[12px] text-[var(--text-muted)] font-sans tabular-nums">
+                                    Rasio: {{ splitRatio }}% / {{ (100 - splitRatio).toFixed(1) }}%
+                                </span>
+                            </div>
+                        </template>
+                        <div class="h-52">
+                            <ResizableSplitPane v-model="splitRatio" :min-first="25" :max-first="75">
+                                <template #first>
+                                    <div class="h-full p-4 bg-[var(--bg-sidebar)] space-y-2">
+                                        <div class="text-[12.5px] font-semibold text-[var(--text-primary)]">Panel Kiri — Pratinjau Kuitansi</div>
+                                        <p class="text-[12px] text-[var(--text-secondary)]">
+                                            Geser pembatas di tengah untuk mengatur ruang foto kuitansi. Klik ganda pembatas untuk kembali ke 50%.
+                                        </p>
+                                        <Badge variant="brand" dot>Lebar: {{ splitRatio }}%</Badge>
+                                    </div>
+                                </template>
+                                <template #second>
+                                    <div class="h-full p-4 bg-[var(--bg-surface)] space-y-2">
+                                        <div class="text-[12.5px] font-semibold text-[var(--text-primary)]">Panel Kanan — Form Verifikasi OCR</div>
+                                        <p class="text-[12px] text-[var(--text-secondary)]">
+                                            Mendukung navigasi keyboard (fokus pada divider lalu tekan ArrowLeft / ArrowRight atau Shift+Panah).
+                                        </p>
+                                        <Badge variant="success" dot>Lebar: {{ (100 - splitRatio).toFixed(1) }}%</Badge>
+                                    </div>
+                                </template>
+                            </ResizableSplitPane>
+                        </div>
+                    </Card>
+                </div>
             </section>
 
             <Separator />
@@ -855,6 +1031,36 @@ function simulateOtpPaste() {
                                     @save="(v) => toast.success('Nominal disimpan', formatRupiah(Number(v) || 0))"
                                 />
                             </div>
+
+                            <!-- Fase 5: CurrencyInput -->
+                            <div class="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+                                <div class="text-[13px] font-semibold text-[var(--text-primary)]">CurrencyInput (Format Rupiah Otomatis + Hold-to-Repeat)</div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <CurrencyInput
+                                        id="kit-currency-main"
+                                        v-model="currencyValue"
+                                        :step="50000"
+                                        label="Nominal Transaksi"
+                                        :hint="`Nilai v-model murni (Number): ${currencyValue}`"
+                                    />
+                                    <CurrencyInput
+                                        id="kit-currency-err"
+                                        v-model="currencyLimited"
+                                        :step="25000"
+                                        :min="100000"
+                                        :max="500000"
+                                        label="Dengan Batas & Error"
+                                        error="Nominal melebihi batas kas harian."
+                                    />
+                                    <CurrencyInput
+                                        id="kit-currency-dis"
+                                        :model-value="100000"
+                                        label="Disabled State"
+                                        disabled
+                                        hint="Terkunci (tidak dapat diubah)."
+                                    />
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </Card>
@@ -948,6 +1154,46 @@ function simulateOtpPaste() {
                         </ContextMenu>
                     </Card>
                 </div>
+
+                <!-- Fase 5: BulkActionBar -->
+                <Card>
+                    <template #header>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-[13.5px] font-semibold">BulkActionBar (Floating Slide-Up Bar)</h3>
+                            <div class="flex flex-wrap gap-1.5">
+                                <Button size="xs" variant="secondary" @click="bulkDemoSelected = bulkDemoItems.slice(0, 3).map((i) => i.id)">
+                                    Pilih 3 Item
+                                </Button>
+                                <Button size="xs" variant="outline" @click="bulkDemoSelected = bulkDemoItems.map((i) => i.id)">
+                                    Pilih Semua
+                                </Button>
+                                <Button size="xs" variant="ghost" :disabled="bulkDemoSelected.length === 0" @click="bulkDemoSelected = []">
+                                    Kosongkan
+                                </Button>
+                            </div>
+                        </div>
+                    </template>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div
+                            v-for="item in bulkDemoItems"
+                            :key="item.id"
+                            class="rounded-[var(--radius-sm)] border p-2.5 transition"
+                            :class="
+                                bulkDemoSelected.includes(item.id)
+                                    ? 'border-[var(--brand-accent-border)] bg-[var(--brand-accent-soft)]'
+                                    : 'border-[var(--border-default)] bg-[var(--bg-surface)]'
+                            "
+                        >
+                            <Checkbox
+                                :id="`bulk-demo-${item.id}`"
+                                :model-value="bulkDemoSelected.includes(item.id)"
+                                :label="item.ref"
+                                :description="item.label"
+                                @update:model-value="(val) => toggleBulkDemoItem(item.id, val)"
+                            />
+                        </div>
+                    </div>
+                </Card>
             </section>
 
             <Separator />
@@ -1016,7 +1262,60 @@ function simulateOtpPaste() {
             <section id="section-data-display" class="space-y-4 scroll-mt-28">
                 <div>
                     <h2 class="text-lg font-semibold tracking-tight">5. DataDisplay</h2>
-                    <p class="text-[13px] text-[var(--text-secondary)]"><code>Badge</code>, <code>Tag</code>, <code>Avatar</code>, <code>AvatarGroup</code>, <code>UiTable</code>, <code>UiEmptyState</code>, dan <code>UiTimeline</code>.</p>
+                    <p class="text-[13px] text-[var(--text-secondary)]"><code>StatCard</code>, <code>Badge</code>, <code>Tag</code>, <code>Avatar</code>, <code>DataTable</code>, <code>TreeView</code>, <code>Timeline</code>, dan <code>SortableList</code>.</p>
+                </div>
+
+                <!-- Fase 5: StatCard KPI dengan SVG Sparkline -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="text-[12.5px] font-semibold text-[var(--text-secondary)]">StatCard (KPI + Indikator Tren + Sparkline SVG Murni)</div>
+                        <Button size="xs" variant="secondary" @click="statLoading = !statLoading">
+                            {{ statLoading ? 'Tampilkan Metrik' : 'Simulasi Loading' }}
+                        </Button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <StatCard
+                            title="Total Kas Masuk"
+                            value="Rp 18.450.000"
+                            :trend="12.4"
+                            trend-label="vs bulan lalu"
+                            tone="success"
+                            :sparkline="[9200, 11500, 10800, 14200, 16100, 18450]"
+                            :loading="statLoading"
+                        >
+                            <template #icon>
+                                <AppIcon name="cash-in" :size="18" />
+                            </template>
+                        </StatCard>
+                        <StatCard
+                            title="Total Kas Keluar"
+                            value="Rp 6.280.000"
+                            :trend="4.8"
+                            invert-trend
+                            trend-label="vs bulan lalu"
+                            tone="danger"
+                            :sparkline="[5100, 4800, 5600, 5900, 6020, 6280]"
+                            :loading="statLoading"
+                        >
+                            <template #icon>
+                                <AppIcon name="cash-out" :size="18" />
+                            </template>
+                        </StatCard>
+                        <StatCard
+                            title="Saldo Bersih Sekolah"
+                            value="Rp 12.170.000"
+                            :trend="0"
+                            trend-label="stabil minggu ini"
+                            subtitle="Gabungan Kas Tunai & Bank"
+                            tone="brand"
+                            :sparkline="[10800, 11200, 12050, 11900, 12170, 12170]"
+                            :loading="statLoading"
+                        >
+                            <template #icon>
+                                <AppIcon name="ledger" :size="18" />
+                            </template>
+                        </StatCard>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1144,13 +1443,52 @@ function simulateOtpPaste() {
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Card>
+                        <template #header>
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-[13.5px] font-semibold">TreeView (Checkbox Bertingkat)</h3>
+                                <Badge variant="brand" size="sm" class="tabular-nums">{{ treeChecked.length }} dipilih</Badge>
+                            </div>
+                        </template>
+                        <div class="space-y-3">
+                            <TreeView
+                                v-model="treeChecked"
+                                v-model:selected-id="treeSelected"
+                                :nodes="accountTreeNodes"
+                                default-expand-all
+                            />
+                            <div class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-[11.5px] text-[var(--text-secondary)] tabular-nums">
+                                Tercentang: {{ treeChecked.length ? treeChecked.join(', ') : '(kosong)' }}
+                            </div>
+                        </div>
+                    </Card>
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">Timeline (Ikon Kustom + Badge Status)</h3></template>
+                        <Timeline :items="sampleTimeline" />
+                    </Card>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Card>
+                        <template #header>
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-[13.5px] font-semibold">SortableList (HTML5 Drag-and-Drop)</h3>
+                                <Button size="xs" variant="ghost" @click="resetSortableSources">Urutkan Ulang</Button>
+                            </div>
+                        </template>
+                        <div class="space-y-3">
+                            <SortableList
+                                v-model="sortableSources"
+                                @reorder="({ fromIndex, toIndex }) => toast.info('Urutan diperbarui', `Pindah dari posisi ${fromIndex + 1} ke ${toIndex + 1}`)"
+                            />
+                            <p class="text-[11.5px] text-[var(--text-muted)]">
+                                Urutan aktif: {{ sortableSources.map((s) => s.label).join(' · ') }}
+                            </p>
+                        </div>
+                    </Card>
+                    <Card>
                         <UiEmptyState title="Belum ada transaksi periode ini" description="Ikon ilustrasi mengikuti preferensi paket ikon aktif.">
                             <template #action><Button variant="primary" size="sm">Tambah Transaksi</Button></template>
                         </UiEmptyState>
-                    </Card>
-                    <Card>
-                        <template #header><h3 class="text-[13.5px] font-semibold">UiTimeline (Audit Trail)</h3></template>
-                        <UiTimeline :items="sampleTimeline" />
                     </Card>
                 </div>
             </section>
@@ -1244,6 +1582,27 @@ function simulateOtpPaste() {
         </Drawer>
 
         <CommandPalette v-model:open="commandOpen" :items="commandItems" />
+
+        <BulkActionBar
+            :selected-count="bulkDemoSelected.length"
+            item-label="transaksi"
+            @clear="bulkDemoSelected = []"
+        >
+            <Button
+                size="sm"
+                variant="secondary"
+                @click="toast.info('Ekspor dimulai', `${bulkDemoSelected.length} transaksi disiapkan.`); bulkDemoSelected = []"
+            >
+                Ekspor CSV
+            </Button>
+            <Button
+                size="sm"
+                variant="primary"
+                @click="toast.success('Berhasil ditandai', `${bulkDemoSelected.length} transaksi telah diperiksa.`); bulkDemoSelected = []"
+            >
+                Tandai Diperiksa
+            </Button>
+        </BulkActionBar>
 
         <Toast position="bottom-right" />
     </div>
