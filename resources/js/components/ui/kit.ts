@@ -1,4 +1,5 @@
 export * from './DataDisplay';
+export * from './Ecommerce';
 export * from './Feedback';
 export * from './Forms';
 export * from './Navigation';

@@ -13,6 +13,7 @@ import {
     BulkActionBar,
     Button,
     Card,
+    CartDrawer,
     Checkbox,
     Combobox,
     CommandPalette,
@@ -35,14 +36,20 @@ import {
     JournalEntryMatrix,
     Modal,
     MultiSelect,
+    OrderTrackingStepper,
     PinInput,
     Popover,
     PrintableSheet,
+    ProductGalleryZoom,
+    QuantityStepper,
+    QuickPosGrid,
     RadioGroup,
+    RatingSummary,
     ResizableSplitPane,
     Separator,
     Slider,
     SortableList,
+    StarRatingInput,
     StatCard,
     Stepper,
     Switch,
@@ -62,7 +69,10 @@ import {
     UiSelect,
     UiSkeleton,
     UiTable,
+    VariantMatrixSelector,
+    type AppliedPromo,
     type ApprovalStatus,
+    type CartItem,
     type ComboboxOption,
     type CommandItem,
     type DataTableColumn,
@@ -75,14 +85,21 @@ import {
     type FiscalPeriodMode,
     type FiscalPeriodStatus,
     type FiscalPeriodValue,
+    type GalleryImage,
     type JournalAccountOption,
     type JournalEntryLine,
     type MenuItem,
+    type OrderTrackingStage,
+    type PosProduct,
+    type RatingDistributionItem,
     type SortableListItem,
     type StepItem,
     type TimelineItem,
+    type TrackingLogEntry,
     type TreeNode,
     type UploadFileItem,
+    type VariantAttribute,
+    type VariantCombination,
 } from '@/components/ui/kit';
 import { useIconPack, type IconPack } from '@/composables/useIconPack';
 import { useTableDensity } from '@/composables/useTableDensity';
@@ -103,6 +120,7 @@ import {
     Plus,
     Receipt,
     Search,
+    ShoppingCart,
     SlidersHorizontal,
     Sun,
     Trash2,
@@ -347,6 +365,7 @@ const sectionTabs = [
     { key: 'data-display', label: 'DataDisplay' },
     { key: 'feedback', label: 'Feedback' },
     { key: 'domain-pack', label: 'Domain Pack' },
+    { key: 'ecommerce-pos', label: 'E-Commerce & POS' },
 ];
 
 const colorSwatches = [
@@ -640,6 +659,177 @@ const approvalMeta = computed(() => {
         note: 'Menunggu pemeriksaan kesesuaian bukti lampiran dan kode akun.',
     };
 });
+
+// Fase 7 Demo States: E-Commerce & Point of Sale (Koperasi Sekolah)
+function makeMockSvg(bg: string, fg: string, title: string, subtitle: string): string {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+        <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="${bg}"/>
+                <stop offset="100%" stop-color="${fg}" stop-opacity="0.22"/>
+            </linearGradient>
+        </defs>
+        <rect width="640" height="480" fill="url(#g)"/>
+        <circle cx="520" cy="110" r="120" fill="${fg}" fill-opacity="0.14"/>
+        <circle cx="120" cy="390" r="95" fill="${fg}" fill-opacity="0.1"/>
+        <rect x="190" y="135" width="260" height="190" rx="22" fill="#ffffff" fill-opacity="0.88"/>
+        <text x="320" y="222" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="30" font-weight="700" fill="#1b1d21">${title}</text>
+        <text x="320" y="264" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="18" font-weight="500" fill="#475467">${subtitle}</text>
+    </svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+const variantAttributes: VariantAttribute[] = [
+    {
+        key: 'color',
+        label: 'Warna Seragam',
+        type: 'swatch',
+        options: [
+            { value: 'navy', label: 'Navy', swatchColor: '#1e3a5f' },
+            { value: 'maroon', label: 'Maroon', swatchColor: '#7f1d1d' },
+            { value: 'emerald', label: 'Hijau Sekolah', swatchColor: '#065f46' },
+            { value: 'cream', label: 'Krem', swatchColor: '#f3e8d2' },
+        ],
+    },
+    {
+        key: 'size',
+        label: 'Ukuran',
+        type: 'pill',
+        options: [
+            { value: 'S', label: 'S' },
+            { value: 'M', label: 'M' },
+            { value: 'L', label: 'L' },
+            { value: 'XL', label: 'XL' },
+        ],
+    },
+];
+const variantCombinations: VariantCombination[] = [
+    { sku: 'SRG-NV-S', attributes: { color: 'navy', size: 'S' }, stock: 12, price: 115000 },
+    { sku: 'SRG-NV-M', attributes: { color: 'navy', size: 'M' }, stock: 8, price: 115000 },
+    { sku: 'SRG-NV-L', attributes: { color: 'navy', size: 'L' }, stock: 0, price: 120000 },
+    { sku: 'SRG-NV-XL', attributes: { color: 'navy', size: 'XL' }, stock: 3, price: 125000 },
+    { sku: 'SRG-MR-S', attributes: { color: 'maroon', size: 'S' }, stock: 0, price: 115000 },
+    { sku: 'SRG-MR-M', attributes: { color: 'maroon', size: 'M' }, stock: 6, price: 115000 },
+    { sku: 'SRG-MR-L', attributes: { color: 'maroon', size: 'L' }, stock: 4, price: 120000 },
+    { sku: 'SRG-MR-XL', attributes: { color: 'maroon', size: 'XL' }, stock: 0, price: 125000 },
+    { sku: 'SRG-EM-S', attributes: { color: 'emerald', size: 'S' }, stock: 5, price: 115000 },
+    { sku: 'SRG-EM-M', attributes: { color: 'emerald', size: 'M' }, stock: 0, price: 115000 },
+    { sku: 'SRG-EM-L', attributes: { color: 'emerald', size: 'L' }, stock: 9, price: 120000 },
+    { sku: 'SRG-EM-XL', attributes: { color: 'emerald', size: 'XL' }, stock: 2, price: 125000 },
+    { sku: 'SRG-CR-S', attributes: { color: 'cream', size: 'S' }, stock: 0, price: 115000 },
+    { sku: 'SRG-CR-M', attributes: { color: 'cream', size: 'M' }, stock: 0, price: 115000 },
+    { sku: 'SRG-CR-L', attributes: { color: 'cream', size: 'L' }, stock: 0, price: 120000 },
+    { sku: 'SRG-CR-XL', attributes: { color: 'cream', size: 'XL' }, stock: 0, price: 125000 },
+];
+const selectedVariantAttrs = ref<Record<string, string>>({ color: 'navy', size: 'M' });
+const matchedVariantCombo = ref<VariantCombination | null>(variantCombinations[1]);
+
+const galleryThumbPos = ref<'bottom' | 'left'>('bottom');
+const activeGalleryIndex = ref(0);
+const galleryImages: GalleryImage[] = [
+    { id: 'g1', src: makeMockSvg('#dbeafe', '#266df0', 'Tampak Depan', 'Batik Sekolah Navy'), alt: 'Seragam batik tampak depan', caption: 'Motif resmi sekolah — bahan katun halus menyerap keringat.' },
+    { id: 'g2', src: makeMockSvg('#e0e7ff', '#4f46e5', 'Detail Kerah', 'Jahitan Ganda'), alt: 'Detail kerah dan jahitan', caption: 'Kerah berlapis rapi dengan kancing tersembunyi.' },
+    { id: 'g3', src: makeMockSvg('#dcfce7', '#059669', 'Tampak Belakang', 'Potongan Nyaman'), alt: 'Tampak belakang seragam', caption: 'Potongan regular fit nyaman untuk aktivitas belajar.' },
+    { id: 'g4', src: makeMockSvg('#fef3c7', '#d97706', 'Panduan Ukuran', 'S / M / L / XL'), alt: 'Panduan ukuran seragam', caption: 'Tersedia ukuran lengkap dari S hingga XL.' },
+];
+
+const posProducts: PosProduct[] = [
+    { id: 'p1', name: 'Buku Tulis 58 Lembar (Pack 10)', category: 'Alat Tulis', price: 38000, stock: 24, shortcut: '1', image: makeMockSvg('#eff6ff', '#266df0', 'Buku Tulis', 'Pack isi 10') },
+    { id: 'p2', name: 'Seragam Batik Sekolah (M)', category: 'Seragam', price: 115000, stock: 4, shortcut: '2', image: makeMockSvg('#f0fdf4', '#059669', 'Seragam Batik', 'Ukuran M') },
+    { id: 'p3', name: 'Pulpen Gel Hitam 0.5mm', category: 'Alat Tulis', price: 5000, stock: 48, shortcut: '3', image: makeMockSvg('#f8fafc', '#475569', 'Pulpen Gel', 'Hitam 0.5mm') },
+    { id: 'p4', name: 'Dasi & Topi Upacara Set', category: 'Atribut', price: 32000, stock: 3, shortcut: '4', image: makeMockSvg('#fffbeb', '#d97706', 'Atribut', 'Dasi & Topi') },
+    { id: 'p5', name: 'Kertas HVS A4 80gsm (Rim)', category: 'Kertas', price: 56000, stock: 12, shortcut: '5', image: makeMockSvg('#f5f3ff', '#7c3aed', 'HVS A4', '80gsm 1 Rim') },
+    { id: 'p6', name: 'Jaket Almamater Sekolah', category: 'Seragam', price: 165000, stock: 0, shortcut: '6', image: makeMockSvg('#fff1f2', '#e11d48', 'Almamater', 'Stok Habis') },
+];
+
+const cartDrawerOpen = ref(false);
+const cartItems = ref<CartItem[]>([
+    { id: 'p1', name: 'Buku Tulis 58 Lembar (Pack 10)', variant: 'Isi 10', price: 38000, quantity: 2, stock: 24, image: posProducts[0].image },
+    { id: 'p2', name: 'Seragam Batik Sekolah (M)', variant: 'Navy / M', price: 115000, quantity: 1, stock: 4, image: posProducts[1].image },
+]);
+const promoError = ref('');
+const appliedPromo = ref<AppliedPromo | null>(null);
+const standaloneQty = ref(2);
+
+const cartQuantitiesMap = computed<Record<string | number, number>>(() => {
+    const map: Record<string | number, number> = {};
+    for (const item of cartItems.value) {
+        map[item.id] = item.quantity;
+    }
+    return map;
+});
+const cartTotalCount = computed(() => cartItems.value.reduce((sum, item) => sum + item.quantity, 0));
+
+function addPosProduct(product: PosProduct) {
+    const existing = cartItems.value.find((i) => i.id === product.id);
+    if (existing) {
+        if (existing.quantity >= product.stock) {
+            toast.warning('Stok maksimum tercapai', `${product.name} hanya tersisa ${product.stock}.`);
+            return;
+        }
+        existing.quantity += 1;
+    } else {
+        cartItems.value.push({
+            id: product.id,
+            name: product.name,
+            variant: product.category,
+            price: product.price,
+            quantity: 1,
+            stock: product.stock,
+            image: product.image,
+        });
+    }
+    toast.success('Masuk keranjang', product.name);
+}
+
+function updateCartItemQty(payload: { id: string | number; quantity: number }) {
+    cartItems.value = cartItems.value.map((item) =>
+        item.id === payload.id ? { ...item, quantity: payload.quantity } : item,
+    );
+}
+
+function removeCartItem(id: string | number) {
+    cartItems.value = cartItems.value.filter((item) => item.id !== id);
+}
+
+function applyPromoCode(code: string) {
+    const subtotal = cartItems.value.reduce((s, i) => s + i.price * i.quantity, 0);
+    if (code === 'KOPERASI10') {
+        promoError.value = '';
+        appliedPromo.value = { code, label: 'Diskon 10%', discountAmount: Math.round(subtotal * 0.1) };
+        toast.success('Promo diterapkan', 'Potongan 10% aktif.');
+    } else if (code === 'GRATIS5K') {
+        promoError.value = '';
+        appliedPromo.value = { code, label: 'Potongan Rp 5.000', discountAmount: 5000 };
+        toast.success('Promo diterapkan', 'Potongan Rp 5.000 aktif.');
+    } else {
+        promoError.value = 'Kode tidak dikenali. Coba KOPERASI10 atau GRATIS5K.';
+    }
+}
+
+const trackingStage = ref(2);
+const trackingOrientation = ref<'horizontal' | 'vertical'>('horizontal');
+const trackingStages: OrderTrackingStage[] = [
+    { key: 'created', label: 'Pesanan Dibuat', timestamp: '23 Des, 08:15', description: 'Pesanan diverifikasi koperasi.' },
+    { key: 'packed', label: 'Dikemas', timestamp: '23 Des, 14:30', description: 'Paket selesai dikemas rapi.' },
+    { key: 'shipped', label: 'Dikirim', timestamp: '24 Des, 09:05', description: 'Dalam perjalanan ke alamat tujuan.' },
+    { key: 'delivered', label: 'Tiba', description: 'Menunggu penerimaan.' },
+];
+const trackingLogs: TrackingLogEntry[] = [
+    { id: 'l1', timestamp: '25 Des 2026, 07:40', location: 'Gudang Sortir Surabaya', description: 'Paket sedang dibawa kurir menuju alamat penerima.', isLatest: true },
+    { id: 'l2', timestamp: '24 Des 2026, 19:22', location: 'Hub Jakarta Timur', description: 'Paket tiba di fasilitas transit utama.' },
+    { id: 'l3', timestamp: '24 Des 2026, 09:05', location: 'Drop Point Koperasi', description: 'Paket diserahkan ke kurir JNE Reguler.' },
+];
+
+const ratingDistribution: RatingDistributionItem[] = [
+    { stars: 5, count: 84 },
+    { stars: 4, count: 28 },
+    { stars: 3, count: 9 },
+    { stars: 2, count: 3 },
+    { stars: 1, count: 1 },
+];
+const selectedRatingFilter = ref<number | null>(null);
+const userReviewRating = ref(4.5);
 
 function scrollToSection(key: string) {
     activeSection.value = key;
@@ -1961,6 +2151,168 @@ function simulateOtpPaste() {
                     />
                 </div>
             </section>
+
+            <Separator />
+
+            <!-- Bagian 8: Fase 7 — Domain Pack (E-Commerce & Point of Sale) -->
+            <section id="section-ecommerce-pos" class="space-y-6 scroll-mt-28">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-semibold tracking-tight">8. Domain Pack — E-Commerce &amp; Point of Sale</h2>
+                        <p class="text-[13px] text-[var(--text-secondary)]">
+                            Komponen katalog produk, keranjang belanja, pelacak resi, ulasan pembeli, dan grid kasir cepat (contoh Koperasi Sekolah).
+                        </p>
+                    </div>
+                    <Button variant="primary" size="sm" @click="cartDrawerOpen = true">
+                        <template #icon-left>
+                            <ShoppingCart class="w-4 h-4" aria-hidden="true" />
+                        </template>
+                        Buka Keranjang ({{ cartTotalCount }})
+                    </Button>
+                </div>
+
+                <!-- QuickPosGrid + QuantityStepper -->
+                <Card>
+                    <template #header>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-[13.5px] font-semibold">QuickPosGrid (Kasir Cepat + Badge Stok &amp; Shortcut Tombol 1–6)</h3>
+                            <div class="flex items-center gap-2 text-[12px] text-[var(--text-muted)]">
+                                <span>QuantityStepper mandiri:</span>
+                                <QuantityStepper v-model="standaloneQty" :min="1" :max="5" />
+                            </div>
+                        </div>
+                    </template>
+                    <QuickPosGrid
+                        :products="posProducts"
+                        :cart-quantities="cartQuantitiesMap"
+                        :columns="3"
+                        @add="addPosProduct"
+                    />
+                </Card>
+
+                <!-- ProductGalleryZoom + VariantMatrixSelector -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <Card>
+                        <template #header>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-[13.5px] font-semibold">ProductGalleryZoom (Hover Zoom + Lightbox)</h3>
+                                <div class="flex gap-1.5">
+                                    <Button size="xs" :variant="galleryThumbPos === 'bottom' ? 'primary' : 'outline'" @click="galleryThumbPos = 'bottom'">Bawah</Button>
+                                    <Button size="xs" :variant="galleryThumbPos === 'left' ? 'primary' : 'outline'" @click="galleryThumbPos = 'left'">Samping</Button>
+                                </div>
+                            </div>
+                        </template>
+                        <ProductGalleryZoom
+                            v-model="activeGalleryIndex"
+                            :images="galleryImages"
+                            :thumbnail-position="galleryThumbPos"
+                        />
+                    </Card>
+
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">VariantMatrixSelector (Swatch + Ukuran + Coret Stok Habis)</h3></template>
+                        <div class="space-y-4">
+                            <p class="text-[12.5px] text-[var(--text-secondary)]">
+                                Kombinasi stok habis otomatis dinonaktifkan dengan garis coret diagonal. Warna <strong>Krem</strong> habis di semua ukuran.
+                            </p>
+                            <VariantMatrixSelector
+                                v-model="selectedVariantAttrs"
+                                :attributes="variantAttributes"
+                                :combinations="variantCombinations"
+                                @select-variant="(combo) => (matchedVariantCombo = combo)"
+                            />
+                            <div class="flex items-center gap-2 pt-2">
+                                <Button
+                                    variant="primary"
+                                    size="sm"
+                                    :disabled="!matchedVariantCombo || matchedVariantCombo.stock <= 0"
+                                    @click="matchedVariantCombo && toast.success('Varian ditambahkan', `${matchedVariantCombo.sku} siap masuk keranjang.`)"
+                                >
+                                    Tambah ke Keranjang
+                                </Button>
+                                <Button variant="outline" size="sm" @click="cartDrawerOpen = true">Lihat CartDrawer</Button>
+                            </div>
+                        </div>
+                    </Card>
+                </div>
+
+                <!-- OrderTrackingStepper -->
+                <div class="space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-[13.5px] font-semibold text-[var(--text-primary)]">OrderTrackingStepper (Resi Copyable + Log Kurir)</h3>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <Button
+                                v-for="(s, idx) in trackingStages"
+                                :key="s.key"
+                                size="xs"
+                                :variant="trackingStage === idx ? 'primary' : 'outline'"
+                                @click="trackingStage = idx"
+                            >
+                                {{ idx + 1 }}. {{ s.label }}
+                            </Button>
+                            <Button
+                                size="xs"
+                                variant="secondary"
+                                @click="trackingOrientation = trackingOrientation === 'horizontal' ? 'vertical' : 'horizontal'"
+                            >
+                                Mode: {{ trackingOrientation === 'horizontal' ? 'Horizontal' : 'Vertical' }}
+                            </Button>
+                        </div>
+                    </div>
+                    <OrderTrackingStepper
+                        :stages="trackingStages"
+                        :current-stage="trackingStage"
+                        :orientation="trackingOrientation"
+                        courier="JNE Reguler"
+                        tracking-number="JNE-26128894012"
+                        estimated-arrival="26 Des 2026"
+                        :logs="trackingLogs"
+                    />
+                </div>
+
+                <!-- RatingSummary + StarRatingInput -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-[13.5px] font-semibold text-[var(--text-primary)]">RatingSummary (Distribusi Bintang 1–5)</h3>
+                            <span v-if="selectedRatingFilter" class="text-[12px] text-[var(--link-fg)] font-medium">
+                                Filter: {{ selectedRatingFilter }} bintang
+                            </span>
+                        </div>
+                        <RatingSummary
+                            :distribution="ratingDistribution"
+                            interactive
+                            :active-star="selectedRatingFilter"
+                            @select-star="(star) => (selectedRatingFilter = star)"
+                        />
+                    </div>
+
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">StarRatingInput (Hover Setengah / Penuh + Keyboard)</h3></template>
+                        <div class="space-y-4">
+                            <StarRatingInput
+                                v-model="userReviewRating"
+                                size="lg"
+                                label="Penilaian Kualitas Produk Koperasi"
+                                allow-half
+                            />
+                            <StarRatingInput
+                                :model-value="4"
+                                size="md"
+                                label="Mode Hanya Bintang Penuh (allowHalf=false)"
+                                :allow-half="false"
+                                @update:model-value="() => {}"
+                            />
+                            <StarRatingInput
+                                :model-value="3.5"
+                                size="sm"
+                                label="Mode Readonly"
+                                readonly
+                            />
+                        </div>
+                    </Card>
+                </div>
+            </section>
         </main>
 
         <Modal
@@ -2004,6 +2356,19 @@ function simulateOtpPaste() {
         </Drawer>
 
         <CommandPalette v-model:open="commandOpen" :items="commandItems" />
+
+        <CartDrawer
+            :open="cartDrawerOpen"
+            :items="cartItems"
+            :applied-promo="appliedPromo"
+            :promo-error="promoError"
+            @close="cartDrawerOpen = false"
+            @update:quantity="updateCartItemQty"
+            @remove-item="removeCartItem"
+            @apply-promo="applyPromoCode"
+            @remove-promo="appliedPromo = null"
+            @checkout="(summary) => { toast.success('Checkout diproses', `Total bayar ${formatRupiah(summary.total)}`); cartDrawerOpen = false; }"
+        />
 
         <BulkActionBar
             :selected-count="bulkDemoSelected.length"

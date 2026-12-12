@@ -13,6 +13,7 @@ import {
     Breadcrumb,
     BulkActionBar,
     Button,
+    CartDrawer,
     Checkbox,
     Combobox,
     CommandPalette,
@@ -35,13 +36,19 @@ import {
     JournalEntryMatrix,
     Modal,
     MultiSelect,
+    OrderTrackingStepper,
     PinInput,
     Popover,
     PrintableSheet,
+    ProductGalleryZoom,
+    QuantityStepper,
+    QuickPosGrid,
     RadioGroup,
+    RatingSummary,
     ResizableSplitPane,
     Slider,
     SortableList,
+    StarRatingInput,
     StatCard,
     Stepper,
     Switch,
@@ -53,6 +60,7 @@ import {
     Tooltip,
     TreeView,
     UiAlert,
+    VariantMatrixSelector,
 } from '../kit';
 
 describe('UI-Kit Primitives & DataDisplay', () => {
@@ -903,5 +911,194 @@ describe('UI-Kit Phase 6 Domain Pack (Finance & Admin)', () => {
 
         await wrapper.setProps({ status: 'rejected' });
         expect(wrapper.text()).toContain('Rejected');
+    });
+});
+
+describe('UI-Kit Phase 7 Domain Pack (E-Commerce & POS)', () => {
+    beforeEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('VariantMatrixSelector menonaktifkan kombinasi stok habis dan memancarkan varian aktif', async () => {
+        const wrapper = mount(VariantMatrixSelector, {
+            props: {
+                modelValue: { color: 'navy', size: 'M' },
+                attributes: [
+                    {
+                        key: 'color',
+                        label: 'Warna',
+                        type: 'swatch',
+                        options: [
+                            { value: 'navy', label: 'Navy', swatchColor: '#1e3a5f' },
+                            { value: 'maroon', label: 'Maroon', swatchColor: '#7f1d1d' },
+                        ],
+                    },
+                    {
+                        key: 'size',
+                        label: 'Ukuran',
+                        type: 'pill',
+                        options: [
+                            { value: 'M', label: 'M' },
+                            { value: 'L', label: 'L' },
+                        ],
+                    },
+                ],
+                combinations: [
+                    { sku: 'NV-M', attributes: { color: 'navy', size: 'M' }, stock: 5, price: 100000 },
+                    { sku: 'NV-L', attributes: { color: 'navy', size: 'L' }, stock: 0, price: 105000 },
+                    { sku: 'MR-M', attributes: { color: 'maroon', size: 'M' }, stock: 3, price: 100000 },
+                ],
+            },
+        });
+
+        expect(wrapper.text()).toContain('NV-M');
+        expect(wrapper.find('button[data-variant-value="L"]').attributes('disabled')).toBeDefined();
+
+        await wrapper.find('button[data-variant-value="maroon"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([{ color: 'maroon', size: 'M' }]);
+        expect(wrapper.emitted('select-variant')?.[0]?.[0]).toMatchObject({ sku: 'MR-M' });
+    });
+
+    it('ProductGalleryZoom mengganti foto via thumbnail dan membuka lightbox layar penuh', async () => {
+        const wrapper = mount(ProductGalleryZoom, {
+            props: {
+                modelValue: 0,
+                images: [
+                    { id: 1, src: 'data:image/svg+xml,<svg/>', alt: 'Foto 1', caption: 'Caption 1' },
+                    { id: 2, src: 'data:image/svg+xml,<svg/>', alt: 'Foto 2', caption: 'Caption 2' },
+                ],
+            },
+            attachTo: document.body,
+        });
+
+        await wrapper.find('button[data-thumb-index="1"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([1]);
+
+        await wrapper.find('[role="button"]').trigger('click');
+        expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(document.body.textContent).toContain('Caption 1');
+
+        const closeBtn = document.body.querySelector('button[aria-label="Tutup lightbox"]') as HTMLButtonElement;
+        closeBtn.click();
+        await wrapper.vm.$nextTick();
+        expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+        wrapper.unmount();
+    });
+
+    it('QuantityStepper membatasi input minimum dan maksimum stok serta memancarkan limit-reached', async () => {
+        const wrapper = mount(QuantityStepper, {
+            props: { modelValue: 2, min: 1, max: 3 },
+        });
+
+        await wrapper.find('button[aria-label="Tambah jumlah"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([3]);
+
+        await wrapper.find('input').setValue('99');
+        expect(wrapper.emitted('update:modelValue')?.[1]).toEqual([3]);
+        expect(wrapper.emitted('limit-reached')?.[0]).toEqual(['max']);
+
+        await wrapper.find('input').setValue('0');
+        expect(wrapper.emitted('update:modelValue')?.[2]).toEqual([1]);
+        expect(wrapper.emitted('limit-reached')?.[1]).toEqual(['min']);
+    });
+
+    it('CartDrawer menghitung subtotal/diskon/total, menerapkan promo, dan menangani keranjang kosong', async () => {
+        const wrapper = mount(CartDrawer, {
+            props: {
+                open: true,
+                items: [{ id: 1, name: 'Buku Tulis', price: 50000, quantity: 2, stock: 5 }],
+                appliedPromo: { code: 'DISKON10', discountAmount: 10000 },
+            },
+            attachTo: document.body,
+        });
+
+        expect(document.body.textContent).toContain('Rp 100.000');
+        expect(document.body.textContent).toContain('Rp 90.000');
+
+        const promoInput = document.body.querySelector('input[placeholder*="KOPERASI10"]') as HTMLInputElement;
+        promoInput.value = 'gratis5k';
+        promoInput.dispatchEvent(new Event('input'));
+        await wrapper.vm.$nextTick();
+
+        const applyBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+            b.textContent?.includes('Terapkan'),
+        );
+        applyBtn?.click();
+        expect(wrapper.emitted('apply-promo')?.[0]).toEqual(['GRATIS5K']);
+
+        await wrapper.setProps({ items: [] });
+        expect(document.body.textContent).toContain('Keranjang masih kosong');
+        wrapper.unmount();
+    });
+
+    it('OrderTrackingStepper merender status tahapan, nomor resi, dan toggle log kurir', async () => {
+        const wrapper = mount(OrderTrackingStepper, {
+            props: {
+                currentStage: 2,
+                courier: 'JNE Reguler',
+                trackingNumber: 'JNE-12345',
+                logs: [{ id: 1, timestamp: '25 Des', location: 'Jakarta', description: 'Dalam perjalanan' }],
+            },
+        });
+        expect(wrapper.findAll('[data-stage-status="completed"]')).toHaveLength(2);
+        expect(wrapper.findAll('[data-stage-status="current"]')).toHaveLength(1);
+        expect(wrapper.text()).toContain('JNE-12345');
+        expect(wrapper.text()).toContain('Dalam perjalanan');
+
+        await wrapper.find('button[aria-expanded="true"]').trigger('click');
+        expect(wrapper.text()).not.toContain('Dalam perjalanan');
+    });
+
+    it('StarRatingInput dan RatingSummary mendukung setengah bintang keyboard dan filter klik', async () => {
+        const rating = mount(StarRatingInput, {
+            props: { modelValue: 3.5, allowHalf: true },
+        });
+        expect(rating.text()).toContain('3,5 / 5');
+        await rating.find('[role="slider"]').trigger('keydown', { key: 'ArrowRight' });
+        expect(rating.emitted('update:modelValue')?.[0]).toEqual([4]);
+
+        const summary = mount(RatingSummary, {
+            props: {
+                interactive: true,
+                distribution: [
+                    { stars: 5, count: 8 },
+                    { stars: 4, count: 2 },
+                    { stars: 3, count: 0 },
+                    { stars: 2, count: 0 },
+                    { stars: 1, count: 0 },
+                ],
+            },
+        });
+        expect(summary.text()).toContain('4,8');
+        expect(summary.text()).toContain('80%');
+        expect(summary.text()).toContain('10 ulasan');
+
+        await summary.findAll('button')[0].trigger('click');
+        expect(summary.emitted('select-star')?.[0]).toEqual([5]);
+    });
+
+    it('QuickPosGrid menampilkan badge stok menipis, badge keranjang, menonaktifkan stok habis, dan shortcut keyboard', async () => {
+        const wrapper = mount(QuickPosGrid, {
+            props: {
+                products: [
+                    { id: 'a', name: 'Buku', price: 10000, stock: 3, shortcut: '1' },
+                    { id: 'b', name: 'Almamater', price: 150000, stock: 0, shortcut: '2' },
+                ],
+                cartQuantities: { a: 2 },
+            },
+            attachTo: document.body,
+        });
+
+        expect(wrapper.find('[data-cart-badge]').text()).toBe('2');
+        expect(wrapper.text()).toContain('Stok: 3');
+        expect(wrapper.text()).toContain('Habis');
+        expect(wrapper.find('button[data-pos-product="b"]').attributes('disabled')).toBeDefined();
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+        expect(wrapper.emitted('add')?.[0]?.[0]).toMatchObject({ id: 'a' });
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' }));
+        expect(wrapper.emitted('add')).toHaveLength(1);
+        wrapper.unmount();
     });
 });

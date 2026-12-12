@@ -254,12 +254,13 @@ Seluruh komponen reusable UI-Kit dikelompokkan dalam 6 kategori di bawah `resour
 - **`Navigation/`**: `Tabs` (`UiTabs`, indikator bergeser mulus), `Breadcrumb` (`UiBreadcrumb`, ringkas `...` otomatis), `CommandPalette` (`Ctrl+K` / `Cmd+K`), `FiscalPeriodSelector`, `Stepper` (4 status), `UiPagination`, `UiCommandTrigger`
 - **`DataDisplay/`**: `AccountingNumber`, `FinancialStatementTable`, `DocumentStamp`, `Badge` (`UiBadge`), `Tag`, `Avatar`, `AvatarGroup`, `StatCard` (KPI + sparkline SVG), `DataTable` (sort, search, bulk select, skeleton, empty state, paginasi Inertia), `ExpandableDataTable` (accordion row + sticky actions), `AuditDiffViewer`, `TreeView` (checkbox bertingkat), `Timeline` (alias `UiTimeline`), `SortableList` (HTML5 DnD), `UiTable`, `UiEmptyState`
 - **`Feedback/`**: `ApprovalBanner`, `UiAlert`, `Toast` (`UiToast` + `useToast()` antrean & progress bar), `UiSkeleton`, `UiProgress`
+- **`Ecommerce/`**: `VariantMatrixSelector`, `ProductGalleryZoom` (hover zoom + Lightbox), `QuantityStepper`, `CartDrawer` (promo & subtotal), `OrderTrackingStepper`, `StarRatingInput`, `RatingSummary`, `QuickPosGrid` (POS + shortcut keyboard)
 - **Composable Helpers (`resources/js/composables/`)**: `useClickOutside`, `useEscapeKey`, `useFocusTrap`, `useFloatingPosition`, `useToast`
 
 Central barrel export tersedia di `resources/js/components/ui/kit.ts`. Aturan wajib pemakaian UI-Kit dicatat di [AGENTS.md](../AGENTS.md) dan [.cursorrules](../.cursorrules).
 
 ### 9.4 Halaman Sandbox / Kitchen Sink (`/ui-kit`)
-Rute `/ui-kit` (khusus `APP_ENV=local`, otomatis `404` di produksi) merender `resources/js/pages/dev/UiKit.vue` untuk memajang seluruh token desain dan menguji semua komponen UI-Kit (termasuk Fase 5 & Fase 6 Domain Pack Keuangan/Akuntansi & Admin Dashboard) dalam seluruh state (`default`, `hover`, `focus`, `disabled`, `loading`, `error`).
+Rute `/ui-kit` (khusus `APP_ENV=local`, otomatis `404` di produksi) merender `resources/js/pages/dev/UiKit.vue` untuk memajang seluruh token desain dan menguji semua komponen UI-Kit (termasuk Fase 5, Fase 6 Domain Pack Keuangan/Akuntansi & Admin Dashboard, dan Fase 7 E-Commerce & POS) dalam seluruh state (`default`, `hover`, `focus`, `disabled`, `loading`, `error`).
 
 ---
 

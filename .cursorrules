@@ -1,6 +1,6 @@
 # Aturan UI-Kit & Desain — Buku Kas Sekolah
 
-1. **Wajib Pakai UI-Kit**: Untuk setiap fitur frontend baru atau refactor halaman di `resources/js/pages/`, WAJIB mengimpor dan menggunakan komponen reusable dari `@/components/ui/kit` (`resources/js/components/ui/{Primitives,Forms,Overlays,Navigation,DataDisplay,Feedback}`).
+1. **Wajib Pakai UI-Kit**: Untuk setiap fitur frontend baru atau refactor halaman di `resources/js/pages/`, WAJIB mengimpor dan menggunakan komponen reusable dari `@/components/ui/kit` (`resources/js/components/ui/{Primitives,Forms,Overlays,Navigation,DataDisplay,Feedback,Ecommerce}`).
    - Dilarang membuat ulang elemen UI mentah berulang (`<button>`, `<input>`, `<select>`, `<textarea>`, modal backdrop manual, atau tabel custom berulang) di dalam folder `resources/js/pages/`.
    - Jika butuh komponen baru yang belum ada, tambahkan dulu ke kategori UI-Kit yang sesuai, ekspor di `index.ts`, dan tambahkan demo interaktifnya di `resources/js/pages/dev/UiKit.vue`.
 2. **Larangan Karakter ASCII / Simbol Emoji sebagai Ikon UI**: Jangan gunakan `☀`, `◐`, `☰`, `×`, `⌄`, `‹`, `›`, `→`, `←`, atau emoji sebagai ikon UI. Gunakan kombinasi vektor:
