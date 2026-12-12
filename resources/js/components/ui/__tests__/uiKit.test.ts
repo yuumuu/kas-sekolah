@@ -4,7 +4,10 @@ import { CheckCircle2 } from 'lucide-vue-next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     Accordion,
+    AccountingNumber,
     AlertDialog,
+    ApprovalBanner,
+    AuditDiffViewer,
     Avatar,
     AvatarGroup,
     Breadcrumb,
@@ -19,15 +22,22 @@ import {
     DataTable,
     DatePicker,
     DateRangePicker,
+    DocumentStamp,
     Drawer,
     DropdownMenu,
     EditableText,
+    ExpandableDataTable,
     FileUploader,
+    FilterBar,
+    FinancialStatementTable,
+    FiscalPeriodSelector,
     Input,
+    JournalEntryMatrix,
     Modal,
     MultiSelect,
     PinInput,
     Popover,
+    PrintableSheet,
     RadioGroup,
     ResizableSplitPane,
     Slider,
@@ -690,5 +700,208 @@ describe('UI-Kit Phase 5 Specialized Components', () => {
         const updated = wrapper.emitted('update:modelValue')?.[0]?.[0] as Array<{ id: string }>;
         expect(updated.map((i) => i.id)).toEqual(['b', 'a', 'c']);
         expect(wrapper.emitted('reorder')).toHaveLength(1);
+    });
+});
+
+describe('UI-Kit Phase 6 Domain Pack (Finance & Admin)', () => {
+    beforeEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('AccountingNumber memformat negatif dalam kurung, mode minus, dan warna otomatis', () => {
+        const paren = mount(AccountingNumber, {
+            props: { value: -1000000, showCurrency: false, colorMode: 'auto' },
+        });
+        expect(paren.text()).toBe('(1.000.000)');
+        expect(paren.classes()).toContain('text-right');
+        expect(paren.html()).toContain('var(--out-fg)');
+
+        const minus = mount(AccountingNumber, {
+            props: { value: -1000000, negativeFormat: 'minus', colorMode: 'none' },
+        });
+        expect(minus.text()).toBe('-Rp 1.000.000');
+
+        const pos = mount(AccountingNumber, {
+            props: { value: 500000, colorMode: 'auto', showSign: true },
+        });
+        expect(pos.text()).toBe('+Rp 500.000');
+        expect(pos.html()).toContain('var(--in-fg)');
+    });
+
+    it('FinancialStatementTable merender hierarki, subtotal, dan grand total border-double', () => {
+        const wrapper = mount(FinancialStatementTable, {
+            props: {
+                title: 'Laporan Arus Kas',
+                rows: [
+                    {
+                        id: 'g1',
+                        label: 'Penerimaan',
+                        type: 'group',
+                        children: [
+                            { id: 'i1', label: 'Dana BOS', type: 'item', amount: 10000000 },
+                            { id: 's1', label: 'Subtotal', type: 'subtotal', amount: 10000000 },
+                        ],
+                    },
+                    { id: 't1', label: 'Total Akhir', type: 'total', amount: 10000000 },
+                ],
+            },
+        });
+        expect(wrapper.text()).toContain('Dana BOS');
+        expect(wrapper.find('tr[data-row-type="subtotal"]').exists()).toBe(true);
+        expect(wrapper.find('tr[data-row-type="total"]').classes()).toContain('border-double');
+    });
+
+    it('JournalEntryMatrix menghitung total, indikator Balanced vs Selisih, dan tambah baris', async () => {
+        const accounts = [
+            { value: 'kas', label: 'Kas Tunai' },
+            { value: 'atk', label: 'Beban ATK' },
+        ];
+        const wrapper = mount(JournalEntryMatrix, {
+            props: {
+                accounts,
+                modelValue: [
+                    { id: 1, accountId: 'atk', description: 'ATK', debit: 500000, credit: 0 },
+                    { id: 2, accountId: 'kas', description: 'Kas', debit: 0, credit: 500000 },
+                ],
+            },
+        });
+        expect(wrapper.text()).toContain('Seimbang / Balanced');
+
+        await wrapper.setProps({
+            modelValue: [
+                { id: 1, accountId: 'atk', description: 'ATK', debit: 500000, credit: 0 },
+                { id: 2, accountId: 'kas', description: 'Kas', debit: 0, credit: 300000 },
+            ],
+        });
+        expect(wrapper.text()).toContain('Selisih: Rp 200.000');
+
+        const addBtn = wrapper.findAll('button').find((b) => b.text().includes('Tambah Baris'));
+        await addBtn?.trigger('click');
+        expect((wrapper.emitted('update:modelValue')?.[0]?.[0] as unknown[]).length).toBe(3);
+    });
+
+    it('FiscalPeriodSelector menavigasi Desember ke Januari tahun berikutnya dan menampilkan status', async () => {
+        const wrapper = mount(FiscalPeriodSelector, {
+            props: {
+                modelValue: { year: 2026, month: 12 },
+                status: 'locked',
+            },
+            attachTo: document.body,
+        });
+        expect(wrapper.text()).toContain('Desember 2026');
+        expect(wrapper.text()).toContain('Terkunci');
+
+        await wrapper.find('button[aria-label="Periode berikutnya"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([{ year: 2027, month: 1 }]);
+        wrapper.unmount();
+    });
+
+    it('DocumentStamp dan PrintableSheet merender stempel status dan konten siap cetak', () => {
+        const stamp = mount(DocumentStamp, { props: { status: 'void' } });
+        expect(stamp.text()).toContain('BATAL');
+
+        const sheet = mount(PrintableSheet, {
+            props: { title: 'Kwitansi', documentNumber: 'BKK-001', stamp: 'paid' },
+            slots: { default: '<p>Isi dokumen</p>' },
+        });
+        expect(sheet.find('.printable-sheet').exists()).toBe(true);
+        expect(sheet.text()).toContain('LUNAS');
+        expect(sheet.text()).toContain('BKK-001');
+        expect(sheet.text()).toContain('Isi dokumen');
+    });
+
+    it('FilterBar men-debounce pencarian, menampilkan chip filter aktif, dan mendukung reset', async () => {
+        vi.useFakeTimers();
+        const wrapper = mount(FilterBar, {
+            props: {
+                search: '',
+                debounceMs: 200,
+                modelValue: { source: ['bos'] },
+                filters: [
+                    {
+                        key: 'source',
+                        label: 'Sumber',
+                        multiple: true,
+                        options: [
+                            { value: 'bos', label: 'BOS' },
+                            { value: 'spp', label: 'SPP' },
+                        ],
+                    },
+                ],
+            },
+        });
+        expect(wrapper.text()).toContain('Sumber: BOS');
+
+        await wrapper.find('input[type="search"]').setValue('Kertas');
+        vi.advanceTimersByTime(200);
+        expect(wrapper.emitted('update:search')?.[0]).toEqual(['Kertas']);
+
+        const resetBtn = wrapper.findAll('button').find((b) => b.text().includes('Reset Filter'));
+        await resetBtn?.trigger('click');
+        expect(wrapper.emitted('reset')).toHaveLength(1);
+    });
+
+    it('ExpandableDataTable membuka baris detail saat diklik dan aksi sticky tidak memicu toggle', async () => {
+        let actionClicked = false;
+        const wrapper = mount(ExpandableDataTable, {
+            props: {
+                columns: [{ key: 'ref', label: 'No. Bukti' }],
+                rows: [{ id: 1, ref: 'BKK-001', note: 'Detail rahasia' }],
+            },
+            slots: {
+                expanded: '<span>Detail rahasia</span>',
+                actions: `<button type="button" class="act-btn">Edit</button>`,
+            },
+        });
+        expect(wrapper.find('[data-expanded-row="1"]').exists()).toBe(false);
+
+        const actBtn = wrapper.find('.act-btn');
+        actBtn.element.addEventListener('click', () => {
+            actionClicked = true;
+        });
+        await actBtn.trigger('click');
+        expect(actionClicked).toBe(true);
+        expect(wrapper.find('[data-expanded-row="1"]').exists()).toBe(false);
+
+        await wrapper.find('tbody tr').trigger('click');
+        expect(wrapper.find('[data-expanded-row="1"]').exists()).toBe(true);
+        expect(wrapper.text()).toContain('Detail rahasia');
+    });
+
+    it('AuditDiffViewer menyorot perbedaan before/after dan mendukung mode split & stacked', async () => {
+        const wrapper = mount(AuditDiffViewer, {
+            props: {
+                before: { amount: 100, note: 'Lama', same: 'Tetap' },
+                after: { amount: 200, note: 'Baru', same: 'Tetap' },
+            },
+        });
+        expect(wrapper.text()).toContain('2 perubahan');
+        expect(wrapper.find('[data-diff-layout="split"]').exists()).toBe(true);
+        expect(wrapper.text()).toContain('100');
+        expect(wrapper.text()).toContain('200');
+        expect(wrapper.text()).not.toContain('Tetap');
+
+        await wrapper.find('button[aria-label="Tampilan bertumpuk"]').trigger('click');
+        expect(wrapper.find('[data-diff-layout="stacked"]').exists()).toBe(true);
+    });
+
+    it('ApprovalBanner menampilkan status Pending/Approved/Rejected dan catatan pemeriksa', async () => {
+        const wrapper = mount(ApprovalBanner, {
+            props: { status: 'pending', note: 'Cek lampiran', reviewer: 'Kepsek' },
+            slots: { actions: '<button type="button">Setujui</button>' },
+        });
+        expect(wrapper.text()).toContain('Pending');
+        expect(wrapper.text()).toContain('Cek lampiran');
+        expect(wrapper.text()).toContain('Setujui');
+
+        await wrapper.setProps({ status: 'approved' });
+        expect(wrapper.text()).toContain('Approved');
+
+        await wrapper.setProps({ status: 'rejected' });
+        expect(wrapper.text()).toContain('Rejected');
     });
 });

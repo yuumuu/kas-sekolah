@@ -373,4 +373,15 @@
     .no-print {
         display: none !important;
     }
+    .printable-sheet {
+        max-width: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #1b1d21 !important;
+    }
 }

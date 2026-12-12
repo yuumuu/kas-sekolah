@@ -2,7 +2,10 @@
 import AppIcon from '@/components/AppIcon.vue';
 import {
     Accordion,
+    AccountingNumber,
     AlertDialog,
+    ApprovalBanner,
+    AuditDiffViewer,
     Avatar,
     AvatarGroup,
     Badge,
@@ -19,15 +22,22 @@ import {
     DataTable,
     DatePicker,
     DateRangePicker,
+    DocumentStamp,
     Drawer,
     DropdownMenu,
     EditableText,
+    ExpandableDataTable,
     FileUploader,
+    FilterBar,
+    FinancialStatementTable,
+    FiscalPeriodSelector,
     Input,
+    JournalEntryMatrix,
     Modal,
     MultiSelect,
     PinInput,
     Popover,
+    PrintableSheet,
     RadioGroup,
     ResizableSplitPane,
     Separator,
@@ -52,10 +62,21 @@ import {
     UiSelect,
     UiSkeleton,
     UiTable,
+    type ApprovalStatus,
     type ComboboxOption,
     type CommandItem,
     type DataTableColumn,
     type DateRangeValue,
+    type DocumentStampStatus,
+    type ExpandableColumn,
+    type FilterDefinition,
+    type FilterValues,
+    type FinancialStatementRow,
+    type FiscalPeriodMode,
+    type FiscalPeriodStatus,
+    type FiscalPeriodValue,
+    type JournalAccountOption,
+    type JournalEntryLine,
     type MenuItem,
     type SortableListItem,
     type StepItem,
@@ -325,6 +346,7 @@ const sectionTabs = [
     { key: 'navigation', label: 'Navigation' },
     { key: 'data-display', label: 'DataDisplay' },
     { key: 'feedback', label: 'Feedback' },
+    { key: 'domain-pack', label: 'Domain Pack' },
 ];
 
 const colorSwatches = [
@@ -458,6 +480,166 @@ const sortableSources = ref<SortableListItem[]>([...initialSortableSources]);
 function resetSortableSources() {
     sortableSources.value = [...initialSortableSources];
 }
+
+// Fase 6 Demo States: Domain Pack (Keuangan/Akuntansi & Admin Dashboard)
+const showComparisonCol = ref(true);
+const financialRows: FinancialStatementRow[] = [
+    {
+        id: 'grp-in',
+        code: '4-000',
+        label: 'ARUS KAS MASUK (PENERIMAAN)',
+        type: 'group',
+        children: [
+            { id: 'in-bos', code: '4-101', label: 'Bantuan Operasional Sekolah (BOS)', type: 'item', amount: 45000000, previousAmount: 42000000, colorMode: 'income' },
+            { id: 'in-spp', code: '4-102', label: 'SPP Agregat Harian', type: 'item', amount: 18450000, previousAmount: 17200000, colorMode: 'income' },
+            { id: 'in-komite', code: '4-103', label: 'Sumbangan Komite Sekolah', type: 'item', amount: 6500000, previousAmount: 5000000, colorMode: 'income' },
+            { id: 'sub-in', label: 'Subtotal Penerimaan Kas', type: 'subtotal', amount: 69950000, previousAmount: 64200000, colorMode: 'income' },
+        ],
+    },
+    {
+        id: 'grp-out',
+        code: '5-000',
+        label: 'ARUS KAS KELUAR (PENGELUARAN)',
+        type: 'group',
+        children: [
+            { id: 'out-atk', code: '5-101', label: 'Alat Tulis Kantor & Fotokopi', type: 'item', amount: -3420000, previousAmount: -2850000, colorMode: 'expense' },
+            {
+                id: 'out-ops-grp',
+                code: '5-200',
+                label: 'Operasional Sekolah',
+                type: 'group',
+                level: 1,
+                children: [
+                    { id: 'out-listrik', code: '5-201', label: 'Listrik & Air (PLN/PDAM)', type: 'item', amount: -2750000, previousAmount: -2600000, colorMode: 'expense' },
+                    { id: 'out-net', code: '5-202', label: 'Internet Fiber Optik', type: 'item', amount: -850000, previousAmount: -850000, colorMode: 'expense' },
+                ],
+            },
+            { id: 'out-honor', code: '5-301', label: 'Honor Guru Ekstrakurikuler', type: 'item', amount: -14500000, previousAmount: -14000000, colorMode: 'expense' },
+            { id: 'sub-out', label: 'Subtotal Pengeluaran Kas', type: 'subtotal', amount: -21520000, previousAmount: -20300000, colorMode: 'expense' },
+        ],
+    },
+    { id: 'surplus', label: 'Surplus / (Defisit) Periode Berjalan', type: 'subtotal', amount: 48430000, previousAmount: 43900000, colorMode: 'auto' },
+    { id: 'saldo-awal', label: 'Saldo Awal Kas Sekolah', type: 'item', level: 0, amount: 24500000, previousAmount: 19600000 },
+    { id: 'grand-total', label: 'SALDO AKHIR KAS SEKOLAH', type: 'total', amount: 72930000, previousAmount: 63500000 },
+];
+
+const journalAccounts: JournalAccountOption[] = [
+    { value: '1-101', code: '1-101', label: 'Kas Tunai Sekolah' },
+    { value: '1-102', code: '1-102', label: 'Bank BRI Sekolah' },
+    { value: '5-101', code: '5-101', label: 'Beban ATK & Perlengkapan' },
+    { value: '5-201', code: '5-201', label: 'Beban Listrik & Internet' },
+    { value: '4-102', code: '4-102', label: 'Pendapatan SPP Harian' },
+];
+const journalLines = ref<JournalEntryLine[]>([
+    { id: 'j1', accountId: '5-101', description: 'Pembelian kertas HVS A4 & tinta', debit: 1500000, credit: 0 },
+    { id: 'j2', accountId: '5-201', description: 'Tagihan internet sekolah', debit: 1000000, credit: 0 },
+    { id: 'j3', accountId: '1-102', description: 'Pembayaran via transfer Bank BRI', debit: 0, credit: 2500000 },
+]);
+const journalBalanced = ref(true);
+
+const fiscalPeriod = ref<FiscalPeriodValue>({ year: 2026, month: 12 });
+const fiscalMode = ref<FiscalPeriodMode>('month');
+const fiscalStatus = ref<FiscalPeriodStatus>('open');
+
+const selectedStamp = ref<DocumentStampStatus>('paid');
+
+const filterSearch = ref('');
+const filterValues = ref<FilterValues>({ source: ['bos'], type: null });
+const filterDefs: FilterDefinition[] = [
+    {
+        key: 'source',
+        label: 'Sumber Dana',
+        multiple: true,
+        options: [
+            { value: 'bos', label: 'BOS' },
+            { value: 'spp', label: 'SPP' },
+            { value: 'komite', label: 'Komite' },
+        ],
+    },
+    {
+        key: 'type',
+        label: 'Jenis',
+        multiple: false,
+        options: [
+            { value: 'in', label: 'Kas Masuk' },
+            { value: 'out', label: 'Kas Keluar' },
+        ],
+    },
+];
+const adminTransactions = [
+    { id: 1, date: '2026-12-02', ref: 'BKM-2612-001', description: 'Penerimaan SPP agregat harian', source: 'spp', sourceLabel: 'SPP', type: 'in', account: 'Kas Tunai', amount: 2400000, actor: 'Siti Rahmawati', attachment: 'rekap-spp-0212.pdf', note: 'Setoran harian 48 siswa kelas VII–IX.' },
+    { id: 2, date: '2026-12-05', ref: 'BKK-2612-001', description: 'Pembelian kertas HVS & spidol', source: 'bos', sourceLabel: 'BOS', type: 'out', account: 'Kas Tunai', amount: -420000, actor: 'Ahmad Fauzi', attachment: 'nota-atk-0512.jpg', note: 'Diverifikasi dari 2 foto kuitansi OCR.' },
+    { id: 3, date: '2026-12-10', ref: 'BKK-2612-003', description: 'Tagihan listrik & internet sekolah', source: 'bos', sourceLabel: 'BOS', type: 'out', account: 'Bank BRI', amount: -1750000, actor: 'Siti Rahmawati', attachment: 'struk-pln-1012.pdf', note: 'Auto-debit rekening operasional BOS.' },
+    { id: 4, date: '2026-12-15', ref: 'BKM-2612-003', description: 'Iuran komite kegiatan semester', source: 'komite', sourceLabel: 'Komite', type: 'in', account: 'Bank BRI', amount: 3500000, actor: 'Ahmad Fauzi', attachment: 'bukti-setor-1512.png', note: 'Diterima melalui rekening komite sekolah.' },
+];
+const filteredAdminTransactions = computed(() => {
+    const q = filterSearch.value.trim().toLowerCase();
+    const sources = Array.isArray(filterValues.value.source) ? filterValues.value.source : [];
+    const typeFilter = filterValues.value.type;
+    return adminTransactions.filter((row) => {
+        if (q && !row.description.toLowerCase().includes(q) && !row.ref.toLowerCase().includes(q)) return false;
+        if (sources.length > 0 && !sources.includes(row.source)) return false;
+        if (typeFilter && row.type !== typeFilter) return false;
+        return true;
+    });
+});
+
+const expandableColumns: ExpandableColumn[] = [
+    { key: 'date', label: 'Tanggal', width: '115px' },
+    { key: 'ref', label: 'No. Bukti', width: '130px' },
+    { key: 'description', label: 'Uraian Transaksi', width: '240px' },
+    { key: 'account', label: 'Akun', width: '130px' },
+    { key: 'sourceLabel', label: 'Sumber', width: '110px' },
+    { key: 'amount', label: 'Nominal', align: 'right', width: '150px' },
+];
+
+const auditBefore = {
+    ref: 'BKK-2612-001',
+    amount: 'Rp 400.000',
+    description: 'Pembelian kertas HVS',
+    category: 'Operasional',
+    account: 'Kas Tunai',
+    status: 'active',
+};
+const auditAfter = {
+    ref: 'BKK-2612-001',
+    amount: 'Rp 420.000',
+    description: 'Pembelian kertas HVS & spidol papan tulis',
+    category: 'Alat Tulis Kantor',
+    account: 'Kas Tunai',
+    status: 'active',
+};
+const auditFieldLabels = {
+    ref: 'Nomor Bukti',
+    amount: 'Nominal',
+    description: 'Uraian',
+    category: 'Kategori',
+    account: 'Akun Kas',
+    status: 'Status',
+};
+
+const approvalDemoStatus = ref<ApprovalStatus>('pending');
+const approvalMeta = computed(() => {
+    if (approvalDemoStatus.value === 'approved') {
+        return {
+            reviewer: 'Kepala Sekolah',
+            reviewedAt: '25 Des 2026, 14:22 WIB',
+            note: 'Nominal sesuai kuitansi fisik dan anggaran RKAS triwulan IV.',
+        };
+    }
+    if (approvalDemoStatus.value === 'rejected') {
+        return {
+            reviewer: 'Kepala Sekolah',
+            reviewedAt: '25 Des 2026, 14:25 WIB',
+            note: 'Foto nota kedua buram pada bagian tanda tangan toko. Mohon unggah ulang.',
+        };
+    }
+    return {
+        reviewer: 'Bendahara Utama',
+        reviewedAt: '25 Des 2026, 13:50 WIB',
+        note: 'Menunggu pemeriksaan kesesuaian bukti lampiran dan kode akun.',
+    };
+});
 
 function scrollToSection(key: string) {
     activeSection.value = key;
@@ -1538,6 +1720,246 @@ function simulateOtpPaste() {
                         </div>
                     </div>
                 </Card>
+            </section>
+
+            <Separator />
+
+            <!-- Bagian 7: Fase 6 — Domain Pack (Keuangan/Akuntansi & Admin Dashboard) -->
+            <section id="section-domain-pack" class="space-y-6 scroll-mt-28">
+                <div>
+                    <h2 class="text-lg font-semibold tracking-tight">7. Domain Pack — Keuangan/Akuntansi &amp; Admin Dashboard</h2>
+                    <p class="text-[13px] text-[var(--text-secondary)]">
+                        Komponen khusus aplikasi kas sekolah, laporan keuangan hierarkis, jurnal berpasangan, cetak dokumen, dan tabel admin.
+                    </p>
+                </div>
+
+                <!-- 7A. Keuangan & Akuntansi -->
+                <div class="space-y-5">
+                    <h3 class="text-[14px] font-semibold text-[var(--text-primary)]">A. Keuangan &amp; Akuntansi</h3>
+
+                    <Card>
+                        <template #header><h4 class="text-[13.5px] font-semibold">AccountingNumber (tabular-nums, Kurung Negatif, &amp; Warna)</h4></template>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3 space-y-1">
+                                <div class="text-[11.5px] text-[var(--text-muted)]">Pemasukan (colorMode="income")</div>
+                                <AccountingNumber :value="18450000" color-mode="income" bold class="w-full text-[15px]" />
+                            </div>
+                            <div class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3 space-y-1">
+                                <div class="text-[11.5px] text-[var(--text-muted)]">Negatif Kurung (default)</div>
+                                <AccountingNumber :value="-1250000" color-mode="auto" bold class="w-full text-[15px]" />
+                            </div>
+                            <div class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3 space-y-1">
+                                <div class="text-[11.5px] text-[var(--text-muted)]">Negatif Minus (tanpa Rp)</div>
+                                <AccountingNumber :value="-1000000" :show-currency="false" negative-format="minus" color-mode="expense" bold class="w-full text-[15px]" />
+                            </div>
+                            <div class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3 space-y-1">
+                                <div class="text-[11.5px] text-[var(--text-muted)]">Nilai Nol (zeroDisplay="-")</div>
+                                <AccountingNumber :value="0" zero-display="-" color-mode="auto" class="w-full text-[15px]" />
+                            </div>
+                        </div>
+                    </Card>
+
+                    <FinancialStatementTable
+                        title="Laporan Arus Kas Sekolah"
+                        subtitle="SMP Harapan Nusantara — Ringkasan Penerimaan & Pengeluaran Kas"
+                        period-label="Desember 2026"
+                        previous-period-label="November 2026"
+                        :show-comparison="showComparisonCol"
+                        :rows="financialRows"
+                    >
+                        <template #actions>
+                            <Button size="xs" variant="outline" @click="showComparisonCol = !showComparisonCol">
+                                {{ showComparisonCol ? 'Sembunyikan Bulan Lalu' : 'Tampilkan Bulan Lalu' }}
+                            </Button>
+                        </template>
+                    </FinancialStatementTable>
+
+                    <Card>
+                        <template #header><h4 class="text-[13.5px] font-semibold">JournalEntryMatrix (Input Transaksi Berpasangan Debit &amp; Kredit)</h4></template>
+                        <div class="space-y-3">
+                            <JournalEntryMatrix
+                                v-model="journalLines"
+                                :accounts="journalAccounts"
+                                label="Jurnal Penyesuaian Operasional"
+                                @balance-change="(p) => (journalBalanced = p.isBalanced)"
+                            />
+                            <p class="text-[11.5px] text-[var(--text-muted)]">
+                                Ubah salah satu nominal Debit/Kredit atau tambah baris baru untuk melihat status berubah menjadi
+                                <strong :class="journalBalanced ? 'text-[var(--in-fg)]' : 'text-[var(--out-fg)]'">
+                                    {{ journalBalanced ? 'Seimbang / Balanced' : 'Tidak Seimbang' }}
+                                </strong>.
+                            </p>
+                        </div>
+                    </Card>
+
+                    <Card>
+                        <template #header><h4 class="text-[13.5px] font-semibold">FiscalPeriodSelector (Bulan / Kuartal + Status Terbuka / Terkunci)</h4></template>
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <FiscalPeriodSelector
+                                v-model="fiscalPeriod"
+                                v-model:mode="fiscalMode"
+                                :status="fiscalStatus"
+                                allow-mode-switch
+                            />
+                            <div class="flex items-center gap-2">
+                                <Button size="xs" variant="secondary" @click="fiscalStatus = fiscalStatus === 'open' ? 'locked' : 'open'">
+                                    Simulasi: {{ fiscalStatus === 'open' ? 'Kunci Periode' : 'Buka Periode' }}
+                                </Button>
+                            </div>
+                        </div>
+                    </Card>
+
+                    <Card>
+                        <template #header>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="text-[13.5px] font-semibold">DocumentStamp &amp; PrintableSheet (Siap Cetak)</h4>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <Button size="xs" :variant="selectedStamp === 'paid' ? 'primary' : 'outline'" @click="selectedStamp = 'paid'">LUNAS</Button>
+                                    <Button size="xs" :variant="selectedStamp === 'draft' ? 'primary' : 'outline'" @click="selectedStamp = 'draft'">DRAFT</Button>
+                                    <Button size="xs" :variant="selectedStamp === 'void' ? 'primary' : 'outline'" @click="selectedStamp = 'void'">BATAL</Button>
+                                    <Button size="xs" :variant="selectedStamp === 'approved' ? 'primary' : 'outline'" @click="selectedStamp = 'approved'">DISETUJUI</Button>
+                                </div>
+                            </div>
+                        </template>
+                        <div class="space-y-4">
+                            <div class="flex flex-wrap items-center gap-4">
+                                <DocumentStamp status="paid" size="sm" subtitle="25 DES 2026" />
+                                <DocumentStamp status="draft" size="sm" :rotation="-8" />
+                                <DocumentStamp status="void" size="sm" :rotation="10" />
+                            </div>
+                            <PrintableSheet
+                                title="Kwitansi Pengeluaran Kas Sekolah"
+                                subtitle="SMP Harapan Nusantara · Jl. Pendidikan No. 12"
+                                document-number="BKK-2612-014"
+                                date="25 Desember 2026"
+                                paper-size="a5"
+                                :stamp="selectedStamp"
+                                stamp-subtitle="25 DES 2026"
+                            >
+                                <div class="space-y-2.5 text-[13px]">
+                                    <div class="flex justify-between gap-4 border-b border-[#eceef2] pb-2">
+                                        <span class="text-[#667085]">Telah dibayarkan kepada</span>
+                                        <span class="font-semibold">Toko ATK Harapan</span>
+                                    </div>
+                                    <div class="flex justify-between gap-4 border-b border-[#eceef2] pb-2">
+                                        <span class="text-[#667085]">Sumber Dana</span>
+                                        <span class="font-medium">Dana BOS Reguler</span>
+                                    </div>
+                                    <div class="flex justify-between gap-4 border-b border-[#eceef2] pb-2">
+                                        <span class="text-[#667085]">Untuk Pembayaran</span>
+                                        <span class="font-medium text-right">Kertas HVS A4 (10 Rim) &amp; Tinta Printer</span>
+                                    </div>
+                                    <div class="flex justify-between gap-4 pt-1 text-[15px] font-bold font-sans tabular-nums">
+                                        <span>Jumlah Dibayar</span>
+                                        <span>Rp 1.500.000</span>
+                                    </div>
+                                </div>
+                                <template #footer>
+                                    <div class="flex justify-between gap-4 pt-4 text-[11.5px]">
+                                        <div>
+                                            <div>Penerima,</div>
+                                            <div class="mt-8 font-semibold text-[#1b1d21]">( Toko ATK Harapan )</div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div>Bendahara Sekolah,</div>
+                                            <div class="mt-8 font-semibold text-[#1b1d21]">( Siti Rahmawati )</div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </PrintableSheet>
+                        </div>
+                    </Card>
+                </div>
+
+                <!-- 7B. Admin Dashboard -->
+                <div class="space-y-5 pt-2">
+                    <h3 class="text-[14px] font-semibold text-[var(--text-primary)]">B. Admin Dashboard</h3>
+
+                    <ApprovalBanner
+                        :status="approvalDemoStatus"
+                        title="Status Verifikasi Transaksi BKK-2612-001"
+                        :reviewer="approvalMeta.reviewer"
+                        :reviewed-at="approvalMeta.reviewedAt"
+                        :note="approvalMeta.note"
+                    >
+                        <template #actions>
+                            <Button size="xs" variant="primary" @click="approvalDemoStatus = 'approved'">Setujui</Button>
+                            <Button size="xs" variant="danger" @click="approvalDemoStatus = 'rejected'">Tolak</Button>
+                            <Button size="xs" variant="outline" @click="approvalDemoStatus = 'pending'">Reset Pending</Button>
+                        </template>
+                    </ApprovalBanner>
+
+                    <Card>
+                        <template #header><h4 class="text-[13.5px] font-semibold">FilterBar (Debounce + Multi-Filter + Chip Aktif) &amp; ExpandableDataTable</h4></template>
+                        <div class="space-y-4">
+                            <FilterBar
+                                v-model="filterValues"
+                                v-model:search="filterSearch"
+                                :filters="filterDefs"
+                                search-placeholder="Cari nomor bukti atau uraian..."
+                                :debounce-ms="250"
+                            >
+                                <template #actions>
+                                    <span class="text-[12px] text-[var(--text-muted)] font-sans tabular-nums">
+                                        {{ filteredAdminTransactions.length }} dari {{ adminTransactions.length }} transaksi
+                                    </span>
+                                </template>
+                            </FilterBar>
+
+                            <ExpandableDataTable
+                                :columns="expandableColumns"
+                                :rows="filteredAdminTransactions"
+                                accordion
+                                sticky-actions
+                            >
+                                <template #cell-date="{ value }">
+                                    <span class="font-sans tabular-nums">{{ value }}</span>
+                                </template>
+                                <template #cell-ref="{ value }">
+                                    <span class="font-medium text-[var(--link-fg)] font-sans tabular-nums">{{ value }}</span>
+                                </template>
+                                <template #cell-sourceLabel="{ value }">
+                                    <Badge variant="brand" size="sm">{{ value }}</Badge>
+                                </template>
+                                <template #cell-amount="{ value }">
+                                    <AccountingNumber :value="Number(value)" color-mode="auto" bold class="w-full" />
+                                </template>
+                                <template #actions="{ row }">
+                                    <Button size="xs" variant="ghost" @click="toast.info('Lihat Detail', String(row.ref))">
+                                        <Eye class="w-3.5 h-3.5" aria-hidden="true" />
+                                    </Button>
+                                    <Button size="xs" variant="ghost" @click="toast.info('Ubah Data', String(row.ref))">
+                                        <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
+                                    </Button>
+                                </template>
+                                <template #expanded="{ row }">
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-[12.5px]">
+                                        <div>
+                                            <div class="text-[11px] uppercase tracking-wide text-[var(--text-muted)] font-semibold">Dicatat Oleh</div>
+                                            <div class="mt-0.5 text-[var(--text-primary)] font-medium">{{ row.actor }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] uppercase tracking-wide text-[var(--text-muted)] font-semibold">Lampiran Bukti</div>
+                                            <div class="mt-0.5 text-[var(--link-fg)] font-medium">{{ row.attachment }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] uppercase tracking-wide text-[var(--text-muted)] font-semibold">Catatan</div>
+                                            <div class="mt-0.5 text-[var(--text-secondary)]">{{ row.note }}</div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </ExpandableDataTable>
+                        </div>
+                    </Card>
+
+                    <AuditDiffViewer
+                        title="AuditDiffViewer — Revisi Transaksi BKK-2612-001"
+                        :before="auditBefore"
+                        :after="auditAfter"
+                        :field-labels="auditFieldLabels"
+                        layout="split"
+                    />
+                </div>
             </section>
         </main>
 
