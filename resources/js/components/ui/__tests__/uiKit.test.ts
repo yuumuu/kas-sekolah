@@ -7,6 +7,7 @@ import {
     AccountingNumber,
     AlertDialog,
     ApprovalBanner,
+    AssigneeSelector,
     AuditDiffViewer,
     Avatar,
     AvatarGroup,
@@ -15,8 +16,10 @@ import {
     Button,
     CartDrawer,
     Checkbox,
+    ChecklistProgress,
     Combobox,
     CommandPalette,
+    CommentThread,
     ContextMenu,
     CopyButton,
     CurrencyInput,
@@ -32,14 +35,17 @@ import {
     FilterBar,
     FinancialStatementTable,
     FiscalPeriodSelector,
+    GanttTimelineLite,
     Input,
     JournalEntryMatrix,
+    KanbanBoard,
     Modal,
     MultiSelect,
     OrderTrackingStepper,
     PinInput,
     Popover,
     PrintableSheet,
+    PriorityBadge,
     ProductGalleryZoom,
     QuantityStepper,
     QuickPosGrid,
@@ -50,6 +56,7 @@ import {
     SortableList,
     StarRatingInput,
     StatCard,
+    StatusPill,
     Stepper,
     Switch,
     Tabs,
@@ -1100,5 +1107,169 @@ describe('UI-Kit Phase 7 Domain Pack (E-Commerce & POS)', () => {
         window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' }));
         expect(wrapper.emitted('add')).toHaveLength(1);
         wrapper.unmount();
+    });
+});
+
+describe('UI-Kit Phase 8 Domain Pack (Project Management & Collaboration)', () => {
+    beforeEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('PriorityBadge dan StatusPill membuka inline dropdown dan memancarkan pilihan baru', async () => {
+        const pb = mount(PriorityBadge, {
+            props: { modelValue: 'low' },
+            attachTo: document.body,
+        });
+        await pb.find('button').trigger('click');
+        const urgentBtn = Array.from(document.body.querySelectorAll('[role="option"]')).find((el) =>
+            el.textContent?.includes('Urgent'),
+        ) as HTMLButtonElement;
+        urgentBtn.click();
+        expect(pb.emitted('update:modelValue')?.[0]).toEqual(['urgent']);
+        pb.unmount();
+
+        const sp = mount(StatusPill, {
+            props: { modelValue: 'todo' },
+            attachTo: document.body,
+        });
+        await sp.find('button').trigger('click');
+        const doneBtn = Array.from(document.body.querySelectorAll('[role="option"]')).find((el) =>
+            el.textContent?.includes('Done'),
+        ) as HTMLButtonElement;
+        doneBtn.click();
+        expect(sp.emitted('update:modelValue')?.[0]).toEqual(['done']);
+        sp.unmount();
+    });
+
+    it('AssigneeSelector memfilter anggota tim di popover dan memilih multi-anggota', async () => {
+        const members = [
+            { id: 'u1', name: 'Siti Rahmawati', role: 'Bendahara' },
+            { id: 'u2', name: 'Ahmad Fauzi', role: 'Cadangan' },
+        ];
+        const wrapper = mount(AssigneeSelector, {
+            props: { members, modelValue: ['u1'] },
+            attachTo: document.body,
+        });
+        expect(wrapper.text()).toContain('Siti Rahmawati');
+
+        await wrapper.find('button').trigger('click');
+        const search = document.body.querySelector('input[type="text"]') as HTMLInputElement;
+        search.value = 'Ahmad';
+        search.dispatchEvent(new Event('input'));
+        await wrapper.vm.$nextTick();
+
+        const opt = document.body.querySelector('[role="option"]') as HTMLButtonElement;
+        expect(opt.textContent).toContain('Ahmad Fauzi');
+        opt.click();
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([['u1', 'u2']]);
+        wrapper.unmount();
+    });
+
+    it('KanbanBoard memindahkan kartu antar kolom via drag-and-drop dan mendukung quick-add Enter', async () => {
+        const wrapper = mount(KanbanBoard, {
+            props: {
+                modelValue: [
+                    { id: 'todo', title: 'To Do', cards: [{ id: 'c1', title: 'Tugas Satu' }] },
+                    { id: 'done', title: 'Done', cards: [] },
+                ],
+            },
+        });
+
+        const card = wrapper.find('[data-kanban-card="c1"]');
+        const doneCol = wrapper.find('[data-kanban-column="done"]');
+        await card.trigger('dragstart');
+        await doneCol.trigger('dragover');
+        await doneCol.trigger('drop');
+
+        expect(wrapper.emitted('card-move')?.[0]?.[0]).toMatchObject({
+            cardId: 'c1',
+            fromColumnId: 'todo',
+            toColumnId: 'done',
+        });
+
+        await wrapper.find('button[aria-label="Tambah kartu di To Do"]').trigger('click');
+        const quickInput = wrapper.find('input[placeholder="Judul tugas baru..."]');
+        await quickInput.setValue('Tugas Baru');
+        await quickInput.trigger('keydown', { key: 'Enter' });
+        expect(wrapper.emitted('card-add')?.[0]?.[0]).toMatchObject({
+            columnId: 'todo',
+            card: { title: 'Tugas Baru' },
+        });
+    });
+
+    it('GanttTimelineLite merender batang durasi, progres persen, marker Hari Ini, dan toggle skala', async () => {
+        const wrapper = mount(GanttTimelineLite, {
+            props: {
+                today: '2026-12-25',
+                tasks: [
+                    { id: 't1', title: 'Tahap 1', startDate: '2026-12-20', endDate: '2026-12-24', progress: 100 },
+                    { id: 't2', title: 'Tahap 2', startDate: '2026-12-24', endDate: '2026-12-28', progress: 50, dependsOn: ['t1'] },
+                ],
+            },
+        });
+        expect(wrapper.find('[data-today-marker]').exists()).toBe(true);
+        expect(wrapper.find('[data-gantt-bar="t2"]').text()).toContain('50%');
+
+        const weekBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Minggu');
+        await weekBtn?.trigger('click');
+        expect(wrapper.text()).toContain('–');
+    });
+
+    it('ChecklistProgress menampilkan progres 3/5 Selesai – 60%, sembunyikan selesai, dan tambah item Enter', async () => {
+        const wrapper = mount(ChecklistProgress, {
+            props: {
+                modelValue: [
+                    { id: 1, title: 'Satu', completed: true },
+                    { id: 2, title: 'Dua', completed: true },
+                    { id: 3, title: 'Tiga', completed: true },
+                    { id: 4, title: 'Empat', completed: false },
+                    { id: 5, title: 'Lima', completed: false },
+                ],
+            },
+        });
+        expect(wrapper.text()).toContain('3/5 Selesai – 60%');
+
+        const hideBtn = wrapper.findAll('button').find((b) => b.text().includes('Sembunyikan selesai'));
+        await hideBtn?.trigger('click');
+        expect(wrapper.text()).not.toContain('Satu');
+        expect(wrapper.text()).toContain('Empat');
+
+        const input = wrapper.find('input[type="text"]');
+        await input.setValue('Enam');
+        await input.trigger('keydown', { key: 'Enter' });
+        expect(wrapper.emitted('add')?.[0]?.[0]).toMatchObject({ title: 'Enam', completed: false });
+    });
+
+    it('CommentThread merender balasan bersarang, label (diedit), toggle reaksi, dan kirim balasan', async () => {
+        const wrapper = mount(CommentThread, {
+            props: {
+                comments: [
+                    {
+                        id: 'c1',
+                        author: { name: 'Siti' },
+                        content: 'Komentar utama',
+                        createdAt: '2 jam lalu',
+                        edited: true,
+                        reactions: [{ key: 'like', count: 2, reacted: false }],
+                        replies: [
+                            { id: 'r1', author: { name: 'Ahmad' }, content: 'Balasan bersarang', createdAt: '10 menit lalu' },
+                        ],
+                    },
+                ],
+            },
+        });
+        expect(wrapper.text()).toContain('2 jam lalu');
+        expect(wrapper.text()).toContain('(diedit)');
+        expect(wrapper.text()).toContain('Balasan bersarang');
+
+        await wrapper.find('button[aria-pressed="false"]').trigger('click');
+        expect(wrapper.emitted('toggle-reaction')?.[0]).toEqual([{ commentId: 'c1', reactionKey: 'like' }]);
+
+        const replyBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Balas');
+        await replyBtn?.trigger('click');
+        const replyInput = wrapper.find('input[placeholder="Tulis balasan..."]');
+        await replyInput.setValue('Siap dicek');
+        await replyInput.trigger('keydown', { key: 'Enter' });
+        expect(wrapper.emitted('add-comment')?.[0]).toEqual([{ content: 'Siap dicek', parentId: 'c1' }]);
     });
 });

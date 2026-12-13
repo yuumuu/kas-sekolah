@@ -5,6 +5,7 @@ import {
     AccountingNumber,
     AlertDialog,
     ApprovalBanner,
+    AssigneeSelector,
     AuditDiffViewer,
     Avatar,
     AvatarGroup,
@@ -15,8 +16,10 @@ import {
     Card,
     CartDrawer,
     Checkbox,
+    ChecklistProgress,
     Combobox,
     CommandPalette,
+    CommentThread,
     ContextMenu,
     CopyButton,
     CurrencyInput,
@@ -32,14 +35,17 @@ import {
     FilterBar,
     FinancialStatementTable,
     FiscalPeriodSelector,
+    GanttTimelineLite,
     Input,
     JournalEntryMatrix,
+    KanbanBoard,
     Modal,
     MultiSelect,
     OrderTrackingStepper,
     PinInput,
     Popover,
     PrintableSheet,
+    PriorityBadge,
     ProductGalleryZoom,
     QuantityStepper,
     QuickPosGrid,
@@ -51,6 +57,7 @@ import {
     SortableList,
     StarRatingInput,
     StatCard,
+    StatusPill,
     Stepper,
     Switch,
     Tabs,
@@ -73,8 +80,10 @@ import {
     type AppliedPromo,
     type ApprovalStatus,
     type CartItem,
+    type ChecklistItem,
     type ComboboxOption,
     type CommandItem,
+    type CommentItem,
     type DataTableColumn,
     type DateRangeValue,
     type DocumentStampStatus,
@@ -86,14 +95,18 @@ import {
     type FiscalPeriodStatus,
     type FiscalPeriodValue,
     type GalleryImage,
+    type GanttTask,
     type JournalAccountOption,
     type JournalEntryLine,
+    type KanbanColumn,
     type MenuItem,
     type OrderTrackingStage,
     type PosProduct,
     type RatingDistributionItem,
     type SortableListItem,
     type StepItem,
+    type TaskPriority,
+    type TeamMember,
     type TimelineItem,
     type TrackingLogEntry,
     type TreeNode,
@@ -366,6 +379,7 @@ const sectionTabs = [
     { key: 'feedback', label: 'Feedback' },
     { key: 'domain-pack', label: 'Domain Pack' },
     { key: 'ecommerce-pos', label: 'E-Commerce & POS' },
+    { key: 'project-mgmt', label: 'Project & Collab' },
 ];
 
 const colorSwatches = [
@@ -830,6 +844,162 @@ const ratingDistribution: RatingDistributionItem[] = [
 ];
 const selectedRatingFilter = ref<number | null>(null);
 const userReviewRating = ref(4.5);
+
+// Fase 8 Demo States: Manajemen Proyek & Kolaborasi
+const pmMembers: TeamMember[] = [
+    { id: 'u1', name: 'Siti Rahmawati', role: 'Bendahara Utama', status: 'online' },
+    { id: 'u2', name: 'Ahmad Fauzi', role: 'Bendahara Cadangan', status: 'away' },
+    { id: 'u3', name: 'Hendra Wijaya', role: 'Kepala Sekolah', status: 'online' },
+    { id: 'u4', name: 'Rina Marlina', role: 'Tata Usaha', status: 'busy' },
+    { id: 'u5', name: 'Budi Santoso', role: 'Pengawas Yayasan', status: 'offline' },
+];
+
+const standalonePriority = ref<TaskPriority>('high');
+const standaloneStatus = ref('in_progress');
+const standaloneAssignees = ref<Array<string | number>>(['u1', 'u2']);
+
+const kanbanColumns = ref<KanbanColumn[]>([
+    {
+        id: 'backlog',
+        title: 'Backlog',
+        tone: 'neutral',
+        cards: [
+            { id: 'k1', title: 'Arsipkan kwitansi semester ganjil', priority: 'low', tags: ['Arsip'], assignees: ['u4'], dueDate: '31 Des' },
+            { id: 'k2', title: 'Rencana anggaran RKAS 2027', priority: 'medium', tags: ['Perencanaan'], assignees: ['u3'], dueDate: '05 Jan' },
+        ],
+    },
+    {
+        id: 'todo',
+        title: 'To Do',
+        tone: 'info',
+        cards: [
+            { id: 'k3', title: 'Rekonsiliasi rekening bank BOS', description: 'Cocokkan mutasi koran bulan Desember dengan Buku Kas.', priority: 'urgent', tags: ['Audit'], assignees: ['u1', 'u2'], checklistDone: 1, checklistTotal: 4, dueDate: '27 Des' },
+        ],
+    },
+    {
+        id: 'in_progress',
+        title: 'In Progress',
+        tone: 'brand',
+        cards: [
+            { id: 'k4', title: 'Verifikasi nota ATK hasil OCR', priority: 'high', tags: ['OCR'], assignees: ['u2'], checklistDone: 3, checklistTotal: 5, dueDate: '26 Des' },
+            { id: 'k5', title: 'Siapkan lampiran tanda tangan PDF', priority: 'medium', tags: ['Laporan'], assignees: ['u1'], dueDate: '28 Des' },
+        ],
+    },
+    {
+        id: 'done',
+        title: 'Done',
+        tone: 'success',
+        cards: [
+            { id: 'k6', title: 'Input agregat SPP minggu ke-4', priority: 'low', tags: ['SPP'], assignees: ['u1'], checklistDone: 2, checklistTotal: 2, dueDate: '24 Des' },
+        ],
+    },
+]);
+
+const ganttTasks: GanttTask[] = [
+    { id: 't1', title: 'Kumpulkan nota & struk', group: 'Persiapan', startDate: '2026-12-18', endDate: '2026-12-22', progress: 100, tone: 'success', assignee: 'Tata Usaha' },
+    { id: 't2', title: 'Pindai & verifikasi OCR', group: 'Input', startDate: '2026-12-21', endDate: '2026-12-26', progress: 75, tone: 'brand', assignee: 'Ahmad F.', dependsOn: ['t1'] },
+    { id: 't3', title: 'Rekonsiliasi Kas & Bank', group: 'Audit', startDate: '2026-12-24', endDate: '2026-12-28', progress: 40, tone: 'warning', assignee: 'Siti R.', dependsOn: ['t2'] },
+    { id: 't4', title: 'Cetak Laporan & Tanda Tangan', group: 'Penutupan', startDate: '2026-12-28', endDate: '2026-12-30', progress: 0, tone: 'info', assignee: 'Kepsek', dependsOn: ['t3'] },
+    { id: 't5', title: 'Tutup Periode Desember', group: 'Penutupan', startDate: '2026-12-31', endDate: '2026-12-31', progress: 0, tone: 'danger', assignee: 'Siti R.', dependsOn: ['t4'] },
+];
+
+const checklistItems = ref<ChecklistItem[]>([
+    { id: 'c1', title: 'Cocokkan saldo awal Desember', completed: true, assignee: 'Siti R.' },
+    { id: 'c2', title: 'Periksa bukti pengeluaran >= Rp 100.000', completed: true, assignee: 'Ahmad F.' },
+    { id: 'c3', title: 'Unggah ulang foto nota listrik yang buram', completed: true, assignee: 'Rina M.' },
+    { id: 'c4', title: 'Rekonsiliasi rekening bank BRI', completed: false, assignee: 'Siti R.' },
+    { id: 'c5', title: 'Minta persetujuan Kepala Sekolah', completed: false, assignee: 'Hendra W.' },
+]);
+
+const commentThreads = ref<CommentItem[]>([
+    {
+        id: 'cm1',
+        author: { name: 'Siti Rahmawati', role: 'Bendahara Utama' },
+        content: 'Seluruh transaksi BOS minggu ini sudah masuk. Tinggal menunggu verifikasi nota listrik dan internet.',
+        createdAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+        edited: true,
+        reactions: [
+            { key: 'like', count: 3, reacted: true },
+            { key: 'done', count: 1, reacted: false },
+        ],
+        replies: [
+            {
+                id: 'cm1-r1',
+                author: { name: 'Ahmad Fauzi', role: 'Bendahara Cadangan' },
+                content: 'Sudah saya cek foto struk PLN-nya, nominal Rp 1.750.000 cocok dengan mutasi bank.',
+                createdAt: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+                reactions: [{ key: 'heart', count: 2, reacted: false }],
+            },
+            {
+                id: 'cm1-r2',
+                author: { name: 'Hendra Wijaya', role: 'Kepala Sekolah' },
+                content: 'Bagus, silakan lanjut ke proses tutup periode akhir bulan.',
+                createdAt: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
+                reactions: [{ key: 'fire', count: 1, reacted: false }],
+            },
+        ],
+    },
+]);
+
+let pmCommentSeq = 100;
+function appendCommentRecursive(list: CommentItem[], parentId: string | number, newItem: CommentItem): CommentItem[] {
+    return list.map((item) => {
+        if (item.id === parentId) {
+            return { ...item, replies: [...(item.replies ?? []), newItem] };
+        }
+        if (item.replies?.length) {
+            return { ...item, replies: appendCommentRecursive(item.replies, parentId, newItem) };
+        }
+        return item;
+    });
+}
+function handleAddComment(payload: { content: string; parentId: string | number | null }) {
+    pmCommentSeq += 1;
+    const item: CommentItem = {
+        id: `cm-${pmCommentSeq}`,
+        author: { name: 'Siti Rahmawati', role: 'Bendahara Utama' },
+        content: payload.content,
+        createdAt: new Date().toISOString(),
+        reactions: [],
+        replies: [],
+    };
+    commentThreads.value = payload.parentId === null
+        ? [...commentThreads.value, item]
+        : appendCommentRecursive(commentThreads.value, payload.parentId, item);
+}
+function toggleReactionRecursive(list: CommentItem[], commentId: string | number, key: string): CommentItem[] {
+    return list.map((item) => {
+        if (item.id === commentId) {
+            const existing = item.reactions ?? [];
+            const found = existing.find((r) => r.key === key);
+            const nextReactions = found
+                ? existing
+                      .map((r) =>
+                          r.key === key
+                              ? { ...r, reacted: !r.reacted, count: r.reacted ? Math.max(0, r.count - 1) : r.count + 1 }
+                              : r,
+                      )
+                      .filter((r) => r.count > 0)
+                : [...existing, { key, count: 1, reacted: true }];
+            return { ...item, reactions: nextReactions };
+        }
+        if (item.replies?.length) {
+            return { ...item, replies: toggleReactionRecursive(item.replies, commentId, key) };
+        }
+        return item;
+    });
+}
+function editCommentRecursive(list: CommentItem[], commentId: string | number, content: string): CommentItem[] {
+    return list.map((item) => {
+        if (item.id === commentId) {
+            return { ...item, content, edited: true };
+        }
+        if (item.replies?.length) {
+            return { ...item, replies: editCommentRecursive(item.replies, commentId, content) };
+        }
+        return item;
+    });
+}
 
 function scrollToSection(key: string) {
     activeSection.value = key;
@@ -2311,6 +2481,77 @@ function simulateOtpPaste() {
                             />
                         </div>
                     </Card>
+                </div>
+            </section>
+
+            <Separator />
+
+            <!-- Bagian 9: Fase 8 — Domain Pack (Manajemen Proyek & Kolaborasi) -->
+            <section id="section-project-mgmt" class="space-y-6 scroll-mt-28">
+                <div>
+                    <h2 class="text-lg font-semibold tracking-tight">9. Domain Pack — Manajemen Proyek &amp; Kolaborasi</h2>
+                    <p class="text-[13px] text-[var(--text-secondary)]">
+                        Papan Kanban drag-and-drop, lini masa Gantt ringan, switcher prioritas/status inline, pemilih tim, checklist progres, dan diskusi bersarang.
+                    </p>
+                </div>
+
+                <!-- PriorityBadge, StatusPill, & AssigneeSelector -->
+                <Card>
+                    <template #header><h3 class="text-[13.5px] font-semibold">PriorityBadge, StatusPill, &amp; AssigneeSelector (Inline Popover Switcher)</h3></template>
+                    <div class="flex flex-wrap items-center gap-6">
+                        <div class="space-y-1.5">
+                            <div class="text-[11.5px] font-medium text-[var(--text-muted)]">Prioritas (klik untuk ganti)</div>
+                            <PriorityBadge v-model="standalonePriority" size="md" />
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="text-[11.5px] font-medium text-[var(--text-muted)]">Status (klik untuk ganti)</div>
+                            <StatusPill v-model="standaloneStatus" size="md" />
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="text-[11.5px] font-medium text-[var(--text-muted)]">Anggota Tim (AvatarGroup Trigger)</div>
+                            <AssigneeSelector v-model="standaloneAssignees" :members="pmMembers" />
+                        </div>
+                    </div>
+                </Card>
+
+                <!-- KanbanBoard -->
+                <div class="space-y-2.5">
+                    <div class="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                        KanbanBoard (Drag &amp; Drop Antar/Dalam Kolom + Quick-Add Inline)
+                    </div>
+                    <KanbanBoard
+                        v-model="kanbanColumns"
+                        :members="pmMembers"
+                        @card-move="({ fromColumnId, toColumnId }) => toast.info('Kartu dipindahkan', `Dari ${fromColumnId} ke ${toColumnId}`)"
+                        @card-add="({ columnId, card }) => toast.success('Kartu ditambahkan', `${card.title} (${columnId})`)"
+                    />
+                </div>
+
+                <!-- GanttTimelineLite -->
+                <GanttTimelineLite
+                    title="GanttTimelineLite — Jadwal Tutup Buku Desember 2026"
+                    :tasks="ganttTasks"
+                    today="2026-12-25"
+                    @select-task="(t) => toast.info(t.title, `${t.startDate} s.d. ${t.endDate} (${t.progress ?? 0}%)`)"
+                />
+
+                <!-- ChecklistProgress + CommentThread -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+                    <ChecklistProgress
+                        v-model="checklistItems"
+                        title="Checklist Tutup Periode"
+                    />
+
+                    <div class="space-y-2">
+                        <div class="text-[13.5px] font-semibold text-[var(--text-primary)]">CommentThread (Diskusi Bersarang &amp; Reaksi)</div>
+                        <CommentThread
+                            :comments="commentThreads"
+                            :current-user="{ name: 'Siti Rahmawati', role: 'Bendahara Utama' }"
+                            @add-comment="handleAddComment"
+                            @toggle-reaction="(p) => (commentThreads = toggleReactionRecursive(commentThreads, p.commentId, p.reactionKey))"
+                            @edit-comment="(p) => (commentThreads = editCommentRecursive(commentThreads, p.commentId, p.content))"
+                        />
+                    </div>
                 </div>
             </section>
         </main>
