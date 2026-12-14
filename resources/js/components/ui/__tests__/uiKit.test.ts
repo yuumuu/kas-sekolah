@@ -6,6 +6,7 @@ import {
     Accordion,
     AccountingNumber,
     AlertDialog,
+    ApiKeyGeneratorCard,
     ApprovalBanner,
     AssigneeSelector,
     AuditDiffViewer,
@@ -24,6 +25,7 @@ import {
     ContextMenu,
     CopyButton,
     CurrencyInput,
+    DangerZoneCard,
     DataTable,
     DatePicker,
     DateRangePicker,
@@ -41,9 +43,12 @@ import {
     Input,
     JournalEntryMatrix,
     KanbanBoard,
+    KeyValueEditor,
+    MediaLibraryModal,
     Modal,
     MultiSelect,
     OrderTrackingStepper,
+    PermissionMatrix,
     PinInput,
     Popover,
     PrintableSheet,
@@ -1375,5 +1380,129 @@ describe('UI-Kit Phase 9 Domain Pack (Booking & Calendar)', () => {
         const addAdult = document.body.querySelector('button[aria-label="Tambah Dewasa"]') as HTMLButtonElement;
         expect(addAdult.disabled).toBe(true);
         wrapper.unmount();
+    });
+});
+
+describe('UI-Kit Phase 10 Domain Pack (CMS, Media & SaaS Settings)', () => {
+    beforeEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('MediaLibraryModal memfilter tipe dokumen, beralih mode List, dan mengonfirmasi aset terpilih', async () => {
+        const assets = [
+            { id: '1', name: 'foto.png', type: 'image' as const, url: 'https://example.test/foto.png', sizeBytes: 10240 },
+            { id: '2', name: 'laporan.pdf', type: 'document' as const, url: 'https://example.test/laporan.pdf', sizeBytes: 51200 },
+        ];
+        const wrapper = mount(MediaLibraryModal, {
+            props: { open: true, assets, multiple: false },
+            attachTo: document.body,
+        });
+
+        const docFilter = document.body.querySelector('button[data-media-filter="document"]') as HTMLButtonElement;
+        docFilter.click();
+        await wrapper.vm.$nextTick();
+
+        expect(document.body.querySelector('[data-media-id="1"]')).toBeNull();
+        expect(document.body.querySelector('[data-media-id="2"]')).not.toBeNull();
+
+        const listBtn = document.body.querySelector('button[aria-label="Tampilan daftar"]') as HTMLButtonElement;
+        listBtn.click();
+        await wrapper.vm.$nextTick();
+        expect(document.body.querySelector('[data-media-view="list"]')).not.toBeNull();
+
+        const docItem = document.body.querySelector('[data-media-id="2"]') as HTMLButtonElement;
+        docItem.click();
+        await wrapper.vm.$nextTick();
+
+        const confirmBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+            b.textContent?.includes('Pilih Aset'),
+        );
+        confirmBtn?.click();
+        expect(wrapper.emitted('confirm')?.[0]?.[0]).toMatchObject([{ id: '2', name: 'laporan.pdf' }]);
+        wrapper.unmount();
+    });
+
+    it('PermissionMatrix menampilkan checkbox indeterminate dan mendukung Pilih Semua Baris & Kolom', async () => {
+        const wrapper = mount(PermissionMatrix, {
+            props: {
+                modules: [
+                    { key: 'm1', label: 'Modul Satu' },
+                    { key: 'm2', label: 'Modul Dua' },
+                ],
+                modelValue: { m1: ['view'], m2: [] },
+            },
+        });
+
+        expect(wrapper.find('[data-matrix-row="m1"] input').attributes('aria-checked')).toBe('mixed');
+        expect(wrapper.find('[data-matrix-col="view"] input').attributes('aria-checked')).toBe('mixed');
+
+        await wrapper.find('[data-matrix-row="m1"] input').trigger('change');
+        const afterRow = wrapper.emitted('update:modelValue')?.[0]?.[0] as Record<string, string[]>;
+        expect(afterRow.m1).toEqual(['view', 'create', 'edit', 'delete']);
+
+        await wrapper.find('[data-matrix-col="view"] input').trigger('change');
+        const afterCol = wrapper.emitted('update:modelValue')?.[1]?.[0] as Record<string, string[]>;
+        expect(afterCol.m2).toContain('view');
+    });
+
+    it('KeyValueEditor mendukung toggle sensor teks rahasia, tambah baris, dan hapus baris', async () => {
+        const wrapper = mount(KeyValueEditor, {
+            props: {
+                modelValue: [{ id: '1', key: 'API_KEY', value: 'secret', secret: true }],
+            },
+        });
+        expect(wrapper.find('input[data-kv-value="1"]').attributes('type')).toBe('password');
+
+        await wrapper.find('button[aria-label="Tampilkan nilai"]').trigger('click');
+        const updated = wrapper.emitted('update:modelValue')?.[0]?.[0] as Array<{ secret: boolean }>;
+        expect(updated[0].secret).toBe(false);
+
+        const addBtn = wrapper.findAll('button').find((b) => b.text().includes('Tambah Baris'));
+        await addBtn?.trigger('click');
+        expect((wrapper.emitted('update:modelValue')?.[1]?.[0] as unknown[]).length).toBe(2);
+
+        await wrapper.find('button[aria-label="Hapus baris"]').trigger('click');
+        expect((wrapper.emitted('update:modelValue')?.[2]?.[0] as unknown[]).length).toBe(0);
+    });
+
+    it('ApiKeyGeneratorCard menyensor token, membuka sementara, dan meminta konfirmasi sebelum revoke', async () => {
+        const wrapper = mount(ApiKeyGeneratorCard, {
+            props: {
+                apiKey: { id: 'k1', name: 'Prod Key', token: 'sk_live_123456784x9a', prefix: 'sk_live_' },
+            },
+            attachTo: document.body,
+        });
+
+        expect(wrapper.find('[data-api-token]').text()).toBe('sk_live_••••••••4x9a');
+        await wrapper.find('button[aria-label="Tampilkan token"]').trigger('click');
+        expect(wrapper.find('[data-api-token]').text()).toBe('sk_live_123456784x9a');
+
+        const revokeBtn = wrapper.findAll('button').find((b) => b.text().includes('Cabut Token'));
+        await revokeBtn?.trigger('click');
+        expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();
+
+        const confirmRevoke = Array.from(document.body.querySelectorAll('button')).find((b) =>
+            b.textContent?.includes('Ya, Cabut Token'),
+        );
+        confirmRevoke?.click();
+        expect(wrapper.emitted('revoke')?.[0]).toEqual(['k1']);
+        wrapper.unmount();
+    });
+
+    it('DangerZoneCard mengunci tombol eksekusi sampai teks konfirmasi sesuai', async () => {
+        const wrapper = mount(DangerZoneCard, {
+            props: { confirmText: 'HAPUS-SEMUA', actionLabel: 'Reset' },
+        });
+        const execBtn = wrapper.findAll('button').find((b) => b.text().includes('Reset'))!;
+        expect(execBtn.attributes('disabled')).toBeDefined();
+
+        await wrapper.find('input').setValue('HAPUS');
+        expect(execBtn.attributes('disabled')).toBeDefined();
+
+        await wrapper.find('input').setValue('HAPUS-SEMUA');
+        expect(execBtn.attributes('disabled')).toBeUndefined();
+
+        await execBtn.trigger('click');
+        expect(wrapper.emitted('confirm')).toHaveLength(1);
     });
 });

@@ -4,6 +4,7 @@ import {
     Accordion,
     AccountingNumber,
     AlertDialog,
+    ApiKeyGeneratorCard,
     ApprovalBanner,
     AssigneeSelector,
     AuditDiffViewer,
@@ -24,6 +25,7 @@ import {
     ContextMenu,
     CopyButton,
     CurrencyInput,
+    DangerZoneCard,
     DataTable,
     DatePicker,
     DateRangePicker,
@@ -41,9 +43,12 @@ import {
     Input,
     JournalEntryMatrix,
     KanbanBoard,
+    KeyValueEditor,
+    MediaLibraryModal,
     Modal,
     MultiSelect,
     OrderTrackingStepper,
+    PermissionMatrix,
     PinInput,
     Popover,
     PrintableSheet,
@@ -81,6 +86,7 @@ import {
     UiTable,
     VariantMatrixSelector,
     WeeklyScheduleGrid,
+    type ApiKeyInfo,
     type AppliedPromo,
     type ApprovalStatus,
     type CartItem,
@@ -105,8 +111,12 @@ import {
     type JournalAccountOption,
     type JournalEntryLine,
     type KanbanColumn,
+    type KeyValuePair,
+    type MediaAsset,
     type MenuItem,
     type OrderTrackingStage,
+    type PermissionModule,
+    type PermissionState,
     type PosProduct,
     type RatingDistributionItem,
     type ScheduleEvent,
@@ -389,6 +399,7 @@ const sectionTabs = [
     { key: 'ecommerce-pos', label: 'E-Commerce & POS' },
     { key: 'project-mgmt', label: 'Project & Collab' },
     { key: 'booking-cal', label: 'Booking & Kalender' },
+    { key: 'cms-saas', label: 'CMS & SaaS' },
 ];
 
 const colorSwatches = [
@@ -1054,6 +1065,61 @@ const weeklyEvents: ScheduleEvent[] = [
     { id: 'ev5', title: 'Sosialisasi Komite', dayIndex: 4, startHour: 14, endHour: 16.5, tone: 'danger', location: 'Aula Utama', organizer: 'Rina Marlina', status: 'Prioritas' },
     { id: 'ev6', title: 'Maintenance Jaringan', dayIndex: 5, startHour: 9, endHour: 11, tone: 'neutral', location: 'Lab Komputer', organizer: 'Tim IT', status: 'Internal' },
 ];
+
+// Fase 10 Demo States: CMS, Media & SaaS Settings
+const mediaModalOpen = ref(false);
+const mediaMultiMode = ref(true);
+const mediaSelection = ref<Array<string | number> | string | number | null>(['m1']);
+const mediaConfirmedNames = ref<string[]>(['logo-sekolah.svg']);
+const sampleMediaAssets: MediaAsset[] = [
+    { id: 'm1', name: 'logo-sekolah.svg', type: 'image', url: 'https://kas-sekolah.test/media/logo-sekolah.svg', thumbnailUrl: makeMockSvg('#eff6ff', '#266df0', 'Logo Sekolah', 'Vector SVG'), sizeBytes: 24500, dimensions: '512 × 512', uploadedAt: '20 Des 2026', uploadedBy: 'Siti Rahmawati' },
+    { id: 'm2', name: 'banner-laporan-2026.png', type: 'image', url: 'https://kas-sekolah.test/media/banner-laporan-2026.png', thumbnailUrl: makeMockSvg('#dcfce7', '#059669', 'Banner 2026', 'Header Laporan'), sizeBytes: 348000, dimensions: '1280 × 720', uploadedAt: '22 Des 2026', uploadedBy: 'Ahmad Fauzi' },
+    { id: 'm3', name: 'panduan-bendahara-v3.pdf', type: 'document', url: 'https://kas-sekolah.test/media/panduan-bendahara-v3.pdf', sizeBytes: 1245000, uploadedAt: '24 Des 2026', uploadedBy: 'Hendra Wijaya' },
+    { id: 'm4', name: 'sk-komite-2026.pdf', type: 'document', url: 'https://kas-sekolah.test/media/sk-komite-2026.pdf', sizeBytes: 428000, uploadedAt: '18 Des 2026', uploadedBy: 'Rina Marlina' },
+    { id: 'm5', name: 'tutorial-scan-ocr.mp4', type: 'video', url: 'https://kas-sekolah.test/media/tutorial-scan-ocr.mp4', sizeBytes: 8420000, dimensions: '1920 × 1080', uploadedAt: '25 Des 2026', uploadedBy: 'Tim IT' },
+    { id: 'm6', name: 'foto-kuitansi-atk.jpg', type: 'image', url: 'https://kas-sekolah.test/media/foto-kuitansi-atk.jpg', thumbnailUrl: makeMockSvg('#fef3c7', '#d97706', 'Kuitansi ATK', 'Scan 300 DPI'), sizeBytes: 512000, dimensions: '1600 × 1200', uploadedAt: '25 Des 2026', uploadedBy: 'Ahmad Fauzi' },
+];
+
+const permissionModules: PermissionModule[] = [
+    { key: 'ledger', label: 'Buku Kas', description: 'Melihat & mengekspor mutasi kas' },
+    { key: 'transactions', label: 'Transaksi', description: 'Mencatat kas masuk/keluar' },
+    { key: 'ocr', label: 'Scan Kuitansi OCR', description: 'Unggah & verifikasi foto nota' },
+    { key: 'reports', label: 'Laporan Bulanan', description: 'Cetak PDF & ekspor Excel' },
+    { key: 'settings', label: 'Pengaturan Sistem', description: 'Kelola akun & preferensi' },
+];
+const permissionState = ref<PermissionState>({
+    ledger: ['view'],
+    transactions: ['view', 'create', 'edit'],
+    ocr: ['view', 'create', 'edit', 'delete'],
+    reports: ['view'],
+    settings: [],
+});
+
+const envPairs = ref<KeyValuePair[]>([
+    { id: 'kv1', key: 'OCR_PROVIDER', value: 'gemini', secret: false },
+    { id: 'kv2', key: 'GEMINI_API_KEY', value: 'AIzaSyDemoSecretKey9876', secret: true },
+    { id: 'kv3', key: 'WEBHOOK_URL', value: 'https://sekolah.sch.id/hooks/kas', secret: false },
+]);
+
+const demoApiKey = ref<ApiKeyInfo>({
+    id: 'key-1',
+    name: 'Integrasi Rekap Yayasan (Production)',
+    token: 'sk_live_98a7c1f2e4b04x9a',
+    prefix: 'sk_live_',
+    expiresAt: '30 Jun 2027',
+    expired: false,
+    lastUsedAt: '25 Des 2026, 14:10 WIB',
+    scopes: ['ledger:read', 'reports:export'],
+});
+function handleRegenerateKey() {
+    const suffix = Math.random().toString(36).slice(2, 6);
+    demoApiKey.value = {
+        ...demoApiKey.value,
+        token: `sk_live_${Math.random().toString(36).slice(2, 12)}${suffix}`,
+        lastUsedAt: 'Baru saja dibuat ulang',
+    };
+    toast.success('Token baru dibuat', 'Salin token terbaru dan perbarui integrasi.');
+}
 
 function scrollToSection(key: string) {
     activeSection.value = key;
@@ -2666,6 +2732,69 @@ function simulateOtpPaste() {
                     </template>
                 </WeeklyScheduleGrid>
             </section>
+
+            <Separator />
+
+            <!-- Bagian 11: Fase 10 — Domain Pack (CMS, Media & SaaS Settings) -->
+            <section id="section-cms-saas" class="space-y-6 scroll-mt-28">
+                <div>
+                    <h2 class="text-lg font-semibold tracking-tight">11. Domain Pack — CMS, Media &amp; SaaS Settings</h2>
+                    <p class="text-[13px] text-[var(--text-secondary)]">
+                        Pustaka media Grid/List, matriks hak akses indeterminate, editor key-value dengan sensor rahasia, manajemen API key, dan zona berbahaya.
+                    </p>
+                </div>
+
+                <!-- MediaLibraryModal Trigger -->
+                <Card>
+                    <template #header>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-[13.5px] font-semibold">MediaLibraryModal (Grid &amp; List + Panel Metadata)</h3>
+                            <Switch v-model="mediaMultiMode" size="sm" label="Mode Multi-Pilih" />
+                        </div>
+                    </template>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-[12.5px] text-[var(--text-secondary)]">
+                            Aset terkonfirmasi:
+                            <strong class="text-[var(--text-primary)]">
+                                {{ mediaConfirmedNames.length ? mediaConfirmedNames.join(', ') : '(belum ada)' }}
+                            </strong>
+                        </div>
+                        <Button variant="primary" size="sm" @click="mediaModalOpen = true">
+                            Buka Pustaka Media
+                        </Button>
+                    </div>
+                </Card>
+
+                <!-- PermissionMatrix -->
+                <PermissionMatrix
+                    v-model="permissionState"
+                    :modules="permissionModules"
+                    role-name="Bendahara Cadangan"
+                />
+
+                <!-- KeyValueEditor & ApiKeyGeneratorCard -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+                    <KeyValueEditor
+                        v-model="envPairs"
+                        title="KeyValueEditor (Konfigurasi & Header Rahasia)"
+                    />
+
+                    <ApiKeyGeneratorCard
+                        :api-key="demoApiKey"
+                        @regenerate="handleRegenerateKey"
+                        @revoke="() => toast.warning('Token dicabut', 'Simulasi pencabutan token API berhasil.')"
+                    />
+                </div>
+
+                <!-- DangerZoneCard -->
+                <DangerZoneCard
+                    title="Reset Data Sandbox Demo"
+                    description="Menghapus seluruh transaksi simulasi dari environment demo dan mengembalikan data awal. Ketik kalimat konfirmasi di bawah untuk mengaktifkan tombol."
+                    action-label="Reset Data Sekarang"
+                    confirm-text="RESET-DATA-DEMO"
+                    @confirm="() => toast.error('Aksi dikonfirmasi', 'Simulasi reset data demo dijalankan.')"
+                />
+            </section>
         </main>
 
         <Modal
@@ -2709,6 +2838,15 @@ function simulateOtpPaste() {
         </Drawer>
 
         <CommandPalette v-model:open="commandOpen" :items="commandItems" />
+
+        <MediaLibraryModal
+            v-model="mediaSelection"
+            :open="mediaModalOpen"
+            :assets="sampleMediaAssets"
+            :multiple="mediaMultiMode"
+            @close="mediaModalOpen = false"
+            @confirm="(assets) => { mediaConfirmedNames = assets.map((a) => a.name); toast.success('Aset dipilih', `${assets.length} aset siap digunakan.`); }"
+        />
 
         <CartDrawer
             :open="cartDrawerOpen"

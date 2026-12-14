@@ -201,7 +201,7 @@ Vue components must have a single root element.
 
 # Aturan UI-Kit & Desain Wajib (Buku Kas Sekolah)
 
-1. **Wajib Gunakan UI-Kit**: Untuk setiap halaman atau fitur frontend baru di `resources/js/pages/`, **WAJIB** menggunakan komponen reusable dari `@/components/ui/kit` (`resources/js/components/ui/{Primitives,Forms,Overlays,Navigation,DataDisplay,Feedback,Ecommerce,ProjectManagement,Booking}`).
+1. **Wajib Gunakan UI-Kit**: Untuk setiap halaman atau fitur frontend baru di `resources/js/pages/`, **WAJIB** menggunakan komponen reusable dari `@/components/ui/kit` (`resources/js/components/ui/{Primitives,Forms,Overlays,Navigation,DataDisplay,Feedback,Ecommerce,ProjectManagement,Booking,CmsSaas}`).
    - Dilarang membuat ulang elemen UI mentah berulang (`<button>`, `<input>`, `<select>`, `<textarea>`, modal backdrop manual, atau tabel custom berulang) di dalam folder `resources/js/pages/`.
    - Jika komponen baru dibutuhkan, tambahkan terlebih dahulu ke kategori UI-Kit yang sesuai, ekspor lewat `index.ts`, dan tambahkan demo interaktifnya di `resources/js/pages/dev/UiKit.vue` (rute `/ui-kit`, khusus `APP_ENV=local`).
 2. **Tanpa Karakter ASCII / Simbol Emoji sebagai Ikon UI**: Gunakan kombinasi vektor **`<AppIcon>`** (`@icons-d2/vue`: default `sticker`, opsi `solar` Bold Duotone, `vadivam`, `pixelarticons`) untuk ikon fitur/navigasi/KPI/empty state, dan **`lucide-vue-next`** untuk ikon kontrol mikro.
