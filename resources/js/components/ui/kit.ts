@@ -1,3 +1,4 @@
+export * from './Booking';
 export * from './DataDisplay';
 export * from './Ecommerce';
 export * from './Feedback';

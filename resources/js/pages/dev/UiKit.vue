@@ -7,6 +7,7 @@ import {
     ApprovalBanner,
     AssigneeSelector,
     AuditDiffViewer,
+    AvailabilityHeatmap,
     Avatar,
     AvatarGroup,
     Badge,
@@ -36,6 +37,7 @@ import {
     FinancialStatementTable,
     FiscalPeriodSelector,
     GanttTimelineLite,
+    GuestCounterPopover,
     Input,
     JournalEntryMatrix,
     KanbanBoard,
@@ -63,6 +65,7 @@ import {
     Tabs,
     Tag,
     Textarea,
+    TimeSlotPicker,
     Timeline,
     Toast,
     Tooltip,
@@ -77,6 +80,7 @@ import {
     UiSkeleton,
     UiTable,
     VariantMatrixSelector,
+    WeeklyScheduleGrid,
     type AppliedPromo,
     type ApprovalStatus,
     type CartItem,
@@ -86,6 +90,7 @@ import {
     type CommentItem,
     type DataTableColumn,
     type DateRangeValue,
+    type DayAvailability,
     type DocumentStampStatus,
     type ExpandableColumn,
     type FilterDefinition,
@@ -96,6 +101,7 @@ import {
     type FiscalPeriodValue,
     type GalleryImage,
     type GanttTask,
+    type GuestCategory,
     type JournalAccountOption,
     type JournalEntryLine,
     type KanbanColumn,
@@ -103,11 +109,13 @@ import {
     type OrderTrackingStage,
     type PosProduct,
     type RatingDistributionItem,
+    type ScheduleEvent,
     type SortableListItem,
     type StepItem,
     type TaskPriority,
     type TeamMember,
     type TimelineItem,
+    type TimeSlotItem,
     type TrackingLogEntry,
     type TreeNode,
     type UploadFileItem,
@@ -380,6 +388,7 @@ const sectionTabs = [
     { key: 'domain-pack', label: 'Domain Pack' },
     { key: 'ecommerce-pos', label: 'E-Commerce & POS' },
     { key: 'project-mgmt', label: 'Project & Collab' },
+    { key: 'booking-cal', label: 'Booking & Kalender' },
 ];
 
 const colorSwatches = [
@@ -1000,6 +1009,51 @@ function editCommentRecursive(list: CommentItem[], commentId: string | number, c
         return item;
     });
 }
+
+// Fase 9 Demo States: Booking, Kalender & Reservasi (Aula & Ruang Rapat Sekolah)
+const bookingDate = ref<string | null>('2026-12-26');
+const availabilityData: DayAvailability[] = [
+    { date: '2026-12-21', availableSlots: 0, totalSlots: 8, level: 'full' },
+    { date: '2026-12-22', availableSlots: 2, totalSlots: 8, level: 'limited' },
+    { date: '2026-12-23', availableSlots: 6, totalSlots: 8, level: 'high' },
+    { date: '2026-12-24', availableSlots: 1, totalSlots: 8, level: 'limited' },
+    { date: '2026-12-25', availableSlots: 0, totalSlots: 8, level: 'full' },
+    { date: '2026-12-26', availableSlots: 5, totalSlots: 8, level: 'high' },
+    { date: '2026-12-27', availableSlots: 3, totalSlots: 8, level: 'limited' },
+    { date: '2026-12-28', availableSlots: 7, totalSlots: 8, level: 'high' },
+    { date: '2026-12-29', availableSlots: 2, totalSlots: 8, level: 'limited' },
+    { date: '2026-12-30', availableSlots: 6, totalSlots: 8, level: 'high' },
+    { date: '2026-12-31', availableSlots: 0, totalSlots: 8, level: 'full' },
+];
+
+const selectedSlot = ref<string | string[] | null>('s-10');
+const timeSlots: TimeSlotItem[] = [
+    { id: 's-08', time: '08:00', endTime: '09:00', status: 'past' },
+    { id: 's-09', time: '09:00', endTime: '10:00', status: 'full' },
+    { id: 's-10', time: '10:00', endTime: '11:00', status: 'available', remaining: 3 },
+    { id: 's-11', time: '11:00', endTime: '12:00', status: 'available', remaining: 2 },
+    { id: 's-13', time: '13:00', endTime: '14:00', status: 'available', remaining: 4 },
+    { id: 's-14', time: '14:00', endTime: '15:00', status: 'full' },
+    { id: 's-15', time: '15:00', endTime: '16:00', status: 'available', remaining: 2 },
+    { id: 's-16', time: '16:00', endTime: '17:00', status: 'available', remaining: 5 },
+];
+
+const guestCategories: GuestCategory[] = [
+    { key: 'adult', label: 'Guru / Dewasa', description: 'Usia 18+ tahun', min: 1, max: 6 },
+    { key: 'student', label: 'Siswa / Anak', description: 'Pendamping kegiatan', min: 0, max: 6 },
+    { key: 'infant', label: 'Tamu Khusus', description: 'Tidak dihitung kapasitas kursi', min: 0, max: 2, countsTowardCapacity: false },
+    { key: 'room', label: 'Ruangan', description: 'Unit ruang rapat/aula', min: 1, max: 3, countsTowardCapacity: false },
+];
+const guestCounts = ref<Record<string, number>>({ adult: 2, student: 1, infant: 0, room: 1 });
+
+const weeklyEvents: ScheduleEvent[] = [
+    { id: 'ev1', title: 'Rapat Koordinasi BOS', dayIndex: 0, startHour: 8.5, endHour: 10.5, tone: 'brand', location: 'Ruang Rapat Utama', organizer: 'Siti Rahmawati', status: 'Terkonfirmasi', description: 'Evaluasi serapan anggaran triwulan IV.' },
+    { id: 'ev2', title: 'Verifikasi OCR Kuitansi', dayIndex: 1, startHour: 13, endHour: 15, tone: 'info', location: 'Ruang Tata Usaha', organizer: 'Ahmad Fauzi', status: 'Dijadwalkan' },
+    { id: 'ev3', title: 'Audit Internal Yayasan', dayIndex: 2, startHour: 9, endHour: 12, tone: 'warning', location: 'Aula Lantai 2', organizer: 'Budi Santoso', status: 'Menunggu' },
+    { id: 'ev4', title: 'Penandatanganan LPJ', dayIndex: 3, startHour: 10, endHour: 11.5, tone: 'success', location: 'Ruang Kepala Sekolah', organizer: 'Hendra Wijaya', status: 'Selesai' },
+    { id: 'ev5', title: 'Sosialisasi Komite', dayIndex: 4, startHour: 14, endHour: 16.5, tone: 'danger', location: 'Aula Utama', organizer: 'Rina Marlina', status: 'Prioritas' },
+    { id: 'ev6', title: 'Maintenance Jaringan', dayIndex: 5, startHour: 9, endHour: 11, tone: 'neutral', location: 'Lab Komputer', organizer: 'Tim IT', status: 'Internal' },
+];
 
 function scrollToSection(key: string) {
     activeSection.value = key;
@@ -2553,6 +2607,64 @@ function simulateOtpPaste() {
                         />
                     </div>
                 </div>
+            </section>
+
+            <Separator />
+
+            <!-- Bagian 10: Fase 9 — Domain Pack (Booking, Kalender & Reservasi) -->
+            <section id="section-booking-cal" class="space-y-6 scroll-mt-28">
+                <div>
+                    <h2 class="text-lg font-semibold tracking-tight">10. Domain Pack — Booking, Kalender &amp; Reservasi</h2>
+                    <p class="text-[13px] text-[var(--text-secondary)]">
+                        Pemilih slot jam per sesi, kalender jadwal mingguan dengan popover detail, heatmap kapasitas bulanan, dan pemilih jumlah peserta/ruangan.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div class="lg:col-span-5">
+                        <AvailabilityHeatmap
+                            v-model="bookingDate"
+                            :year="2026"
+                            :month="11"
+                            :availability="availabilityData"
+                            @select="({ date, info }) => toast.info('Tanggal dipilih', `${date}${info ? ` (${info.availableSlots} slot tersisa)` : ''}`)"
+                        />
+                    </div>
+
+                    <Card class="lg:col-span-7">
+                        <template #header>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-[13.5px] font-semibold">TimeSlotPicker &amp; GuestCounterPopover</h3>
+                                <GuestCounterPopover
+                                    v-model="guestCounts"
+                                    :categories="guestCategories"
+                                    :max-total="8"
+                                    :min-total="1"
+                                />
+                            </div>
+                        </template>
+                        <TimeSlotPicker
+                            v-model="selectedSlot"
+                            :slots="timeSlots"
+                            interval-label="Jadwal Reservasi Ruang Rapat (Interval 60 Menit)"
+                            @select="(slot) => toast.success('Slot dipilih', `${slot.time}${slot.endTime ? ' – ' + slot.endTime : ''}`)"
+                        />
+                    </Card>
+                </div>
+
+                <WeeklyScheduleGrid
+                    week-label="WeeklyScheduleGrid — Jadwal Aula & Ruang Rapat (21–27 Des 2026)"
+                    :events="weeklyEvents"
+                    :start-hour="7"
+                    :end-hour="18"
+                    :active-day-index="4"
+                >
+                    <template #event-actions="{ event, close }">
+                        <Button size="xs" variant="outline" @click="toast.info('Edit jadwal', event.title); close()">
+                            Ubah
+                        </Button>
+                    </template>
+                </WeeklyScheduleGrid>
             </section>
         </main>
 

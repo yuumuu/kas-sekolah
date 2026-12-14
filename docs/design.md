@@ -256,12 +256,13 @@ Seluruh komponen reusable UI-Kit dikelompokkan dalam 6 kategori di bawah `resour
 - **`Feedback/`**: `ApprovalBanner`, `UiAlert`, `Toast` (`UiToast` + `useToast()` antrean & progress bar), `UiSkeleton`, `UiProgress`
 - **`Ecommerce/`**: `VariantMatrixSelector`, `ProductGalleryZoom` (hover zoom + Lightbox), `QuantityStepper`, `CartDrawer` (promo & subtotal), `OrderTrackingStepper`, `StarRatingInput`, `RatingSummary`, `QuickPosGrid` (POS + shortcut keyboard)
 - **`ProjectManagement/`**: `KanbanBoard` (HTML5 DnD + quick-add), `GanttTimelineLite` (Today marker + progress), `PriorityBadge` & `StatusPill` (inline switcher), `AssigneeSelector`, `ChecklistProgress`, `CommentThread` (nested replies + reactions)
+- **`Booking/`**: `TimeSlotPicker` (Pagi/Siang/Sore), `WeeklyScheduleGrid` (popover detail), `AvailabilityHeatmap` (kapasitas kalender bulanan), `GuestCounterPopover` (aturan min/max kapasitas)
 - **Composable Helpers (`resources/js/composables/`)**: `useClickOutside`, `useEscapeKey`, `useFocusTrap`, `useFloatingPosition`, `useToast`
 
 Central barrel export tersedia di `resources/js/components/ui/kit.ts`. Aturan wajib pemakaian UI-Kit dicatat di [AGENTS.md](../AGENTS.md) dan [.cursorrules](../.cursorrules).
 
 ### 9.4 Halaman Sandbox / Kitchen Sink (`/ui-kit`)
-Rute `/ui-kit` (khusus `APP_ENV=local`, otomatis `404` di produksi) merender `resources/js/pages/dev/UiKit.vue` untuk memajang seluruh token desain dan menguji semua komponen UI-Kit (Fase 1–8: Primitives, Forms, Overlays, Navigation, DataDisplay, Feedback, Domain Pack Keuangan/Admin, E-Commerce & POS, serta Manajemen Proyek & Kolaborasi) dalam seluruh state (`default`, `hover`, `focus`, `disabled`, `loading`, `error`).
+Rute `/ui-kit` (khusus `APP_ENV=local`, otomatis `404` di produksi) merender `resources/js/pages/dev/UiKit.vue` untuk memajang seluruh token desain dan menguji semua komponen UI-Kit (Fase 1–9: 9 kategori lengkap) dalam seluruh state (`default`, `hover`, `focus`, `disabled`, `loading`, `error`).
 
 ---
 

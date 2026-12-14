@@ -9,6 +9,7 @@ import {
     ApprovalBanner,
     AssigneeSelector,
     AuditDiffViewer,
+    AvailabilityHeatmap,
     Avatar,
     AvatarGroup,
     Breadcrumb,
@@ -36,6 +37,7 @@ import {
     FinancialStatementTable,
     FiscalPeriodSelector,
     GanttTimelineLite,
+    GuestCounterPopover,
     Input,
     JournalEntryMatrix,
     KanbanBoard,
@@ -62,12 +64,14 @@ import {
     Tabs,
     Tag,
     Textarea,
+    TimeSlotPicker,
     Timeline,
     Toast,
     Tooltip,
     TreeView,
     UiAlert,
     VariantMatrixSelector,
+    WeeklyScheduleGrid,
 } from '../kit';
 
 describe('UI-Kit Primitives & DataDisplay', () => {
@@ -1271,5 +1275,105 @@ describe('UI-Kit Phase 8 Domain Pack (Project Management & Collaboration)', () =
         await replyInput.setValue('Siap dicek');
         await replyInput.trigger('keydown', { key: 'Enter' });
         expect(wrapper.emitted('add-comment')?.[0]).toEqual([{ content: 'Siap dicek', parentId: 'c1' }]);
+    });
+});
+
+describe('UI-Kit Phase 9 Domain Pack (Booking & Calendar)', () => {
+    beforeEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('TimeSlotPicker mengelompokkan sesi Pagi/Siang/Sore dan menonaktifkan slot penuh/terlewat', async () => {
+        const wrapper = mount(TimeSlotPicker, {
+            props: {
+                modelValue: null,
+                slots: [
+                    { id: 's1', time: '08:00', status: 'past' },
+                    { id: 's2', time: '10:00', status: 'available' },
+                    { id: 's3', time: '13:00', status: 'full' },
+                    { id: 's4', time: '16:00', status: 'available' },
+                ],
+            },
+        });
+        expect(wrapper.find('[data-slot-session="pagi"]').exists()).toBe(true);
+        expect(wrapper.find('[data-slot-session="siang"]').exists()).toBe(true);
+        expect(wrapper.find('[data-slot-session="sore"]').exists()).toBe(true);
+        expect(wrapper.find('[data-slot-id="s1"]').attributes('disabled')).toBeDefined();
+        expect(wrapper.find('[data-slot-id="s3"]').attributes('disabled')).toBeDefined();
+
+        await wrapper.find('[data-slot-id="s2"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['s2']);
+    });
+
+    it('WeeklyScheduleGrid merender blok agenda dan membuka popover detail saat diklik', async () => {
+        const wrapper = mount(WeeklyScheduleGrid, {
+            props: {
+                events: [
+                    {
+                        id: 'e1',
+                        title: 'Rapat BOS',
+                        dayIndex: 1,
+                        startHour: 9,
+                        endHour: 11,
+                        location: 'Ruang Rapat',
+                        organizer: 'Bendahara',
+                        status: 'Terkonfirmasi',
+                    },
+                ],
+            },
+            attachTo: document.body,
+        });
+
+        await wrapper.find('[data-schedule-event="e1"]').trigger('click');
+        expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(document.body.textContent).toContain('Ruang Rapat');
+        expect(document.body.textContent).toContain('Terkonfirmasi');
+        wrapper.unmount();
+    });
+
+    it('AvailabilityHeatmap menampilkan level kapasitas, menonaktifkan tanggal penuh, dan memancarkan tanggal terpilih', async () => {
+        const wrapper = mount(AvailabilityHeatmap, {
+            props: {
+                year: 2026,
+                month: 11,
+                modelValue: null,
+                availability: [
+                    { date: '2026-12-10', availableSlots: 6, totalSlots: 8, level: 'high' },
+                    { date: '2026-12-11', availableSlots: 2, totalSlots: 8, level: 'limited' },
+                    { date: '2026-12-12', availableSlots: 0, totalSlots: 8, level: 'full' },
+                ],
+            },
+        });
+        expect(wrapper.find('[data-heatmap-date="2026-12-10"]').attributes('data-heatmap-level')).toBe('high');
+        expect(wrapper.find('[data-heatmap-date="2026-12-11"]').attributes('data-heatmap-level')).toBe('limited');
+        expect(wrapper.find('[data-heatmap-date="2026-12-12"]').attributes('disabled')).toBeDefined();
+
+        await wrapper.find('[data-heatmap-date="2026-12-10"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['2026-12-10']);
+    });
+
+    it('GuestCounterPopover menegakkan batas min/max kategori dan kapasitas total maxTotal', async () => {
+        const wrapper = mount(GuestCounterPopover, {
+            props: {
+                maxTotal: 3,
+                minTotal: 1,
+                modelValue: { adult: 2, child: 0 },
+                categories: [
+                    { key: 'adult', label: 'Dewasa', min: 1, max: 3 },
+                    { key: 'child', label: 'Anak', min: 0, max: 3 },
+                ],
+            },
+            attachTo: document.body,
+        });
+
+        await wrapper.find('button').trigger('click');
+        const addChild = document.body.querySelector('button[aria-label="Tambah Anak"]') as HTMLButtonElement;
+        addChild.click();
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([{ adult: 2, child: 1 }]);
+
+        await wrapper.setProps({ modelValue: { adult: 2, child: 1 } });
+        const addAdult = document.body.querySelector('button[aria-label="Tambah Dewasa"]') as HTMLButtonElement;
+        expect(addAdult.disabled).toBe(true);
+        wrapper.unmount();
     });
 });
