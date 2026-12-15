@@ -66,6 +66,7 @@ import {
     StatCard,
     StatusPill,
     Stepper,
+    StickerIcon,
     Switch,
     Tabs,
     Tag,
@@ -78,6 +79,7 @@ import {
     UiAlert,
     UiCommandTrigger,
     UiEmptyState,
+    UiIcon,
     UiKbd,
     UiPagination,
     UiProgress,
@@ -389,6 +391,7 @@ const dtEmpty = ref(false);
 
 const sectionTabs = [
     { key: 'tokens', label: 'Token' },
+    { key: 'iconography', label: 'Iconography' },
     { key: 'primitives', label: 'Primitives' },
     { key: 'forms', label: 'Forms' },
     { key: 'overlays', label: 'Overlays' },
@@ -490,6 +493,12 @@ function toggleBulkDemoItem(id: string, checked: boolean) {
 }
 
 const statLoading = ref(false);
+
+// Iconography: Dual-Icon System
+const uiIconSizes = ['xs', 'sm', 'md', 'lg'] as const;
+const stickerIconSizes = ['sm', 'md', 'lg', 'xl'] as const;
+const uiIconNames = ['search', 'check', 'x', 'plus', 'minus', 'trash', 'chevron-down', 'chevron-right', 'upload', 'file', 'folder', 'alert', 'info', 'copy', 'eye', 'lock', 'settings'] as const;
+const stickerIconNames = ['dashboard', 'cash-in', 'cash-out', 'ledger', 'scan', 'report', 'audit', 'wallet', 'safe', 'warning', 'lock', 'empty-folder'] as const;
 
 const accountTreeNodes: TreeNode[] = [
     {
@@ -1284,6 +1293,90 @@ function simulateOtpPaste() {
             <Separator />
 
             <!-- Bagian 1: A. Primitives & Layout -->
+            <section id="section-iconography" class="space-y-4 scroll-mt-28">
+                <div>
+                    <h2 class="text-lg font-semibold tracking-tight">Iconography: Dual-Icon System</h2>
+                    <p class="text-[13px] text-[var(--text-secondary)]">
+                        <code>&lt;UiIcon&gt;</code> untuk kontrol UI (monokrom, mengikuti <code>currentColor</code>) dan
+                        <code>&lt;StickerIcon&gt;</code> untuk ilustrasi (full-color, drop shadow). Jangan dicampur.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">UiIcon — Fungsional (currentColor)</h3></template>
+                        <div class="space-y-4">
+                            <div class="flex flex-wrap items-end gap-5">
+                                <div v-for="s in uiIconSizes" :key="s" class="flex flex-col items-center gap-1 text-[var(--text-secondary)]">
+                                    <UiIcon name="search" :size="s" />
+                                    <span class="text-[11px] tabular-nums">{{ s }}</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <Button variant="primary" size="sm">
+                                    <template #icon-left><UiIcon name="plus" size="sm" /></template>
+                                    Default
+                                </Button>
+                                <Button variant="outline" size="sm" disabled>
+                                    <template #icon-left><UiIcon name="upload" size="sm" /></template>
+                                    Disabled
+                                </Button>
+                                <Button variant="danger" size="sm">
+                                    <template #icon-left><UiIcon name="trash" size="sm" /></template>
+                                    Hapus
+                                </Button>
+                                <span class="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--danger-fg)]">
+                                    <UiIcon name="alert" size="xs" /> Error ikut warna teks
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-6 sm:grid-cols-9 gap-2 text-[var(--text-secondary)]">
+                                <div v-for="n in uiIconNames" :key="n" :title="n" class="h-9 rounded-[var(--radius-sm)] border border-[var(--border-default)] grid place-items-center hover:text-[var(--brand-accent)] transition">
+                                    <UiIcon :name="n" size="md" />
+                                </div>
+                            </div>
+                        </div>
+                    </Card>
+
+                    <Card>
+                        <template #header><h3 class="text-[13.5px] font-semibold">StickerIcon — Ilustrasi (full-color)</h3></template>
+                        <div class="space-y-4">
+                            <div class="flex flex-wrap items-end gap-5">
+                                <div v-for="s in stickerIconSizes" :key="s" class="flex flex-col items-center gap-1">
+                                    <StickerIcon name="wallet" :size="s" interactive />
+                                    <span class="text-[11px] tabular-nums text-[var(--text-secondary)]">{{ s }}</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-4 sm:grid-cols-6 gap-3">
+                                <div v-for="n in stickerIconNames" :key="n" :title="n" class="grid place-items-center">
+                                    <StickerIcon :name="n" size="md" interactive />
+                                </div>
+                            </div>
+                            <UiAlert variant="warning" title="Dilarang">
+                                Jangan pasang <code>&lt;StickerIcon&gt;</code> di tombol kecil, input form, baris tabel, atau menu navigasi padat.
+                            </UiAlert>
+                        </div>
+                    </Card>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <Card>
+                        <UiEmptyState title="Belum ada kuitansi" description="EmptyState memakai prop sticker." sticker="scan" />
+                    </Card>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <StatCard title="Kas Masuk" value="Rp 18.450.000" :trend="12.4" tone="success" sticker="cash-in" />
+                            <StatCard title="Kas Keluar" value="Rp 6.280.000" :trend="4.8" invert-trend tone="danger" sticker="cash-out" />
+                        </div>
+                        <FileUploader :model-value="[]" sticker="report" label="FileUploader dengan sticker" />
+                        <ApprovalBanner status="pending" sticker="audit" reviewer="Bendahara Utama" note="ApprovalBanner dengan ikon stiker." />
+                    </div>
+                </div>
+            </section>
+
+            <Separator />
+
             <section id="section-primitives" class="space-y-4 scroll-mt-28">
                 <div>
                     <h2 class="text-lg font-semibold tracking-tight">1. Primitives &amp; Layout</h2>

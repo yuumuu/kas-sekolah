@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import type { AppIconName } from '@/components/iconRegistry';
 import UiSkeleton from '@/components/ui/Feedback/UiSkeleton.vue';
+import StickerIcon from '@/components/ui/Primitives/StickerIcon.vue';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-vue-next';
 import { computed } from 'vue';
 
@@ -16,6 +18,7 @@ const props = withDefaults(
         sparkline?: number[];
         tone?: StatCardTone;
         loading?: boolean;
+        sticker?: AppIconName;
     }>(),
     {
         invertTrend: false,
@@ -119,8 +122,10 @@ const sparkGeometry = computed(() => {
                 <span class="text-[12.5px] font-medium text-[var(--text-secondary)] leading-snug">
                     {{ title }}
                 </span>
-                <div v-if="$slots.icon" class="shrink-0">
-                    <slot name="icon" />
+                <div v-if="$slots.icon || sticker" class="shrink-0">
+                    <slot name="icon">
+                        <StickerIcon v-if="sticker" :name="sticker" size="sm" />
+                    </slot>
                 </div>
             </div>
 

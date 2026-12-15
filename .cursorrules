@@ -10,3 +10,5 @@
 4. **Element Melayang & Aksesibilitas**: Semua overlay/dropdown/kalender/tooltip/toast wajib memakai `<Teleport to="body">`, mendukung navigasi keyboard (`Tab`, `Escape`, panah), Light/Dark mode (`resources/css/app.css`), dan `aria-invalid` / `role="alert"` untuk error validasi Laravel/Inertia.
 5. **Kompatibilitas Lintas-OS**: Pertahankan casing huruf kecil pada `resources/js/components/ui/` dan `resources/js/pages/...` agar aman di Linux *shared hosting* (*case-sensitive*).
 6. **Sandbox**: Dokumentasikan dan uji seluruh komponen baru di `/ui-kit` (`resources/js/pages/dev/UiKit.vue`, khusus `APP_ENV=local`).
+
+7. **Dual-Icon Architecture**: Gunakan `<UiIcon>` (monokrom `currentColor`) untuk kontrol UI dan `<StickerIcon>` (full-color) hanya untuk ilustrasi, empty state, atau highlight. Dilarang memasang `<StickerIcon>` di dalam tombol kecil, input form, baris tabel, atau menu navigasi padat. `UiEmptyState`, `StatCard`, `FileUploader`, `ApprovalBanner` menerima prop `sticker`.

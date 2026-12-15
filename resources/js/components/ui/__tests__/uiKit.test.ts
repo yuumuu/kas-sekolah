@@ -77,6 +77,9 @@ import {
     UiAlert,
     VariantMatrixSelector,
     WeeklyScheduleGrid,
+    StickerIcon,
+    UiEmptyState,
+    UiIcon,
 } from '../kit';
 
 describe('UI-Kit Primitives & DataDisplay', () => {
@@ -1504,5 +1507,45 @@ describe('UI-Kit Phase 10 Domain Pack (CMS, Media & SaaS Settings)', () => {
 
         await execBtn.trigger('click');
         expect(wrapper.emitted('confirm')).toHaveLength(1);
+    });
+});
+
+describe('UI-Kit Dual-Icon Architecture (UiIcon vs StickerIcon)', () => {
+    it('UiIcon memakai currentColor, ukuran standar, shrink-0, dan mendukung slot SVG', () => {
+        const byName = mount(UiIcon, { props: { name: 'search', size: 'lg' } });
+        const svg = byName.find('svg');
+        expect(svg.attributes('stroke')).toBe('currentColor');
+        expect(svg.classes()).toEqual(expect.arrayContaining(['shrink-0', 'w-6', 'h-6']));
+        expect(svg.find('circle').exists()).toBe(true);
+
+        const bySlot = mount(UiIcon, {
+            props: { size: 'xs' },
+            slots: { default: '<path d="M0 0h24" />' },
+        });
+        expect(bySlot.classes()).toEqual(expect.arrayContaining(['w-3.5', 'h-3.5']));
+        expect(bySlot.find('path').exists()).toBe(true);
+    });
+
+    it('StickerIcon memakai skala ilustrasi, drop-shadow, dan efek interaktif opsional', () => {
+        const plain = mount(StickerIcon, { props: { name: 'wallet', size: 'xl' } });
+        expect(plain.classes()).toEqual(expect.arrayContaining(['w-24', 'h-24', 'drop-shadow-sm']));
+        expect(plain.classes()).not.toContain('hover:scale-105');
+
+        const interactive = mount(StickerIcon, { props: { name: 'wallet', size: 'sm', interactive: true } });
+        expect(interactive.classes()).toEqual(expect.arrayContaining(['w-8', 'h-8', 'hover:scale-105', 'transition-transform']));
+    });
+
+    it('UiEmptyState, StatCard, FileUploader, dan ApprovalBanner menerima prop sticker', () => {
+        const empty = mount(UiEmptyState, { props: { title: 'Kosong', sticker: 'scan' } });
+        expect(empty.find('[data-sticker-icon]').exists()).toBe(true);
+
+        const stat = mount(StatCard, { props: { title: 'Kas', value: 'Rp 1', sticker: 'cash-in' } });
+        expect(stat.find('[data-sticker-icon]').exists()).toBe(true);
+
+        const uploader = mount(FileUploader, { props: { modelValue: [], sticker: 'report' } });
+        expect(uploader.find('[data-sticker-icon]').exists()).toBe(true);
+
+        const banner = mount(ApprovalBanner, { props: { status: 'pending', sticker: 'audit' } });
+        expect(banner.find('[data-sticker-icon]').exists()).toBe(true);
     });
 });

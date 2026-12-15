@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import type { AppIconName } from '@/components/iconRegistry';
 import Badge from '@/components/ui/DataDisplay/Badge.vue';
+import StickerIcon from '@/components/ui/Primitives/StickerIcon.vue';
 import { CheckCircle2, Clock, XCircle } from 'lucide-vue-next';
 import { computed } from 'vue';
 
@@ -13,6 +15,7 @@ const props = withDefaults(
         reviewedAt?: string;
         note?: string;
         compact?: boolean;
+        sticker?: AppIconName;
     }>(),
     {
         compact: false,
@@ -55,7 +58,10 @@ const config = computed(
     >
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex items-start gap-2.5 min-w-0">
-                <component :is="config.icon" class="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
+                <slot name="sticker">
+                    <StickerIcon v-if="sticker" :name="sticker" size="sm" class="-mt-0.5" />
+                    <component :is="config.icon" v-else class="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
+                </slot>
                 <div class="min-w-0 space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <h3 class="text-[13.5px] font-semibold leading-snug">

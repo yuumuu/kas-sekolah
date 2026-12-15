@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import AppIcon from '@/components/AppIcon.vue';
 import type { AppIconName } from '@/components/iconRegistry';
+import StickerIcon from '@/components/ui/Primitives/StickerIcon.vue';
 
 withDefaults(
     defineProps<{
         title: string;
         description?: string;
         icon?: AppIconName;
+        sticker?: AppIconName;
     }>(),
     {
         icon: 'empty-folder',
@@ -16,7 +17,9 @@ withDefaults(
 
 <template>
     <div class="py-12 px-4 text-center flex flex-col items-center gap-2.5">
-        <AppIcon :name="icon" :size="58" />
+        <slot name="sticker">
+            <StickerIcon :name="sticker ?? icon" size="lg" />
+        </slot>
         <h3 class="text-[14px] font-semibold text-[var(--text-primary)]">{{ title }}</h3>
         <p v-if="description" class="max-w-sm text-[12.5px] text-[var(--text-secondary)]">
             {{ description }}

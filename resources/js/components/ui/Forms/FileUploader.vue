@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import type { AppIconName } from '@/components/iconRegistry';
 import UiProgress from '@/components/ui/Feedback/UiProgress.vue';
+import StickerIcon from '@/components/ui/Primitives/StickerIcon.vue';
 import { formatFileSize } from '@/utils/transactionRules';
 import { FileText, RotateCcw, Trash2, UploadCloud } from 'lucide-vue-next';
 import { onBeforeUnmount, ref } from 'vue';
@@ -27,6 +29,7 @@ const props = withDefaults(
         hint?: string;
         error?: string;
         disabled?: boolean;
+        sticker?: AppIconName;
     }>(),
     {
         accept: 'image/jpeg,image/png,image/webp,application/pdf',
@@ -177,7 +180,12 @@ onBeforeUnmount(() => {
                 class="sr-only"
                 @change="onFileChange"
             />
-            <UploadCloud class="w-7 h-7 mx-auto text-[var(--text-muted)] mb-2" aria-hidden="true" />
+            <div class="flex justify-center mb-2">
+                <slot name="sticker">
+                    <StickerIcon v-if="sticker" :name="sticker" size="md" :interactive="!disabled" />
+                    <UploadCloud v-else class="w-7 h-7 text-[var(--text-muted)]" aria-hidden="true" />
+                </slot>
+            </div>
             <div class="text-[13px] font-semibold text-[var(--text-primary)]">
                 Tarik &amp; lepas berkas ke sini, atau <span class="text-[var(--link-fg)]">pilih dari perangkat</span>
             </div>

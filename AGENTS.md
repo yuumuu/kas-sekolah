@@ -209,3 +209,4 @@ Vue components must have a single root element.
 4. **Element Melayang & Aksesibilitas**: Seluruh overlay/dropdown/kalender/tooltip/toast wajib memakai `<Teleport to="body">`, mendukung navigasi keyboard penuh (`Tab`, `Escape`, panah), Light/Dark mode (`resources/css/app.css`), serta `aria-invalid` & `role="alert"` untuk pesan validasi Laravel/Inertia.
 5. **Kompatibilitas Lintas-OS**: Pertahankan casing huruf kecil pada `resources/js/components/ui/` dan `resources/js/pages/...` agar aman di Linux *shared hosting* (*case-sensitive*).
 
+6. **Dual-Icon Architecture**: Gunakan `<UiIcon>` (`@/components/ui/kit`, monokrom `currentColor`) untuk kontrol UI dan `<StickerIcon>` (full-color) hanya untuk ilustrasi, empty state, atau highlight. **Dilarang memasang `<StickerIcon>` di dalam tombol kecil, input form, baris tabel, atau menu navigasi padat.** Komponen `UiEmptyState`, `StatCard`, `FileUploader`, dan `ApprovalBanner` menerima prop `sticker` (nama ikon).
