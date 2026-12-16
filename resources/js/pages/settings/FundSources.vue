@@ -1,6 +1,15 @@
 <script setup lang="ts">
+import {
+    AlertDialog,
+    Badge,
+    Button,
+    Input,
+    Modal,
+    Switch,
+} from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { Plus } from 'lucide-vue-next';
 import { ref } from 'vue';
 
 interface FundSourceItem {
@@ -16,6 +25,7 @@ defineProps<{
 
 const showModal = ref(false);
 const editing = ref<FundSourceItem | null>(null);
+const deletingItem = ref<FundSourceItem | null>(null);
 
 const form = useForm({
     name: '',
@@ -25,12 +35,14 @@ const form = useForm({
 function openCreate() {
     editing.value = null;
     form.reset();
+    form.clearErrors();
     form.is_active = true;
     showModal.value = true;
 }
 
 function openEdit(item: FundSourceItem) {
     editing.value = item;
+    form.clearErrors();
     form.name = item.name;
     form.is_active = item.is_active;
     showModal.value = true;
@@ -53,9 +65,11 @@ function submit() {
     }
 }
 
-function destroyItem(item: FundSourceItem) {
-    if (!confirm(`Hapus sumber dana "${item.name}"?`)) return;
-    router.delete(route('settings.fund-sources.destroy', { fundSource: item.id }), { preserveScroll: true });
+function confirmDestroy() {
+    if (!deletingItem.value) return;
+    const id = deletingItem.value.id;
+    deletingItem.value = null;
+    router.delete(route('settings.fund-sources.destroy', { fundSource: id }), { preserveScroll: true });
 }
 </script>
 
@@ -71,10 +85,15 @@ function destroyItem(item: FundSourceItem) {
                         Wajib dipilih di setiap transaksi untuk rekap arus masuk dan keluar (BR-10). Sumber dana terpakai hanya dapat dinonaktifkan (BR-07).
                     </p>
                 </div>
-                <button type="button" class="attio-btn-primary" @click="openCreate">+ Tambah Sumber Dana</button>
+                <Button variant="primary" size="sm" @click="openCreate">
+                    <template #icon-left>
+                        <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+                    </template>
+                    Tambah Sumber Dana
+                </Button>
             </div>
 
-            <div class="border border-[var(--border-default)] rounded-lg overflow-hidden">
+            <div class="border border-[var(--border-default)] rounded-[var(--radius-lg)] overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="attio-grid">
                         <thead>
@@ -88,25 +107,22 @@ function destroyItem(item: FundSourceItem) {
                             <tr v-for="src in fundSources" :key="src.id">
                                 <td class="font-medium">{{ src.name }}</td>
                                 <td>
-                                    <span
-                                        class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11.5px] font-medium"
-                                        :class="src.is_active
-                                            ? 'border-[var(--in-border)] bg-[var(--in-bg)] text-[var(--in-fg)]'
-                                            : 'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-muted)]'"
-                                    >
+                                    <Badge :variant="src.is_active ? 'success' : 'neutral'" size="sm" dot>
                                         {{ src.is_active ? 'Aktif' : 'Nonaktif' }}
-                                    </span>
+                                    </Badge>
                                 </td>
-                                <td class="text-right whitespace-nowrap space-x-1.5">
-                                    <button type="button" class="attio-btn-secondary min-h-[28px] py-0.5 px-2.5 text-[12px]" @click="openEdit(src)">Ubah</button>
-                                    <button
-                                        v-if="!src.is_used"
-                                        type="button"
-                                        class="attio-btn-secondary min-h-[28px] py-0.5 px-2.5 text-[12px] text-[var(--danger-fg)]"
-                                        @click="destroyItem(src)"
-                                    >
-                                        Hapus
-                                    </button>
+                                <td class="text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <Button size="xs" variant="secondary" @click="openEdit(src)">Ubah</Button>
+                                        <Button
+                                            v-if="!src.is_used"
+                                            size="xs"
+                                            variant="danger"
+                                            @click="deletingItem = src"
+                                        >
+                                            Hapus
+                                        </Button>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -114,24 +130,38 @@ function destroyItem(item: FundSourceItem) {
                 </div>
             </div>
 
-            <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-                <form @submit.prevent="submit" class="w-full max-w-md rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4 shadow-xl">
-                    <h3 class="text-base font-semibold">{{ editing ? 'Ubah Sumber Dana' : 'Tambah Sumber Dana' }}</h3>
-                    <div>
-                        <label for="fs-name" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Nama Sumber Dana *</label>
-                        <input id="fs-name" v-model="form.name" type="text" required class="attio-input" placeholder="Mis. BOS, SPP, Komite, Donasi" />
-                        <p v-if="form.errors.name" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.name }}</p>
-                    </div>
-                    <label class="flex items-center gap-2 text-[13px] cursor-pointer">
-                        <input v-model="form.is_active" type="checkbox" class="accent-[#266df0]" />
-                        <span>Sumber dana aktif</span>
-                    </label>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" class="attio-btn-secondary" @click="showModal = false">Batal</button>
-                        <button type="submit" :disabled="form.processing" class="attio-btn-primary">Simpan</button>
-                    </div>
+            <Modal
+                :open="showModal"
+                :title="editing ? 'Ubah Sumber Dana' : 'Tambah Sumber Dana'"
+                size="sm"
+                @close="showModal = false"
+            >
+                <form id="fund-source-form" class="space-y-4" @submit.prevent="submit">
+                    <Input
+                        id="fs-name"
+                        v-model="form.name"
+                        label="Nama Sumber Dana"
+                        required
+                        placeholder="Mis. BOS, SPP, Komite, Donasi"
+                        :error="form.errors.name"
+                    />
+                    <Switch id="fs-active" v-model="form.is_active" label="Sumber dana aktif" />
                 </form>
-            </div>
+
+                <template #footer>
+                    <Button variant="secondary" @click="showModal = false">Batal</Button>
+                    <Button type="submit" form="fund-source-form" variant="primary" :loading="form.processing">Simpan</Button>
+                </template>
+            </Modal>
+
+            <AlertDialog
+                :open="deletingItem !== null"
+                title="Hapus Sumber Dana?"
+                :description="deletingItem ? `Sumber dana &quot;${deletingItem.name}&quot; akan dihapus permanen.` : ''"
+                confirm-label="Ya, Hapus"
+                @cancel="deletingItem = null"
+                @confirm="confirmDestroy"
+            />
         </div>
     </SettingsLayout>
 </template>

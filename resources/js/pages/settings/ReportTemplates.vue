@@ -1,6 +1,18 @@
 <script setup lang="ts">
+import {
+    AlertDialog,
+    Badge,
+    Button,
+    Card,
+    Checkbox,
+    Input,
+    Modal,
+    Switch,
+    Textarea,
+} from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { Plus } from 'lucide-vue-next';
 import { ref } from 'vue';
 
 interface TemplateConfig {
@@ -36,6 +48,7 @@ const props = defineProps<{
 
 const showModal = ref(false);
 const editing = ref<TemplateItem | null>(null);
+const deletingItem = ref<TemplateItem | null>(null);
 
 const form = useForm({
     name: '',
@@ -43,7 +56,17 @@ const form = useForm({
     config: { ...props.defaultConfig },
 });
 
-const toggleItems: Array<{ key: keyof TemplateConfig; label: string }> = [
+type ToggleKey =
+    | 'show_logo'
+    | 'show_opening_balance'
+    | 'show_transactions'
+    | 'show_void_transactions'
+    | 'show_category_recap'
+    | 'show_account_recap'
+    | 'show_fund_source_recap'
+    | 'show_attachment_list';
+
+const toggleItems: Array<{ key: ToggleKey; label: string }> = [
     { key: 'show_logo', label: 'Tampilkan logo sekolah' },
     { key: 'show_opening_balance', label: 'Tampilkan baris saldo awal' },
     { key: 'show_transactions', label: 'Tampilkan tabel rincian transaksi' },
@@ -96,9 +119,11 @@ function setDefaultItem(item: TemplateItem) {
     router.patch(route('settings.templates.set-default', { reportTemplate: item.id }), {}, { preserveScroll: true });
 }
 
-function destroyItem(item: TemplateItem) {
-    if (!confirm(`Hapus template "${item.name}"?`)) return;
-    router.delete(route('settings.templates.destroy', { reportTemplate: item.id }), { preserveScroll: true });
+function confirmDestroy() {
+    if (!deletingItem.value) return;
+    const id = deletingItem.value.id;
+    deletingItem.value = null;
+    router.delete(route('settings.templates.destroy', { reportTemplate: id }), { preserveScroll: true });
 }
 </script>
 
@@ -114,130 +139,163 @@ function destroyItem(item: TemplateItem) {
                         Template hanya mengatur tampilan dan susunan bagian laporan; angka selalu dihitung dari data transaksi (BR-11).
                     </p>
                 </div>
-                <button type="button" class="attio-btn-primary" @click="openCreate">+ Tambah Template</button>
+                <Button variant="primary" size="sm" @click="openCreate">
+                    <template #icon-left>
+                        <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+                    </template>
+                    Tambah Template
+                </Button>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <article
+                <Card
                     v-for="item in templates"
                     :key="item.id"
-                    class="border border-[var(--border-default)] rounded-xl bg-[var(--bg-surface)] p-4 flex flex-col gap-3"
+                    variant="bordered"
+                    padding="md"
+                    class="flex flex-col"
                 >
-                    <div class="flex items-start justify-between gap-2">
+                    <div class="space-y-3">
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
                                 <h3 class="text-[14px] font-semibold truncate">{{ item.name }}</h3>
-                                <span
-                                    v-if="item.is_default"
-                                    class="inline-flex items-center rounded-md border border-[var(--in-border)] bg-[var(--in-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--in-fg)]"
-                                >
-                                    Default
-                                </span>
+                                <Badge v-if="item.is_default" variant="success" size="sm">Default</Badge>
                             </div>
                             <p class="text-[12px] text-[var(--text-secondary)] mt-0.5 truncate">{{ item.config.title }}</p>
                         </div>
+
+                        <div class="flex flex-wrap gap-1.5">
+                            <Badge v-if="item.config.show_transactions" variant="neutral" size="sm">Rincian</Badge>
+                            <Badge v-if="item.config.show_category_recap" variant="neutral" size="sm">Kategori</Badge>
+                            <Badge v-if="item.config.show_account_recap" variant="neutral" size="sm">Akun</Badge>
+                            <Badge v-if="item.config.show_fund_source_recap" variant="neutral" size="sm">Sumber Dana</Badge>
+                            <Badge v-if="item.config.show_attachment_list" variant="neutral" size="sm">Daftar Bukti</Badge>
+                            <Badge v-if="item.config.show_void_transactions" variant="warning" size="sm">Termasuk Void</Badge>
+                        </div>
                     </div>
 
-                    <div class="flex flex-wrap gap-1.5 text-[11px] text-[var(--text-secondary)]">
-                        <span v-if="item.config.show_transactions" class="px-2 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-default)]">Rincian</span>
-                        <span v-if="item.config.show_category_recap" class="px-2 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-default)]">Kategori</span>
-                        <span v-if="item.config.show_account_recap" class="px-2 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-default)]">Akun</span>
-                        <span v-if="item.config.show_fund_source_recap" class="px-2 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-default)]">Sumber Dana</span>
-                        <span v-if="item.config.show_attachment_list" class="px-2 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-default)]">Daftar Bukti</span>
-                        <span v-if="item.config.show_void_transactions" class="px-2 py-0.5 rounded bg-[var(--warn-bg)] border border-[var(--warn-border)] text-[var(--warn-fg)]">Termasuk Void</span>
-                    </div>
-
-                    <div class="mt-auto pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-end gap-1.5">
-                        <button
-                            v-if="!item.is_default"
-                            type="button"
-                            class="attio-btn-secondary min-h-[28px] py-0.5 px-2.5 text-[12px]"
-                            @click="setDefaultItem(item)"
-                        >
-                            Jadikan Default
-                        </button>
-                        <button type="button" class="attio-btn-secondary min-h-[28px] py-0.5 px-2.5 text-[12px]" @click="duplicateItem(item)">Duplikat</button>
-                        <button type="button" class="attio-btn-secondary min-h-[28px] py-0.5 px-2.5 text-[12px]" @click="openEdit(item)">Ubah</button>
-                        <button
-                            v-if="!item.is_default && templates.length > 1"
-                            type="button"
-                            class="attio-btn-secondary min-h-[28px] py-0.5 px-2.5 text-[12px] text-[var(--danger-fg)]"
-                            @click="destroyItem(item)"
-                        >
-                            Hapus
-                        </button>
-                    </div>
-                </article>
+                    <template #footer>
+                        <div class="flex flex-wrap items-center justify-end gap-1.5">
+                            <Button
+                                v-if="!item.is_default"
+                                size="xs"
+                                variant="secondary"
+                                @click="setDefaultItem(item)"
+                            >
+                                Jadikan Default
+                            </Button>
+                            <Button size="xs" variant="secondary" @click="duplicateItem(item)">Duplikat</Button>
+                            <Button size="xs" variant="secondary" @click="openEdit(item)">Ubah</Button>
+                            <Button
+                                v-if="!item.is_default && templates.length > 1"
+                                size="xs"
+                                variant="danger"
+                                @click="deletingItem = item"
+                            >
+                                Hapus
+                            </Button>
+                        </div>
+                    </template>
+                </Card>
             </div>
 
             <!-- Modal CRUD Template -->
-            <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 overflow-y-auto" role="dialog" aria-modal="true">
-                <form class="w-full max-w-2xl my-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4 shadow-xl" @submit.prevent="submit">
-                    <h3 class="text-base font-semibold">{{ editing ? 'Ubah Template Laporan' : 'Tambah Template Laporan' }}</h3>
+            <Modal
+                :open="showModal"
+                :title="editing ? 'Ubah Template Laporan' : 'Tambah Template Laporan'"
+                size="lg"
+                @close="showModal = false"
+            >
+                <form id="report-template-form" class="space-y-4" @submit.prevent="submit">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <Input
+                            id="tpl-name"
+                            v-model="form.name"
+                            label="Nama Preset Template"
+                            required
+                            placeholder="Misal: Laporan Komite"
+                            :error="form.errors.name"
+                        />
+                        <Input
+                            id="tpl-title"
+                            v-model="form.config.title"
+                            label="Judul Dokumen"
+                            required
+                        />
+                    </div>
+
+                    <Input
+                        id="tpl-subtitle"
+                        v-model="form.config.subtitle"
+                        label="Subjudul Dokumen"
+                    />
+
+                    <div class="border border-[var(--border-default)] rounded-[var(--radius-md)] p-3 bg-[var(--bg-sidebar)] space-y-2.5">
+                        <div class="text-[12px] font-semibold text-[var(--text-primary)]">Bagian yang Ditampilkan</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <Checkbox
+                                v-for="opt in toggleItems"
+                                :key="opt.key"
+                                v-model="form.config[opt.key]"
+                                :label="opt.label"
+                            />
+                        </div>
+                    </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label for="tpl-name" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Nama Preset Template *</label>
-                            <input id="tpl-name" v-model="form.name" type="text" required class="attio-input" placeholder="Misal: Laporan Komite" />
-                            <p v-if="form.errors.name" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.name }}</p>
-                        </div>
-                        <div>
-                            <label for="tpl-title" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Judul Dokumen *</label>
-                            <input id="tpl-title" v-model="form.config.title" type="text" required class="attio-input" />
-                        </div>
+                        <Textarea
+                            id="tpl-left-label"
+                            v-model="form.config.left_signer_label"
+                            label="Label Tanda Tangan Kiri"
+                            :rows="2"
+                            auto-resize
+                        />
+                        <Textarea
+                            id="tpl-right-label"
+                            v-model="form.config.right_signer_label"
+                            label="Label Tanda Tangan Kanan"
+                            :rows="2"
+                            auto-resize
+                        />
+                        <Input
+                            id="tpl-left-name"
+                            v-model="form.config.left_signer_name"
+                            label="Nama Kiri (kosongkan = profil sekolah)"
+                        />
+                        <Input
+                            id="tpl-right-name"
+                            v-model="form.config.right_signer_name"
+                            label="Nama Kanan (kosongkan = profil sekolah)"
+                        />
                     </div>
 
-                    <div>
-                        <label for="tpl-subtitle" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Subjudul Dokumen</label>
-                        <input id="tpl-subtitle" v-model="form.config.subtitle" type="text" class="attio-input" />
-                    </div>
+                    <Input
+                        id="tpl-footer"
+                        v-model="form.config.footer_note"
+                        label="Catatan Kaki (Footer)"
+                        placeholder="Opsional"
+                    />
 
-                    <div class="border border-[var(--border-default)] rounded-lg p-3 bg-[var(--bg-sidebar)] space-y-2">
-                        <div class="text-[12px] font-semibold">Bagian yang Ditampilkan</div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12.5px]">
-                            <label v-for="opt in toggleItems" :key="opt.key" class="flex items-center gap-2 cursor-pointer">
-                                <input v-model="form.config[opt.key]" type="checkbox" class="accent-[#266df0]" />
-                                <span>{{ opt.label }}</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label for="tpl-left-label" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Label Tanda Tangan Kiri</label>
-                            <textarea id="tpl-left-label" v-model="form.config.left_signer_label" rows="2" class="attio-input" />
-                        </div>
-                        <div>
-                            <label for="tpl-right-label" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Label Tanda Tangan Kanan</label>
-                            <textarea id="tpl-right-label" v-model="form.config.right_signer_label" rows="2" class="attio-input" />
-                        </div>
-                        <div>
-                            <label for="tpl-left-name" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Nama Kiri (kosongkan = profil sekolah)</label>
-                            <input id="tpl-left-name" v-model="form.config.left_signer_name" type="text" class="attio-input" />
-                        </div>
-                        <div>
-                            <label for="tpl-right-name" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Nama Kanan (kosongkan = profil sekolah)</label>
-                            <input id="tpl-right-name" v-model="form.config.right_signer_name" type="text" class="attio-input" />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="tpl-footer" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Catatan Kaki (Footer)</label>
-                        <input id="tpl-footer" v-model="form.config.footer_note" type="text" class="attio-input" placeholder="Opsional" />
-                    </div>
-
-                    <label class="flex items-center gap-2 text-[13px] cursor-pointer">
-                        <input v-model="form.is_default" type="checkbox" class="accent-[#266df0]" />
-                        <span>Jadikan template default</span>
-                    </label>
-                    <p v-if="form.errors.is_default" class="text-[12px] text-[var(--danger-fg)]">{{ form.errors.is_default }}</p>
-
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" class="attio-btn-secondary" @click="showModal = false">Batal</button>
-                        <button type="submit" :disabled="form.processing" class="attio-btn-primary">Simpan</button>
+                    <div class="space-y-1">
+                        <Switch id="tpl-default" v-model="form.is_default" label="Jadikan template default" />
+                        <p v-if="form.errors.is_default" role="alert" class="text-[12px] text-[var(--danger-fg)]">{{ form.errors.is_default }}</p>
                     </div>
                 </form>
-            </div>
+
+                <template #footer>
+                    <Button variant="secondary" @click="showModal = false">Batal</Button>
+                    <Button type="submit" form="report-template-form" variant="primary" :loading="form.processing">Simpan</Button>
+                </template>
+            </Modal>
+
+            <AlertDialog
+                :open="deletingItem !== null"
+                title="Hapus Template Laporan?"
+                :description="deletingItem ? `Template &quot;${deletingItem.name}&quot; akan dihapus permanen.` : ''"
+                confirm-label="Ya, Hapus"
+                @cancel="deletingItem = null"
+                @confirm="confirmDestroy"
+            />
         </div>
     </SettingsLayout>
 </template>

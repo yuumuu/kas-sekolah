@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge, Button, Card, CurrencyInput, Input, Switch, UiSelect } from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import type { AppSettings } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
@@ -20,6 +21,11 @@ const form = useForm({
     ocr_draft_retention_days: props.setting.ocr_draft_retention_days,
 });
 
+const negativePolicyOptions = [
+    { value: 'warn', label: 'Peringatan & Konfirmasi (Default)' },
+    { value: 'block', label: 'Blokir Simpan' },
+];
+
 function submit() {
     form.put(route('settings.general.update'));
 }
@@ -37,73 +43,87 @@ function submit() {
                 </p>
             </div>
 
-            <div class="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="threshold" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                            Ambang Bukti Wajib Kas Keluar (Rp)
-                        </label>
-                        <input id="threshold" v-model.number="form.receipt_required_threshold" type="number" min="0" step="1000" class="attio-input tabular-nums" />
-                        <p class="mt-1 text-[11.5px] text-[var(--text-muted)]">Isi 0 untuk menonaktifkan syarat wajib bukti (BR-13).</p>
-                    </div>
-                    <div>
-                        <label for="neg-policy" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                            Kebijakan Saldo Kas Tunai Negatif (BR-06)
-                        </label>
-                        <select id="neg-policy" v-model="form.cash_negative_policy" class="attio-input">
-                            <option value="warn">Peringatan &amp; Konfirmasi (Default)</option>
-                            <option value="block">Blokir Simpan</option>
-                        </select>
-                    </div>
-                </div>
+            <Card>
+                <template #body>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <CurrencyInput
+                                id="threshold"
+                                :model-value="Number(form.receipt_required_threshold) || 0"
+                                :min="0"
+                                :step="10000"
+                                label="Ambang Bukti Wajib Kas Keluar (Rp)"
+                                hint="Isi 0 untuk menonaktifkan syarat wajib bukti (BR-13)."
+                                @update:model-value="(val) => (form.receipt_required_threshold = val)"
+                            />
+                            <UiSelect
+                                id="neg-policy"
+                                v-model="form.cash_negative_policy"
+                                :options="negativePolicyOptions"
+                                label="Kebijakan Saldo Kas Tunai Negatif (BR-06)"
+                            />
+                        </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                        <label for="max-size" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Maks. Ukuran Berkas (MB)</label>
-                        <input id="max-size" v-model.number="form.max_upload_size_mb" type="number" min="1" max="20" class="attio-input tabular-nums" />
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <Input
+                                id="max-size"
+                                :model-value="String(form.max_upload_size_mb)"
+                                type="number"
+                                label="Maks. Ukuran Berkas (MB)"
+                                tabular-nums
+                                @update:model-value="(val) => (form.max_upload_size_mb = Number(val) || 1)"
+                            />
+                            <Input
+                                id="max-photos"
+                                :model-value="String(form.max_scan_photos)"
+                                type="number"
+                                label="Maks. Foto per Scan"
+                                tabular-nums
+                                @update:model-value="(val) => (form.max_scan_photos = Number(val) || 1)"
+                            />
+                            <Input
+                                id="retention"
+                                :model-value="String(form.ocr_draft_retention_days)"
+                                type="number"
+                                label="Retensi Draf OCR (Hari)"
+                                tabular-nums
+                                @update:model-value="(val) => (form.ocr_draft_retention_days = Number(val) || 1)"
+                            />
+                        </div>
+
+                        <div class="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
+                            <Switch
+                                id="future-date"
+                                v-model="form.allow_future_transaction_date"
+                                label="Izinkan tanggal transaksi di masa depan (BR-08)"
+                                description="Bawaan nonaktif untuk mencegah kesalahan pencatatan."
+                            />
+
+                            <Switch
+                                id="ocr-enabled"
+                                v-model="form.ocr_enabled"
+                                label="Aktifkan pengiriman gambar kuitansi ke layanan OCR cloud (FR-OCR-15)"
+                                description="Aktifkan hanya setelah sekolah menyetujui. Saat nonaktif, seluruh alur unggah foto & isi manual tetap berjalan."
+                            />
+                        </div>
+
+                        <div class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 flex flex-wrap items-center gap-2 text-[12px] text-[var(--text-secondary)]">
+                            <span>Konfigurasi server OCR:</span>
+                            <Badge variant="neutral" size="sm">driver: {{ ocrDriver }}</Badge>
+                            <Badge variant="neutral" size="sm">mode: {{ ocrExecutionMode }}</Badge>
+                            <Badge variant="brand" size="sm">model: {{ geminiModel }}</Badge>
+                        </div>
                     </div>
-                    <div>
-                        <label for="max-photos" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Maks. Foto per Scan</label>
-                        <input id="max-photos" v-model.number="form.max_scan_photos" type="number" min="1" max="5" class="attio-input tabular-nums" />
+                </template>
+
+                <template #footer>
+                    <div class="w-full flex justify-end">
+                        <Button type="submit" variant="primary" :loading="form.processing">
+                            {{ form.processing ? 'Menyimpan...' : 'Simpan Pengaturan' }}
+                        </Button>
                     </div>
-                    <div>
-                        <label for="retention" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Retensi Draf OCR (Hari)</label>
-                        <input id="retention" v-model.number="form.ocr_draft_retention_days" type="number" min="1" max="90" class="attio-input tabular-nums" />
-                    </div>
-                </div>
-
-                <div class="space-y-3 pt-2 border-t border-[var(--border-subtle)]">
-                    <label class="flex items-start gap-2.5 cursor-pointer">
-                        <input v-model="form.allow_future_transaction_date" type="checkbox" class="mt-0.5 accent-[#266df0]" />
-                        <span>
-                            <span class="block text-[13px] font-medium">Izinkan tanggal transaksi di masa depan (BR-08)</span>
-                            <span class="block text-[11.5px] text-[var(--text-muted)]">Bawaan nonaktif untuk mencegah kesalahan pencatatan.</span>
-                        </span>
-                    </label>
-
-                    <label class="flex items-start gap-2.5 cursor-pointer">
-                        <input v-model="form.ocr_enabled" type="checkbox" class="mt-0.5 accent-[#266df0]" />
-                        <span>
-                            <span class="block text-[13px] font-medium">Aktifkan pengiriman gambar kuitansi ke layanan OCR cloud (FR-OCR-15)</span>
-                            <span class="block text-[11.5px] text-[var(--text-muted)]">
-                                Aktifkan hanya setelah sekolah menyetujui. Saat nonaktif, seluruh alur unggah foto &amp; isi manual tetap berjalan.
-                            </span>
-                        </span>
-                    </label>
-                </div>
-
-                <div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-[12px] text-[var(--text-secondary)]">
-                    Konfigurasi server OCR: driver <strong class="font-mono text-[var(--text-primary)]">{{ ocrDriver }}</strong>,
-                    mode eksekusi <strong class="font-mono text-[var(--text-primary)]">{{ ocrExecutionMode }}</strong>,
-                    model <strong class="font-mono text-[var(--text-primary)]">{{ geminiModel }}</strong>.
-                </div>
-            </div>
-
-            <div class="flex justify-end">
-                <button type="submit" :disabled="form.processing" class="attio-btn-primary">
-                    {{ form.processing ? 'Menyimpan...' : 'Simpan Pengaturan' }}
-                </button>
-            </div>
+                </template>
+            </Card>
         </form>
     </SettingsLayout>
 </template>

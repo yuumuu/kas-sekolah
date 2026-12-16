@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue';
+import {
+    Badge,
+    Button,
+    Card,
+    CurrencyInput,
+    Input,
+    Modal,
+    UiAlert,
+    UiSelect,
+} from '@/components/ui/kit';
 import type { AccountOption, AttachmentItem, CategoryOption, FundSourceOption, SharedData, TransactionType } from '@/types';
 import { formatDateId, formatRupiah } from '@/utils/format';
 import { formatFileSize, isReceiptRequired, isSppRelated } from '@/utils/transactionRules';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { AlertTriangle, Lock } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
 interface EditableTransaction {
@@ -65,10 +76,10 @@ const maxUploadMb = computed(() => page.props.appSettings?.max_upload_size_mb ??
 const form = useForm({
     type: (props.transaction?.type ?? props.defaultType) as TransactionType,
     trx_date: props.transaction?.trx_date ?? props.defaultDate,
-    account_id: props.transaction?.account_id ?? (props.accounts[0]?.id ?? ''),
-    category_id: props.transaction?.category_id ?? '',
-    fund_source_id: props.transaction?.fund_source_id ?? (props.fundSources[0]?.id ?? ''),
-    amount: props.transaction?.amount ?? ('' as number | ''),
+    account_id: (props.transaction?.account_id ?? props.accounts[0]?.id ?? '') as number | '',
+    category_id: (props.transaction?.category_id ?? '') as number | '',
+    fund_source_id: (props.transaction?.fund_source_id ?? props.fundSources[0]?.id ?? '') as number | '',
+    amount: props.transaction?.amount ?? 0,
     description: props.transaction?.description ?? '',
     counterparty: props.transaction?.counterparty ?? '',
     reference_no: props.transaction?.reference_no ?? '',
@@ -85,8 +96,29 @@ const cashNegativeWarning = ref<CashNegativeWarning | null>(null);
 const showWarningModal = ref(false);
 const warningsCheckError = ref<string | null>(null);
 
+const accountOptions = computed(() =>
+    props.accounts.map((acc) => ({
+        value: String(acc.id),
+        label: `${acc.name}${!acc.is_active ? ' (Nonaktif)' : ''}`,
+    })),
+);
+
 const filteredCategories = computed(() =>
     props.categories.filter((cat) => cat.type === form.type),
+);
+
+const categoryOptions = computed(() =>
+    filteredCategories.value.map((cat) => ({
+        value: String(cat.id),
+        label: `${cat.name}${!cat.is_active ? ' (Nonaktif)' : ''}`,
+    })),
+);
+
+const fundSourceOptions = computed(() =>
+    props.fundSources.map((src) => ({
+        value: String(src.id),
+        label: `${src.name}${!src.is_active ? ' (Nonaktif)' : ''}`,
+    })),
 );
 
 const selectedCategory = computed(() =>
@@ -253,336 +285,308 @@ const formErrorList = computed(() => {
 
 <template>
     <div class="max-w-3xl mx-auto p-4 md:p-6 space-y-5">
-        <div
+        <UiAlert
             v-if="isPeriodClosed"
-            class="flex items-start gap-2.5 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-4 py-3 text-[13px] text-[var(--warn-fg)]"
+            variant="warning"
+            title="Periode transaksi ini sudah ditutup (BR-04)"
         >
-            <AppIcon name="lock" :size="18" class="shrink-0 mt-0.5" />
-            <div>
-                <p class="font-semibold">Periode transaksi ini sudah ditutup (BR-04).</p>
-                <p class="text-[12px] opacity-90">Buka kembali periode terlebih dahulu bila ingin mengubah atau menambah transaksi.</p>
+            <div class="flex items-start gap-2">
+                <Lock class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>Buka kembali periode terlebih dahulu bila ingin mengubah atau menambah transaksi.</span>
             </div>
-        </div>
+        </UiAlert>
 
-        <div
-            v-if="warningsCheckError"
-            class="rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2 text-[12px] text-[var(--text-secondary)]"
-        >
+        <UiAlert v-if="warningsCheckError" variant="info">
             {{ warningsCheckError }}
-        </div>
+        </UiAlert>
 
-        <div
+        <UiAlert
             v-if="formErrorList.length > 0"
-            class="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-[12.5px] text-[var(--danger-fg)] space-y-1"
-            role="alert"
+            variant="danger"
+            title="Mohon periksa kembali isian berikut:"
         >
-            <div class="font-semibold">Mohon periksa kembali isian berikut:</div>
-            <ul class="list-disc list-inside space-y-0.5">
+            <ul class="list-disc list-inside space-y-0.5 mt-1">
                 <li v-for="[field, message] in formErrorList" :key="field">{{ message }}</li>
             </ul>
-        </div>
+        </UiAlert>
 
-        <form class="border border-[var(--border-default)] rounded-xl bg-[var(--bg-surface)] overflow-hidden" @submit.prevent="onSubmit">
-            <!-- Jenis Transaksi -->
-            <div class="p-4 border-b border-[var(--border-default)] bg-[var(--bg-sidebar)] flex flex-wrap items-center justify-between gap-3">
-                <div class="inline-flex rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5">
-                    <button
-                        type="button"
-                        class="px-3.5 py-1.5 rounded-md text-[13px] font-semibold transition inline-flex items-center gap-1.5"
-                        :class="form.type === 'in'
-                            ? 'bg-[var(--in-bg)] text-[var(--in-fg)] border border-[var(--in-border)]'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
-                        @click="form.type = 'in'"
-                    >
-                        <AppIcon name="cash-in" :size="16" />
-                        Kas Masuk
-                    </button>
-                    <button
-                        type="button"
-                        class="px-3.5 py-1.5 rounded-md text-[13px] font-semibold transition inline-flex items-center gap-1.5"
-                        :class="form.type === 'out'
-                            ? 'bg-[var(--out-bg)] text-[var(--out-fg)] border border-[var(--out-border)]'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
-                        @click="form.type = 'out'"
-                    >
-                        <AppIcon name="cash-out" :size="16" />
-                        Kas Keluar
-                    </button>
-                </div>
-
-                <span
-                    v-if="receiptRequired"
-                    class="inline-flex items-center gap-1.5 rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--warn-fg)]"
-                >
-                    <AppIcon name="warning" :size="14" />
-                    Bukti Wajib (≥ {{ formatRupiah(receiptThreshold) }})
-                </span>
-            </div>
-
-            <div class="p-4 md:p-5 space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="trx-date" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Tanggal Transaksi *</label>
-                        <input id="trx-date" v-model="form.trx_date" type="date" required class="attio-input tabular-nums" :disabled="isPeriodClosed" />
-                        <p v-if="form.errors.trx_date" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.trx_date }}</p>
-                    </div>
-                    <div>
-                        <label for="trx-amount" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Nominal (Rp bulat) *</label>
-                        <input
-                            id="trx-amount"
-                            v-model="form.amount"
-                            type="number"
-                            min="1"
-                            step="1"
-                            required
-                            placeholder="Contoh: 150000"
-                            class="attio-input tabular-nums font-semibold"
-                            :disabled="isPeriodClosed"
-                        />
-                        <p v-if="numericAmount > 0" class="mt-1 text-[11.5px] text-[var(--text-muted)] tabular-nums">
-                            Terbaca: {{ formatRupiah(numericAmount) }}
-                        </p>
-                        <p v-if="form.errors.amount" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.amount }}</p>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                        <label for="trx-account" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Akun Kas / Rekening *</label>
-                        <select id="trx-account" v-model="form.account_id" required class="attio-input" :disabled="isPeriodClosed">
-                            <option value="" disabled>Pilih akun…</option>
-                            <option v-for="acc in accounts" :key="acc.id" :value="acc.id">
-                                {{ acc.name }}{{ !acc.is_active ? ' (Nonaktif)' : '' }}
-                            </option>
-                        </select>
-                        <p v-if="form.errors.account_id" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.account_id }}</p>
-                    </div>
-
-                    <div>
-                        <label for="trx-category" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Kategori *</label>
-                        <select id="trx-category" v-model="form.category_id" required class="attio-input" :disabled="isPeriodClosed">
-                            <option value="" disabled>Pilih kategori…</option>
-                            <option v-for="cat in filteredCategories" :key="cat.id" :value="cat.id">
-                                {{ cat.name }}{{ !cat.is_active ? ' (Nonaktif)' : '' }}
-                            </option>
-                        </select>
-                        <p v-if="form.errors.category_id" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.category_id }}</p>
-                    </div>
-
-                    <div>
-                        <label for="trx-fund" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Sumber Dana * (BR-10)</label>
-                        <select id="trx-fund" v-model="form.fund_source_id" required class="attio-input" :disabled="isPeriodClosed">
-                            <option value="" disabled>Pilih sumber dana…</option>
-                            <option v-for="src in fundSources" :key="src.id" :value="src.id">
-                                {{ src.name }}{{ !src.is_active ? ' (Nonaktif)' : '' }}
-                            </option>
-                        </select>
-                        <p v-if="form.errors.fund_source_id" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.fund_source_id }}</p>
-                    </div>
-                </div>
-
-                <div
-                    v-if="showSppHint"
-                    class="rounded-md border border-[var(--brand-accent-border)] bg-[var(--brand-accent-soft)] px-3 py-2 text-[12px] text-[var(--link-fg)]"
-                >
-                    Catatan BR-14: Penerimaan SPP dicatat agregat per hari sebagai kas masuk biasa (bukan per siswa).
-                </div>
-
-                <div>
-                    <label for="trx-description" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Keterangan / Uraian *</label>
-                    <input
-                        id="trx-description"
-                        v-model="form.description"
-                        type="text"
-                        required
-                        maxlength="500"
-                        placeholder="Contoh: Pembelian kertas HVS & spidol papan tulis"
-                        class="attio-input"
-                        :disabled="isPeriodClosed"
-                    />
-                    <p v-if="form.errors.description" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.description }}</p>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="trx-counterparty" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                            {{ form.type === 'out' ? 'Penerima / Nama Toko' : 'Penyetor / Pihak Terkait (Opsional)' }}
-                        </label>
-                        <input
-                            id="trx-counterparty"
-                            v-model="form.counterparty"
-                            type="text"
-                            maxlength="150"
-                            placeholder="Contoh: Toko ATK Harapan"
-                            class="attio-input"
-                            :disabled="isPeriodClosed"
-                        />
-                        <p v-if="form.errors.counterparty" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.counterparty }}</p>
-                    </div>
-                    <div>
-                        <label for="trx-ref" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Nomor Bukti / Referensi (Opsional)</label>
-                        <input
-                            id="trx-ref"
-                            v-model="form.reference_no"
-                            type="text"
-                            maxlength="100"
-                            placeholder="Contoh: BKK-2612-001"
-                            class="attio-input font-mono"
-                            :disabled="isPeriodClosed"
-                        />
-                        <p v-if="form.errors.reference_no" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.reference_no }}</p>
-                    </div>
-                </div>
-
-                <!-- Lampiran Bukti -->
-                <div class="pt-2 border-t border-[var(--border-subtle)] space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <label for="trx-files" class="text-[12.5px] font-semibold text-[var(--text-primary)]">
-                            Lampiran Bukti (JPG, PNG, WebP, PDF · maks {{ maxUploadMb }} MB/berkas)
-                        </label>
-                        <span class="text-[11.5px] text-[var(--text-muted)]">
-                            {{ activeAttachmentCount }} berkas terlampir
-                        </span>
-                    </div>
-
-                    <input
-                        id="trx-files"
-                        type="file"
-                        multiple
-                        accept="image/jpeg,image/png,image/webp,application/pdf"
-                        class="block w-full text-[12.5px] text-[var(--text-secondary)] file:mr-3 file:rounded-md file:border file:border-[var(--border-default)] file:bg-[var(--bg-subtle)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--text-primary)] hover:file:bg-[var(--bg-hover)]"
-                        :disabled="isPeriodClosed"
-                        @change="handleFileSelection"
-                    />
-                    <p v-if="form.errors.attachments" class="text-[12px] text-[var(--danger-fg)]">{{ form.errors.attachments }}</p>
-
-                    <!-- Daftar lampiran lama (mode edit) -->
-                    <div v-if="existingAttachments.length > 0" class="space-y-1.5">
-                        <div class="text-[11.5px] font-medium text-[var(--text-muted)]">Lampiran tersimpan:</div>
-                        <div
-                            v-for="att in existingAttachments"
-                            :key="att.id"
-                            class="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-[12.5px]"
-                            :class="form.remove_attachment_ids.includes(att.id)
-                                ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] line-through opacity-75'
-                                : 'border-[var(--border-default)] bg-[var(--bg-subtle)]'"
-                        >
-                            <div class="min-w-0">
-                                <a :href="att.url" target="_blank" rel="noopener" class="font-medium text-[var(--link-fg)] hover:underline truncate block">
-                                    {{ att.original_name }}
-                                </a>
-                                <span class="text-[11px] text-[var(--text-muted)]">{{ formatFileSize(att.size) }}</span>
-                            </div>
+        <form @submit.prevent="onSubmit">
+            <Card>
+                <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="inline-flex rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5">
                             <button
                                 type="button"
-                                class="text-[11.5px] font-medium shrink-0 px-2 py-1 rounded border border-[var(--border-default)] bg-[var(--bg-surface)]"
-                                @click="toggleRemoveExisting(att.id)"
+                                class="px-3.5 py-1.5 rounded-[var(--radius-sm)] text-[13px] font-semibold transition inline-flex items-center gap-1.5"
+                                :class="form.type === 'in'
+                                    ? 'bg-[var(--in-bg)] text-[var(--in-fg)] border border-[var(--in-border)]'
+                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                                @click="form.type = 'in'"
                             >
-                                {{ form.remove_attachment_ids.includes(att.id) ? 'Batalkan hapus' : 'Hapus' }}
+                                <AppIcon name="cash-in" :size="16" />
+                                Kas Masuk
+                            </button>
+                            <button
+                                type="button"
+                                class="px-3.5 py-1.5 rounded-[var(--radius-sm)] text-[13px] font-semibold transition inline-flex items-center gap-1.5"
+                                :class="form.type === 'out'
+                                    ? 'bg-[var(--out-bg)] text-[var(--out-fg)] border border-[var(--out-border)]'
+                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                                @click="form.type = 'out'"
+                            >
+                                <AppIcon name="cash-out" :size="16" />
+                                Kas Keluar
                             </button>
                         </div>
-                    </div>
 
-                    <!-- Daftar berkas baru dipilih -->
-                    <div v-if="newFiles.length > 0" class="space-y-1.5">
-                        <div class="text-[11.5px] font-medium text-[var(--text-muted)]">Berkas baru yang akan diunggah:</div>
-                        <div
-                            v-for="(file, idx) in newFiles"
-                            :key="`${file.name}-${idx}`"
-                            class="flex items-center justify-between gap-2 rounded-md border border-[var(--in-border)] bg-[var(--in-bg)] px-3 py-2 text-[12.5px]"
-                        >
-                            <div class="min-w-0">
-                                <span class="font-medium text-[var(--text-primary)] truncate block">{{ file.name }}</span>
-                                <span class="text-[11px] text-[var(--text-secondary)]">{{ formatFileSize(file.size) }}</span>
+                        <Badge v-if="receiptRequired" variant="warning" size="md">
+                            <AlertTriangle class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>Bukti Wajib (≥ {{ formatRupiah(receiptThreshold) }})</span>
+                        </Badge>
+                    </div>
+                </template>
+
+                <template #body>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <Input
+                                id="trx-date"
+                                v-model="form.trx_date"
+                                type="date"
+                                label="Tanggal Transaksi"
+                                required
+                                tabular-nums
+                                :disabled="isPeriodClosed"
+                                :error="form.errors.trx_date"
+                            />
+                            <CurrencyInput
+                                id="trx-amount"
+                                :model-value="numericAmount"
+                                :min="0"
+                                :step="10000"
+                                :show-stepper="false"
+                                label="Nominal (Rp bulat)"
+                                required
+                                :disabled="isPeriodClosed"
+                                :error="form.errors.amount"
+                                :hint="numericAmount > 0 ? `Terbaca: ${formatRupiah(numericAmount)}` : 'Masukkan nominal bulat tanpa desimal.'"
+                                @update:model-value="(val) => (form.amount = val)"
+                            />
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <UiSelect
+                                id="trx-account"
+                                :model-value="String(form.account_id)"
+                                :options="accountOptions"
+                                label="Akun Kas / Rekening"
+                                placeholder="Pilih akun..."
+                                required
+                                :disabled="isPeriodClosed"
+                                :error="form.errors.account_id"
+                                @update:model-value="(val) => (form.account_id = val === '' ? '' : Number(val))"
+                            />
+
+                            <UiSelect
+                                id="trx-category"
+                                :model-value="String(form.category_id)"
+                                :options="categoryOptions"
+                                label="Kategori"
+                                placeholder="Pilih kategori..."
+                                required
+                                :disabled="isPeriodClosed"
+                                :error="form.errors.category_id"
+                                @update:model-value="(val) => (form.category_id = val === '' ? '' : Number(val))"
+                            />
+
+                            <UiSelect
+                                id="trx-fund"
+                                :model-value="String(form.fund_source_id)"
+                                :options="fundSourceOptions"
+                                label="Sumber Dana (BR-10)"
+                                placeholder="Pilih sumber dana..."
+                                required
+                                :disabled="isPeriodClosed"
+                                :error="form.errors.fund_source_id"
+                                @update:model-value="(val) => (form.fund_source_id = val === '' ? '' : Number(val))"
+                            />
+                        </div>
+
+                        <UiAlert v-if="showSppHint" variant="info">
+                            Catatan BR-14: Penerimaan SPP dicatat agregat per hari sebagai kas masuk biasa (bukan per siswa).
+                        </UiAlert>
+
+                        <Input
+                            id="trx-description"
+                            v-model="form.description"
+                            label="Keterangan / Uraian"
+                            required
+                            :maxlength="500"
+                            show-count
+                            placeholder="Contoh: Pembelian kertas HVS & spidol papan tulis"
+                            :disabled="isPeriodClosed"
+                            :error="form.errors.description"
+                        />
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <Input
+                                id="trx-counterparty"
+                                v-model="form.counterparty"
+                                :label="form.type === 'out' ? 'Penerima / Nama Toko' : 'Penyetor / Pihak Terkait (Opsional)'"
+                                :maxlength="150"
+                                placeholder="Contoh: Toko ATK Harapan"
+                                :disabled="isPeriodClosed"
+                                :error="form.errors.counterparty"
+                            />
+                            <Input
+                                id="trx-ref"
+                                v-model="form.reference_no"
+                                label="Nomor Bukti / Referensi (Opsional)"
+                                :maxlength="100"
+                                tabular-nums
+                                placeholder="Contoh: BKK-2612-001"
+                                :disabled="isPeriodClosed"
+                                :error="form.errors.reference_no"
+                            />
+                        </div>
+
+                        <!-- Lampiran Bukti -->
+                        <div class="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label for="trx-files" class="text-[12.5px] font-semibold text-[var(--text-primary)]">
+                                    Lampiran Bukti (JPG, PNG, WebP, PDF · maks {{ maxUploadMb }} MB/berkas)
+                                </label>
+                                <span class="text-[11.5px] text-[var(--text-muted)] font-sans tabular-nums">
+                                    {{ activeAttachmentCount }} berkas terlampir
+                                </span>
                             </div>
-                            <button type="button" class="text-[11.5px] font-medium text-[var(--danger-fg)] px-2 py-1" @click="removeNewFile(idx)">
-                                Lepas
-                            </button>
+
+                            <input
+                                id="trx-files"
+                                type="file"
+                                multiple
+                                accept="image/jpeg,image/png,image/webp,application/pdf"
+                                class="block w-full text-[12.5px] text-[var(--text-secondary)] file:mr-3 file:rounded-[var(--radius-sm)] file:border file:border-[var(--border-default)] file:bg-[var(--bg-subtle)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--text-primary)] hover:file:bg-[var(--bg-hover)]"
+                                :disabled="isPeriodClosed"
+                                @change="handleFileSelection"
+                            />
+                            <p v-if="form.errors.attachments" role="alert" class="text-[12px] text-[var(--danger-fg)]">{{ form.errors.attachments }}</p>
+
+                            <!-- Daftar lampiran lama (mode edit) -->
+                            <div v-if="existingAttachments.length > 0" class="space-y-1.5">
+                                <div class="text-[11.5px] font-medium text-[var(--text-muted)]">Lampiran tersimpan:</div>
+                                <div
+                                    v-for="att in existingAttachments"
+                                    :key="att.id"
+                                    class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border px-3 py-2 text-[12.5px]"
+                                    :class="form.remove_attachment_ids.includes(att.id)
+                                        ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] line-through opacity-75'
+                                        : 'border-[var(--border-default)] bg-[var(--bg-subtle)]'"
+                                >
+                                    <div class="min-w-0">
+                                        <a :href="att.url" target="_blank" rel="noopener" class="font-medium text-[var(--link-fg)] hover:underline truncate block">
+                                            {{ att.original_name }}
+                                        </a>
+                                        <span class="text-[11px] text-[var(--text-muted)] font-sans tabular-nums">{{ formatFileSize(att.size) }}</span>
+                                    </div>
+                                    <Button
+                                        size="xs"
+                                        variant="secondary"
+                                        @click="toggleRemoveExisting(att.id)"
+                                    >
+                                        {{ form.remove_attachment_ids.includes(att.id) ? 'Batalkan hapus' : 'Hapus' }}
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <!-- Daftar berkas baru dipilih -->
+                            <div v-if="newFiles.length > 0" class="space-y-1.5">
+                                <div class="text-[11.5px] font-medium text-[var(--text-muted)]">Berkas baru yang akan diunggah:</div>
+                                <div
+                                    v-for="(file, idx) in newFiles"
+                                    :key="`${file.name}-${idx}`"
+                                    class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--in-border)] bg-[var(--in-bg)] px-3 py-2 text-[12.5px]"
+                                >
+                                    <div class="min-w-0">
+                                        <span class="font-medium text-[var(--text-primary)] truncate block">{{ file.name }}</span>
+                                        <span class="text-[11px] text-[var(--text-secondary)] font-sans tabular-nums">{{ formatFileSize(file.size) }}</span>
+                                    </div>
+                                    <Button size="xs" variant="ghost" class="text-[var(--danger-fg)]" @click="removeNewFile(idx)">
+                                        Lepas
+                                    </Button>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </div>
+                </template>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 px-4 md:px-5 py-3 border-t border-[var(--border-default)] bg-[var(--bg-sidebar)]">
-                <Link
-                    :href="mode === 'edit' && transaction ? route('transactions.show', { transaction: transaction.id }) : route('ledger.index')"
-                    class="attio-btn-secondary"
-                >
-                    Batal
-                </Link>
-                <button
-                    type="submit"
-                    class="attio-btn-primary"
-                    :disabled="form.processing || checkingWarnings || isPeriodClosed"
-                >
-                    {{ checkingWarnings ? 'Memeriksa…' : form.processing ? 'Menyimpan…' : mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Transaksi' }}
-                </button>
-            </div>
+                <template #footer>
+                    <div class="w-full flex flex-wrap items-center justify-between gap-2">
+                        <Link :href="mode === 'edit' && transaction ? route('transactions.show', { transaction: transaction.id }) : route('ledger.index')">
+                            <Button variant="secondary" type="button">Batal</Button>
+                        </Link>
+                        <Button
+                            type="submit"
+                            variant="primary"
+                            :loading="form.processing || checkingWarnings"
+                            :disabled="isPeriodClosed"
+                        >
+                            {{ checkingWarnings ? 'Memeriksa...' : form.processing ? 'Menyimpan...' : mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Transaksi' }}
+                        </Button>
+                    </div>
+                </template>
+            </Card>
         </form>
 
         <!-- Modal Peringatan Duplikat (FR-TRX-07) & Kas Tunai Negatif (BR-06) -->
-        <div
-            v-if="showWarningModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="warning-modal-title"
+        <Modal
+            :open="showWarningModal"
+            title="Periksa Sebelum Menyimpan"
+            description="Sistem mendeteksi kondisi penting pada transaksi yang akan disimpan."
+            size="md"
+            @close="showWarningModal = false"
         >
-            <div class="w-full max-w-lg rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4 shadow-xl">
-                <div class="flex items-start gap-2.5">
-                    <AppIcon name="warning" :size="22" class="shrink-0 mt-0.5" />
-                    <div>
-                        <h3 id="warning-modal-title" class="text-base font-semibold">Periksa Sebelum Menyimpan</h3>
-                        <p class="text-[12.5px] text-[var(--text-secondary)]">
-                            Sistem mendeteksi kondisi penting pada transaksi yang akan disimpan.
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Peringatan Duplikat Non-blocking (FR-TRX-07) -->
-                <div
+            <div class="space-y-3">
+                <UiAlert
                     v-if="duplicateWarnings.length > 0"
-                    class="rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] p-3 space-y-2 text-[12.5px] text-[var(--warn-fg)]"
+                    variant="warning"
+                    title="Potensi Duplikat Terdeteksi (FR-TRX-07 — Tidak Memblokir)"
                 >
-                    <div class="font-semibold">Potensi Duplikat Terdeteksi (FR-TRX-07 — Tidak Memblokir)</div>
-                    <ul class="space-y-1.5">
-                        <li v-for="(dup, idx) in duplicateWarnings" :key="idx" class="border-t border-[var(--warn-border)]/30 pt-1.5 first:border-t-0 first:pt-0">
+                    <ul class="space-y-1.5 mt-1">
+                        <li
+                            v-for="(dup, idx) in duplicateWarnings"
+                            :key="idx"
+                            class="border-t border-[var(--warn-border)]/30 pt-1.5 first:border-t-0 first:pt-0"
+                        >
                             <div class="font-medium">{{ dup.reason }}</div>
-                            <div class="text-[11.5px] opacity-90 tabular-nums">
+                            <div class="text-[11.5px] opacity-90 font-sans tabular-nums">
                                 {{ formatDateId(dup.trx_date) }} · {{ formatRupiah(dup.amount) }} · {{ dup.counterparty || '—' }} · {{ dup.description }}
                             </div>
                         </li>
                     </ul>
-                </div>
+                </UiAlert>
 
-                <!-- Peringatan / Blokir Kas Tunai Negatif (BR-06) -->
-                <div
+                <UiAlert
                     v-if="cashNegativeWarning"
-                    class="rounded-lg border p-3 space-y-1 text-[12.5px]"
-                    :class="cashNegativeWarning.policy === 'block'
-                        ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger-fg)]'
-                        : 'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-fg)]'"
+                    :variant="cashNegativeWarning.policy === 'block' ? 'danger' : 'warning'"
+                    :title="cashNegativeWarning.policy === 'block' ? 'Diblokir: Saldo Kas Tunai Negatif (BR-06)' : 'Peringatan: Saldo Kas Tunai Negatif (BR-06)'"
                 >
-                    <div class="font-semibold">
-                        {{ cashNegativeWarning.policy === 'block' ? 'Diblokir: Saldo Kas Tunai Negatif (BR-06)' : 'Peringatan: Saldo Kas Tunai Negatif (BR-06)' }}
-                    </div>
-                    <p>{{ cashNegativeWarning.message }}</p>
-                </div>
-
-                <div class="flex flex-wrap justify-end gap-2 pt-1">
-                    <button type="button" class="attio-btn-secondary" @click="showWarningModal = false">
-                        Kembali &amp; Periksa
-                    </button>
-                    <button
-                        v-if="!cashNegativeWarning || cashNegativeWarning.policy !== 'block'"
-                        type="button"
-                        class="attio-btn-primary"
-                        @click="submitActual"
-                    >
-                        {{ cashNegativeWarning ? 'Saya Mengerti, Tetap Simpan' : 'Tetap Simpan' }}
-                    </button>
-                </div>
+                    {{ cashNegativeWarning.message }}
+                </UiAlert>
             </div>
-        </div>
+
+            <template #footer>
+                <Button variant="secondary" @click="showWarningModal = false">
+                    Kembali &amp; Periksa
+                </Button>
+                <Button
+                    v-if="!cashNegativeWarning || cashNegativeWarning.policy !== 'block'"
+                    variant="primary"
+                    @click="submitActual"
+                >
+                    {{ cashNegativeWarning ? 'Saya Mengerti, Tetap Simpan' : 'Tetap Simpan' }}
+                </Button>
+            </template>
+        </Modal>
     </div>
 </template>

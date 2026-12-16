@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import AppIcon from '@/components/AppIcon.vue';
 import PeriodAccountFilterBar from '@/components/ledger/PeriodAccountFilterBar.vue';
+import {
+    AccountingNumber,
+    Badge,
+    Button,
+    StatCard,
+    UiEmptyState,
+} from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, LedgerRow, SharedData } from '@/types';
 import { formatDateId, formatPeriodLabel, formatRupiah } from '@/utils/format';
 import { getFundSourcePillClass } from '@/utils/transactionRules';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { ArrowRight, Plus } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface AccountBalanceRow {
@@ -85,12 +92,13 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
 
     <AppLayout title="Dashboard" icon="dashboard">
         <template #header-actions>
-            <Link
-                v-if="isBendahara"
-                href="/transactions/create"
-                class="attio-btn-primary text-[12px] min-h-[28px] py-0.5 px-2.5"
-            >
-                + Tambah Transaksi
+            <Link v-if="isBendahara" href="/transactions/create">
+                <Button variant="primary" size="sm">
+                    <template #icon-left>
+                        <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+                    </template>
+                    Tambah Transaksi
+                </Button>
             </Link>
         </template>
 
@@ -114,82 +122,66 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                         Seluruh angka dihitung tunggal oleh LedgerService dan identik dengan Buku Kas ({{ summary.posted_count }} transaksi aktif<span v-if="summary.void_count > 0">, {{ summary.void_count }} batal</span>).
                     </p>
                 </div>
-                <Link
-                    :href="`/buku-kas?period=${summary.period}${summary.account_id ? `&account_id=${summary.account_id}` : ''}`"
-                    class="attio-btn-secondary text-[12px]"
-                >
-                    Lihat Buku Kas →
+                <Link :href="`/buku-kas?period=${summary.period}${summary.account_id ? `&account_id=${summary.account_id}` : ''}`">
+                    <Button variant="secondary" size="sm">
+                        Lihat Buku Kas
+                        <template #icon-right>
+                            <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
+                        </template>
+                    </Button>
                 </Link>
             </div>
 
-            <!-- 4 Kartu KPI Hairline ala Attio (FR-LED-03) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[var(--border-default)] rounded-lg bg-[var(--bg-surface)] overflow-hidden">
-                <div class="p-4 border-b sm:border-r lg:border-b-0 border-[var(--border-default)]">
-                    <div class="flex items-center justify-between text-[12px] text-[var(--text-secondary)]">
-                        <span>Saldo Akhir</span>
-                        <AppIcon name="wallet" :size="20" />
-                    </div>
-                    <div
-                        class="mt-2 text-[22px] font-semibold tabular-nums tracking-tight"
-                        :class="summary.closing_balance < 0 ? 'text-[var(--danger-fg)]' : 'text-[var(--text-primary)]'"
-                    >
-                        {{ formatRupiah(summary.closing_balance) }}
-                    </div>
-                </div>
-
-                <div class="p-4 border-b lg:border-r lg:border-b-0 border-[var(--border-default)]">
-                    <div class="flex items-center justify-between text-[12px] text-[var(--text-secondary)]">
-                        <span>Saldo Awal Periode</span>
-                        <AppIcon name="safe" :size="20" />
-                    </div>
-                    <div class="mt-2 text-[22px] font-semibold tabular-nums tracking-tight text-[var(--text-primary)]">
-                        {{ formatRupiah(summary.opening_balance) }}
-                    </div>
-                </div>
-
-                <div class="p-4 border-b sm:border-b-0 sm:border-r border-[var(--border-default)]">
-                    <div class="flex items-center justify-between text-[12px] text-[var(--text-secondary)]">
-                        <span>Kas Masuk</span>
-                        <AppIcon name="plus-circle" :size="20" />
-                    </div>
-                    <div class="mt-2 text-[22px] font-semibold tabular-nums tracking-tight text-[var(--in-fg)]">
-                        {{ formatRupiah(summary.total_in) }}
-                    </div>
-                </div>
-
-                <div class="p-4">
-                    <div class="flex items-center justify-between text-[12px] text-[var(--text-secondary)]">
-                        <span>Kas Keluar</span>
-                        <AppIcon name="minus-circle" :size="20" />
-                    </div>
-                    <div class="mt-2 text-[22px] font-semibold tabular-nums tracking-tight text-[var(--out-fg)]">
-                        {{ formatRupiah(summary.total_out) }}
-                    </div>
-                </div>
+            <!-- 4 Kartu KPI dengan Dual-Icon Sticker (FR-LED-03) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <StatCard
+                    title="Saldo Akhir"
+                    :value="formatRupiah(summary.closing_balance)"
+                    :tone="summary.closing_balance < 0 ? 'danger' : 'brand'"
+                    sticker="wallet"
+                />
+                <StatCard
+                    title="Saldo Awal Periode"
+                    :value="formatRupiah(summary.opening_balance)"
+                    tone="neutral"
+                    sticker="safe"
+                />
+                <StatCard
+                    title="Kas Masuk"
+                    :value="formatRupiah(summary.total_in)"
+                    tone="success"
+                    sticker="plus-circle"
+                />
+                <StatCard
+                    title="Kas Keluar"
+                    :value="formatRupiah(summary.total_out)"
+                    tone="danger"
+                    sticker="minus-circle"
+                />
             </div>
 
             <!-- Grid Grafik Arus Kas & Saldo per Akun -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <!-- Grafik Batang Arus Kas (Mingguan / 6 Bulan) -->
-                <section class="lg:col-span-2 border border-[var(--border-default)] rounded-lg bg-[var(--bg-surface)] p-4 flex flex-col gap-4">
+                <section class="lg:col-span-2 border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] p-4 flex flex-col gap-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 class="text-[13.5px] font-semibold">Grafik Arus Kas</h3>
                             <p class="text-[11.5px] text-[var(--text-muted)]">Perbandingan penerimaan dan pengeluaran aktif (tanpa transaksi void).</p>
                         </div>
-                        <div class="inline-flex rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] p-0.5 text-[11.5px]">
+                        <div class="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-0.5 text-[11.5px]">
                             <button
                                 type="button"
-                                class="px-2.5 py-1 rounded font-medium transition"
-                                :class="chartMode === 'weekly' ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'"
+                                class="px-2.5 py-1 rounded-[var(--radius-xs)] font-medium transition"
+                                :class="chartMode === 'weekly' ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-attio-xs' : 'text-[var(--text-secondary)]'"
                                 @click="chartMode = 'weekly'"
                             >
                                 Mingguan
                             </button>
                             <button
                                 type="button"
-                                class="px-2.5 py-1 rounded font-medium transition"
-                                :class="chartMode === 'monthly' ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'"
+                                class="px-2.5 py-1 rounded-[var(--radius-xs)] font-medium transition"
+                                :class="chartMode === 'monthly' ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-attio-xs' : 'text-[var(--text-secondary)]'"
                                 @click="chartMode = 'monthly'"
                             >
                                 6 Bulan
@@ -232,10 +224,10 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                             <div class="text-[11.5px] font-medium text-[var(--text-primary)] truncate">
                                 {{ item.short_label ?? item.label }}
                             </div>
-                            <div class="text-[10.5px] text-[var(--in-fg)] tabular-nums truncate">
+                            <div class="text-[10.5px] text-[var(--in-fg)] font-sans tabular-nums truncate">
                                 +{{ formatRupiah(item.total_in) }}
                             </div>
-                            <div class="text-[10.5px] text-[var(--out-fg)] tabular-nums truncate">
+                            <div class="text-[10.5px] text-[var(--out-fg)] font-sans tabular-nums truncate">
                                 -{{ formatRupiah(item.total_out) }}
                             </div>
                         </div>
@@ -243,15 +235,16 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                 </section>
 
                 <!-- Saldo per Akun -->
-                <section class="border border-[var(--border-default)] rounded-lg bg-[var(--bg-surface)] overflow-hidden flex flex-col">
+                <section class="border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] overflow-hidden flex flex-col">
                     <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-sidebar)]">
                         <h3 class="text-[13.5px] font-semibold">Saldo per Akun</h3>
                         <Link
                             v-if="isBendahara"
                             :href="route('settings.accounts.index')"
-                            class="text-[11.5px] font-medium text-[var(--link-fg)] hover:underline"
+                            class="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--link-fg)] hover:underline"
                         >
-                            Kelola →
+                            <span>Kelola</span>
+                            <ArrowRight class="w-3 h-3" aria-hidden="true" />
                         </Link>
                     </div>
                     <div class="divide-y divide-[var(--border-subtle)] flex-1">
@@ -269,14 +262,15 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                                     />
                                     <span class="truncate">{{ acc.name }}</span>
                                 </span>
-                                <span
-                                    class="text-[13.5px] font-semibold tabular-nums shrink-0"
-                                    :class="acc.closing_balance < 0 ? 'text-[var(--danger-fg)]' : 'text-[var(--text-primary)]'"
-                                >
-                                    {{ formatRupiah(acc.closing_balance) }}
-                                </span>
+                                <AccountingNumber
+                                    :value="acc.closing_balance"
+                                    negative-format="minus"
+                                    bold
+                                    :color-mode="acc.closing_balance < 0 ? 'expense' : 'none'"
+                                    class="text-[13.5px] shrink-0"
+                                />
                             </div>
-                            <div class="mt-1 flex items-center justify-between text-[11px] text-[var(--text-muted)] tabular-nums">
+                            <div class="mt-1 flex items-center justify-between text-[11px] text-[var(--text-muted)] font-sans tabular-nums">
                                 <span>{{ acc.type === 'bank' ? 'Rekening' : 'Kas Tunai' }}</span>
                                 <span>+{{ formatRupiah(acc.period_in) }} / -{{ formatRupiah(acc.period_out) }}</span>
                             </div>
@@ -286,23 +280,35 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
             </div>
 
             <!-- Transaksi Terbaru Periode -->
-            <section class="border border-[var(--border-default)] rounded-lg overflow-hidden bg-[var(--bg-canvas)]">
+            <section class="border border-[var(--border-default)] rounded-[var(--radius-lg)] overflow-hidden bg-[var(--bg-canvas)]">
                 <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-sidebar)]">
                     <h3 class="text-[13.5px] font-semibold">Transaksi Terbaru Periode Ini</h3>
                     <Link
                         :href="`/buku-kas?period=${summary.period}${summary.account_id ? `&account_id=${summary.account_id}` : ''}`"
-                        class="text-[12px] font-medium text-[var(--link-fg)] hover:underline"
+                        class="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--link-fg)] hover:underline"
                     >
-                        Semua transaksi →
+                        <span>Semua transaksi</span>
+                        <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
                     </Link>
                 </div>
 
-                <div v-if="summary.recent_transactions.length === 0" class="py-10 px-4 text-center flex flex-col items-center gap-2">
-                    <AppIcon name="empty-folder" :size="56" />
-                    <div class="text-[13.5px] font-semibold">Belum ada transaksi pada periode ini</div>
-                    <p class="text-[12px] text-[var(--text-secondary)]">Catat kas masuk atau kas keluar untuk mulai memantau saldo berjalan.</p>
-                    <Link v-if="isBendahara" href="/transactions/create" class="attio-btn-primary mt-1">+ Tambah Transaksi</Link>
-                </div>
+                <UiEmptyState
+                    v-if="summary.recent_transactions.length === 0"
+                    title="Belum ada transaksi pada periode ini"
+                    description="Catat kas masuk atau kas keluar untuk mulai memantau saldo berjalan."
+                    sticker="empty-folder"
+                >
+                    <template v-if="isBendahara" #action>
+                        <Link href="/transactions/create">
+                            <Button variant="primary" size="sm">
+                                <template #icon-left>
+                                    <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+                                </template>
+                                Tambah Transaksi
+                            </Button>
+                        </Link>
+                    </template>
+                </UiEmptyState>
 
                 <div v-else class="overflow-x-auto">
                     <table class="attio-grid">
@@ -323,8 +329,8 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                                 :key="row.id"
                                 :class="row.status === 'void' ? 'opacity-60 line-through text-[var(--text-muted)]' : ''"
                             >
-                                <td class="tabular-nums whitespace-nowrap">{{ formatDateId(row.trx_date) }}</td>
-                                <td class="font-mono text-[12px] whitespace-nowrap">
+                                <td class="font-sans tabular-nums whitespace-nowrap">{{ formatDateId(row.trx_date) }}</td>
+                                <td class="font-sans tabular-nums text-[12px] font-medium whitespace-nowrap">
                                     <Link :href="`/transactions/${row.id}`" class="text-[var(--link-fg)] hover:underline">
                                         {{ row.reference_no || `#${row.id}` }}
                                     </Link>
@@ -336,22 +342,32 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                                 </td>
                                 <td class="whitespace-nowrap text-[var(--text-secondary)]">{{ row.account?.name ?? '—' }}</td>
                                 <td class="whitespace-nowrap">
-                                    <span
+                                    <Badge
                                         v-if="row.fund_source"
-                                        class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium"
+                                        variant="neutral"
+                                        size="sm"
                                         :class="getFundSourcePillClass(row.fund_source.name)"
                                     >
                                         {{ row.fund_source.name }}
-                                    </span>
+                                    </Badge>
                                 </td>
-                                <td
-                                    class="text-right tabular-nums font-semibold whitespace-nowrap"
-                                    :class="row.status === 'void' ? '' : row.type === 'in' ? 'text-[var(--in-fg)]' : 'text-[var(--out-fg)]'"
-                                >
-                                    {{ row.type === 'in' ? '+' : '-' }}{{ formatRupiah(row.amount) }}
+                                <td class="text-right whitespace-nowrap">
+                                    <AccountingNumber
+                                        :value="row.type === 'in' ? row.amount : -row.amount"
+                                        negative-format="minus"
+                                        show-sign
+                                        bold
+                                        :color-mode="row.status === 'void' ? 'none' : row.type === 'in' ? 'income' : 'expense'"
+                                        class="w-full"
+                                    />
                                 </td>
-                                <td class="text-right tabular-nums font-medium whitespace-nowrap">
-                                    {{ row.running_balance !== null ? formatRupiah(row.running_balance) : '—' }}
+                                <td class="text-right whitespace-nowrap">
+                                    <AccountingNumber
+                                        :value="row.running_balance"
+                                        negative-format="minus"
+                                        bold
+                                        class="w-full"
+                                    />
                                 </td>
                             </tr>
                         </tbody>

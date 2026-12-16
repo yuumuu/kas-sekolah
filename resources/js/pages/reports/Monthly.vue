@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import AppIcon from '@/components/AppIcon.vue';
 import PeriodAccountFilterBar from '@/components/ledger/PeriodAccountFilterBar.vue';
+import { Button, UiSelect } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, LedgerRow, SharedData } from '@/types';
 import { formatDateId, formatRupiah } from '@/utils/format';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Download, FileSpreadsheet, Lock, Printer } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 interface TemplateOption {
@@ -90,6 +91,13 @@ const props = defineProps<{
 const page = usePage<SharedData>();
 const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara');
 
+const templateOptions = computed(() =>
+    props.templates.map((tpl) => ({
+        value: String(tpl.id),
+        label: `${tpl.name}${tpl.is_default ? ' (Default)' : ''}`,
+    })),
+);
+
 function applyFilters(nextPeriod: string, nextAccountId: number | null, nextTemplateId: number | null) {
     const query: Record<string, string | number> = { period: nextPeriod };
     if (nextAccountId !== null) query.account_id = nextAccountId;
@@ -97,8 +105,7 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null, nextTemp
     router.get('/laporan/bulanan', query, { preserveState: true, preserveScroll: true });
 }
 
-function onTemplateChange(event: Event) {
-    const raw = (event.target as HTMLSelectElement).value;
+function onTemplateChange(raw: string) {
     applyFilters(props.filters.period, props.filters.account_id, raw === '' ? null : Number(raw));
 }
 
@@ -123,19 +130,14 @@ function printReport() {
     <AppLayout title="Laporan Bulanan" icon="report">
         <!-- Toolbar Aksi (Disembunyikan saat cetak — FR-RPT-04) -->
         <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-[var(--border-default)] bg-[var(--bg-canvas)] no-print">
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 h-[32px] text-[12px]">
-                    <span class="text-[var(--text-muted)]">Template:</span>
-                    <select
-                        :value="filters.template_id ?? ''"
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="min-w-[200px]">
+                    <UiSelect
+                        :model-value="filters.template_id === null ? '' : String(filters.template_id)"
+                        :options="templateOptions"
                         aria-label="Pilih template laporan"
-                        class="bg-transparent text-[12px] font-medium text-[var(--text-primary)] focus:outline-none pr-1"
-                        @change="onTemplateChange"
-                    >
-                        <option v-for="tpl in templates" :key="tpl.id" :value="tpl.id">
-                            {{ tpl.name }}{{ tpl.is_default ? ' (Default)' : '' }}
-                        </option>
-                    </select>
+                        @update:model-value="onTemplateChange"
+                    />
                 </div>
                 <Link
                     v-if="isBendahara"
@@ -147,14 +149,27 @@ function printReport() {
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" class="attio-btn-secondary" @click="printReport">
+                <Button variant="secondary" size="sm" @click="printReport">
+                    <template #icon-left>
+                        <Printer class="w-3.5 h-3.5" aria-hidden="true" />
+                    </template>
                     Cetak
-                </button>
-                <a :href="exportUrl('excel')" class="attio-btn-secondary">
-                    Unduh Excel (.xlsx)
+                </Button>
+                <a :href="exportUrl('excel')">
+                    <Button variant="secondary" size="sm">
+                        <template #icon-left>
+                            <FileSpreadsheet class="w-3.5 h-3.5" aria-hidden="true" />
+                        </template>
+                        Unduh Excel (.xlsx)
+                    </Button>
                 </a>
-                <a :href="exportUrl('pdf')" class="attio-btn-primary">
-                    Unduh PDF
+                <a :href="exportUrl('pdf')">
+                    <Button variant="primary" size="sm">
+                        <template #icon-left>
+                            <Download class="w-3.5 h-3.5" aria-hidden="true" />
+                        </template>
+                        Unduh PDF
+                    </Button>
                 </a>
             </div>
         </div>
@@ -172,7 +187,7 @@ function printReport() {
 
         <!-- Pratinjau Kertas A4 (Otomatis forced-light saat cetak) -->
         <div class="p-4 md:p-6 bg-[var(--bg-subtle)] print:bg-white print:p-0 flex-1">
-            <article class="max-w-[900px] mx-auto bg-white text-[#1b1d21] border border-[#d0d5dd] shadow-sm print:border-0 print:shadow-none rounded-lg print:rounded-none p-6 md:p-10 space-y-6">
+            <article class="printable-sheet max-w-[900px] mx-auto bg-white text-[#1b1d21] border border-[#d0d5dd] shadow-sm print:border-0 print:shadow-none rounded-lg print:rounded-none p-6 md:p-10 space-y-6">
                 <!-- Kop Sekolah -->
                 <header class="flex items-center gap-4 pb-4 border-b-2 border-[#1b1d21]">
                     <img
@@ -202,13 +217,13 @@ function printReport() {
                 <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-[12.5px] border border-[#e4e7ec] rounded-md p-3 bg-[#fafafa]">
                     <div class="flex gap-2">
                         <dt class="w-28 text-[#667085]">Periode</dt>
-                        <dd class="font-semibold">: {{ report.period_label }} ({{ report.period }})</dd>
+                        <dd class="font-semibold font-sans tabular-nums">: {{ report.period_label }} ({{ report.period }})</dd>
                     </div>
                     <div class="flex gap-2">
                         <dt class="w-28 text-[#667085]">Status Periode</dt>
                         <dd class="font-semibold inline-flex items-center gap-1">
                             :
-                            <AppIcon v-if="report.is_period_closed" name="lock" :size="13" />
+                            <Lock v-if="report.is_period_closed" class="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
                             {{ report.is_period_closed ? 'Tertutup (Terkunci)' : 'Terbuka' }}
                         </dd>
                     </div>
@@ -226,19 +241,19 @@ function printReport() {
                 <div class="grid grid-cols-2 md:grid-cols-4 border border-[#d0d5dd] rounded-md overflow-hidden bg-[#fafafa]">
                     <div class="p-3 border-r border-b md:border-b-0 border-[#d0d5dd]">
                         <div class="text-[11px] uppercase tracking-wide text-[#667085]">Saldo Awal Periode</div>
-                        <div class="mt-1 text-[15px] font-bold tabular-nums">{{ formatRupiah(report.summary.opening_balance) }}</div>
+                        <div class="mt-1 text-[15px] font-bold font-sans tabular-nums">{{ formatRupiah(report.summary.opening_balance) }}</div>
                     </div>
                     <div class="p-3 md:border-r border-b md:border-b-0 border-[#d0d5dd]">
                         <div class="text-[11px] uppercase tracking-wide text-[#667085]">Total Kas Masuk</div>
-                        <div class="mt-1 text-[15px] font-bold tabular-nums text-[#047857]">{{ formatRupiah(report.summary.total_in) }}</div>
+                        <div class="mt-1 text-[15px] font-bold font-sans tabular-nums text-[#047857]">{{ formatRupiah(report.summary.total_in) }}</div>
                     </div>
                     <div class="p-3 border-r border-[#d0d5dd]">
                         <div class="text-[11px] uppercase tracking-wide text-[#667085]">Total Kas Keluar</div>
-                        <div class="mt-1 text-[15px] font-bold tabular-nums text-[#be123c]">{{ formatRupiah(report.summary.total_out) }}</div>
+                        <div class="mt-1 text-[15px] font-bold font-sans tabular-nums text-[#be123c]">{{ formatRupiah(report.summary.total_out) }}</div>
                     </div>
                     <div class="p-3">
                         <div class="text-[11px] uppercase tracking-wide text-[#667085]">Saldo Akhir</div>
-                        <div class="mt-1 text-[15px] font-bold tabular-nums">{{ formatRupiah(report.summary.closing_balance) }}</div>
+                        <div class="mt-1 text-[15px] font-bold font-sans tabular-nums">{{ formatRupiah(report.summary.closing_balance) }}</div>
                     </div>
                 </div>
 
@@ -264,10 +279,10 @@ function printReport() {
                             </thead>
                             <tbody>
                                 <tr v-if="report.config.show_opening_balance" class="bg-[#f9fafb] font-semibold">
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 tabular-nums">{{ report.period }}-01</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-mono text-[10.5px]">SALDO AWAL</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-sans tabular-nums">{{ report.period }}-01</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-sans tabular-nums text-[10.5px]">SALDO AWAL</td>
                                     <td colspan="6" class="border border-[#e4e7ec] px-2 py-1.5">Saldo awal periode {{ report.period_label }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums whitespace-nowrap">{{ formatRupiah(report.summary.opening_balance) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums whitespace-nowrap">{{ formatRupiah(report.summary.opening_balance) }}</td>
                                 </tr>
                                 <tr v-if="report.transactions.length === 0">
                                     <td colspan="9" class="border border-[#e4e7ec] px-2 py-4 text-center text-[#667085]">
@@ -280,8 +295,8 @@ function printReport() {
                                     class="break-inside-avoid"
                                     :class="row.status === 'void' ? 'text-[#64748b] line-through' : ''"
                                 >
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 tabular-nums whitespace-nowrap">{{ formatDateId(row.trx_date) }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-mono text-[10.5px] whitespace-nowrap">{{ row.reference_no || `#${row.id}` }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-sans tabular-nums whitespace-nowrap">{{ formatDateId(row.trx_date) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-sans tabular-nums text-[10.5px] whitespace-nowrap">{{ row.reference_no || `#${row.id}` }}</td>
                                     <td class="border border-[#e4e7ec] px-2 py-1.5">
                                         {{ row.description }}
                                         <span v-if="row.counterparty" class="block text-[10.5px] text-[#667085]">{{ row.counterparty }}</span>
@@ -290,21 +305,21 @@ function printReport() {
                                     <td class="border border-[#e4e7ec] px-2 py-1.5 whitespace-nowrap">{{ row.category?.name ?? '—' }}</td>
                                     <td class="border border-[#e4e7ec] px-2 py-1.5 whitespace-nowrap">{{ row.fund_source?.name ?? '—' }}</td>
                                     <td class="border border-[#e4e7ec] px-2 py-1.5 whitespace-nowrap">{{ row.account?.name ?? '—' }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums whitespace-nowrap" :class="row.type === 'in' && row.status === 'posted' ? 'text-[#047857]' : ''">
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums whitespace-nowrap" :class="row.type === 'in' && row.status === 'posted' ? 'text-[#047857]' : ''">
                                         {{ row.type === 'in' ? formatRupiah(row.amount) : '—' }}
                                     </td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums whitespace-nowrap" :class="row.type === 'out' && row.status === 'posted' ? 'text-[#be123c]' : ''">
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums whitespace-nowrap" :class="row.type === 'out' && row.status === 'posted' ? 'text-[#be123c]' : ''">
                                         {{ row.type === 'out' ? formatRupiah(row.amount) : '—' }}
                                     </td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums font-medium whitespace-nowrap">
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums font-medium whitespace-nowrap">
                                         {{ row.running_balance !== null ? formatRupiah(row.running_balance) : '—' }}
                                     </td>
                                 </tr>
                                 <tr class="bg-[#f4f5f7] font-bold">
                                     <td colspan="6" class="border border-[#d0d5dd] px-2 py-1.5 text-right">Total Periode &amp; Saldo Akhir</td>
-                                    <td class="border border-[#d0d5dd] px-2 py-1.5 text-right tabular-nums text-[#047857] whitespace-nowrap">{{ formatRupiah(report.summary.total_in) }}</td>
-                                    <td class="border border-[#d0d5dd] px-2 py-1.5 text-right tabular-nums text-[#be123c] whitespace-nowrap">{{ formatRupiah(report.summary.total_out) }}</td>
-                                    <td class="border border-[#d0d5dd] px-2 py-1.5 text-right tabular-nums whitespace-nowrap">{{ formatRupiah(report.summary.closing_balance) }}</td>
+                                    <td class="border border-[#d0d5dd] px-2 py-1.5 text-right font-sans tabular-nums text-[#047857] whitespace-nowrap">{{ formatRupiah(report.summary.total_in) }}</td>
+                                    <td class="border border-[#d0d5dd] px-2 py-1.5 text-right font-sans tabular-nums text-[#be123c] whitespace-nowrap">{{ formatRupiah(report.summary.total_out) }}</td>
+                                    <td class="border border-[#d0d5dd] px-2 py-1.5 text-right font-sans tabular-nums whitespace-nowrap">{{ formatRupiah(report.summary.closing_balance) }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -330,8 +345,8 @@ function printReport() {
                             <tr v-for="(item, idx) in report.category_recap" :key="idx">
                                 <td class="border border-[#e4e7ec] px-2 py-1.5">{{ item.type === 'in' ? 'Kas Masuk' : 'Kas Keluar' }}</td>
                                 <td class="border border-[#e4e7ec] px-2 py-1.5">{{ item.category_name }}</td>
-                                <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums">{{ item.count }}</td>
-                                <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums font-medium">{{ formatRupiah(item.total) }}</td>
+                                <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums">{{ item.count }}</td>
+                                <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums font-medium">{{ formatRupiah(item.total) }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -356,10 +371,10 @@ function printReport() {
                                 <tr v-for="acc in report.account_recap" :key="acc.id">
                                     <td class="border border-[#e4e7ec] px-2 py-1.5 font-medium">{{ acc.name }}</td>
                                     <td class="border border-[#e4e7ec] px-2 py-1.5">{{ acc.type === 'bank' ? 'Rekening' : 'Kas Tunai' }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums">{{ formatRupiah(acc.opening_balance) }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums text-[#047857]">{{ formatRupiah(acc.period_in) }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums text-[#be123c]">{{ formatRupiah(acc.period_out) }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums font-bold">{{ formatRupiah(acc.closing_balance) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums">{{ formatRupiah(acc.opening_balance) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums text-[#047857]">{{ formatRupiah(acc.period_in) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums text-[#be123c]">{{ formatRupiah(acc.period_out) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums font-bold">{{ formatRupiah(acc.closing_balance) }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -386,10 +401,10 @@ function printReport() {
                                 </tr>
                                 <tr v-for="(src, idx) in report.fund_source_recap" :key="idx">
                                     <td class="border border-[#e4e7ec] px-2 py-1.5 font-medium">{{ src.fund_source_name }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums">{{ src.count }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums text-[#047857]">{{ formatRupiah(src.total_in) }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums text-[#be123c]">{{ formatRupiah(src.total_out) }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums font-medium">{{ formatRupiah(src.net_flow) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums">{{ src.count }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums text-[#047857]">{{ formatRupiah(src.total_in) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums text-[#be123c]">{{ formatRupiah(src.total_out) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums font-medium">{{ formatRupiah(src.net_flow) }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -418,10 +433,10 @@ function printReport() {
                                     <td colspan="5" class="border border-[#e4e7ec] px-2 py-3 text-center text-[#667085]">Belum ada nomor bukti atau lampiran.</td>
                                 </tr>
                                 <tr v-for="item in report.attachment_list" :key="item.transaction_id">
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-mono text-[11px]">{{ item.reference_no }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 tabular-nums whitespace-nowrap">{{ formatDateId(item.trx_date) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-sans tabular-nums text-[11px]">{{ item.reference_no }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-sans tabular-nums whitespace-nowrap">{{ formatDateId(item.trx_date) }}</td>
                                     <td class="border border-[#e4e7ec] px-2 py-1.5">{{ item.description }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right tabular-nums whitespace-nowrap">{{ formatRupiah(item.amount) }}</td>
+                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums whitespace-nowrap">{{ formatRupiah(item.amount) }}</td>
                                     <td class="border border-[#e4e7ec] px-2 py-1.5 text-[11px]">
                                         <template v-if="item.files.length > 0">
                                             {{ item.files.map((f) => f.original_name).join(', ') }}

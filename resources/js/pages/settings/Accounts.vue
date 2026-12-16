@@ -1,8 +1,20 @@
 <script setup lang="ts">
-import AppIcon from '@/components/AppIcon.vue';
+import {
+    AccountingNumber,
+    AlertDialog,
+    Badge,
+    Button,
+    CurrencyInput,
+    Input,
+    Modal,
+    Switch,
+    UiAlert,
+    UiSelect,
+} from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
-import { formatDateId, formatRupiah } from '@/utils/format';
+import { formatDateId } from '@/utils/format';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { Lock, Plus } from 'lucide-vue-next';
 import { ref } from 'vue';
 
 interface AccountItem {
@@ -22,6 +34,12 @@ defineProps<{
 
 const showModal = ref(false);
 const editing = ref<AccountItem | null>(null);
+const deletingItem = ref<AccountItem | null>(null);
+
+const typeOptions = [
+    { value: 'bank', label: 'Rekening Bank' },
+    { value: 'cash', label: 'Kas Tunai' },
+];
 
 const form = useForm({
     name: '',
@@ -34,6 +52,7 @@ const form = useForm({
 function openCreate() {
     editing.value = null;
     form.reset();
+    form.clearErrors();
     form.type = 'bank';
     form.opening_balance = 0;
     form.opening_date = new Date().toISOString().slice(0, 10);
@@ -43,6 +62,7 @@ function openCreate() {
 
 function openEdit(item: AccountItem) {
     editing.value = item;
+    form.clearErrors();
     form.name = item.name;
     form.type = item.type;
     form.opening_balance = item.opening_balance;
@@ -68,9 +88,11 @@ function submit() {
     }
 }
 
-function destroyItem(item: AccountItem) {
-    if (!confirm(`Hapus akun "${item.name}"?`)) return;
-    router.delete(route('settings.accounts.destroy', { account: item.id }), { preserveScroll: true });
+function confirmDestroy() {
+    if (!deletingItem.value) return;
+    const id = deletingItem.value.id;
+    deletingItem.value = null;
+    router.delete(route('settings.accounts.destroy', { account: id }), { preserveScroll: true });
 }
 </script>
 
@@ -86,10 +108,15 @@ function destroyItem(item: AccountItem) {
                         Saldo awal dan tanggal saldo awal otomatis terkunci setelah ada transaksi apa pun pada akun itu (BR-12).
                     </p>
                 </div>
-                <button type="button" class="attio-btn-primary" @click="openCreate">+ Tambah Akun</button>
+                <Button variant="primary" size="sm" @click="openCreate">
+                    <template #icon-left>
+                        <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+                    </template>
+                    Tambah Akun
+                </Button>
             </div>
 
-            <div class="border border-[var(--border-default)] rounded-lg overflow-hidden">
+            <div class="border border-[var(--border-default)] rounded-[var(--radius-lg)] overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="attio-grid">
                         <thead>
@@ -111,33 +138,34 @@ function destroyItem(item: AccountItem) {
                                     </span>
                                 </td>
                                 <td class="text-[var(--text-secondary)]">{{ acc.type === 'bank' ? 'Rekening Bank' : 'Kas Tunai' }}</td>
-                                <td class="tabular-nums text-[var(--text-secondary)]">{{ formatDateId(acc.opening_date) }}</td>
-                                <td class="text-right tabular-nums font-semibold">
-                                    <span class="inline-flex items-center gap-1.5">
-                                        <AppIcon v-if="acc.is_opening_locked" name="lock" :size="14" title="Saldo awal terkunci (BR-12)" />
-                                        {{ formatRupiah(acc.opening_balance) }}
+                                <td class="font-sans tabular-nums text-[var(--text-secondary)]">{{ formatDateId(acc.opening_date) }}</td>
+                                <td class="text-right">
+                                    <span class="inline-flex items-center justify-end gap-1.5 w-full">
+                                        <Lock
+                                            v-if="acc.is_opening_locked"
+                                            class="w-3.5 h-3.5 text-[var(--warn-fg)] shrink-0"
+                                            aria-label="Saldo awal terkunci (BR-12)"
+                                        />
+                                        <AccountingNumber :value="acc.opening_balance" negative-format="minus" bold />
                                     </span>
                                 </td>
                                 <td>
-                                    <span
-                                        class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11.5px] font-medium"
-                                        :class="acc.is_active
-                                            ? 'border-[var(--in-border)] bg-[var(--in-bg)] text-[var(--in-fg)]'
-                                            : 'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-muted)]'"
-                                    >
+                                    <Badge :variant="acc.is_active ? 'success' : 'neutral'" size="sm" dot>
                                         {{ acc.is_active ? 'Aktif' : 'Nonaktif' }}
-                                    </span>
+                                    </Badge>
                                 </td>
-                                <td class="text-right whitespace-nowrap space-x-1.5">
-                                    <button type="button" class="attio-btn-secondary min-h-[28px] py-0.5 px-2.5 text-[12px]" @click="openEdit(acc)">Ubah</button>
-                                    <button
-                                        v-if="!acc.is_opening_locked"
-                                        type="button"
-                                        class="attio-btn-secondary min-h-[28px] py-0.5 px-2.5 text-[12px] text-[var(--danger-fg)]"
-                                        @click="destroyItem(acc)"
-                                    >
-                                        Hapus
-                                    </button>
+                                <td class="text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <Button size="xs" variant="secondary" @click="openEdit(acc)">Ubah</Button>
+                                        <Button
+                                            v-if="!acc.is_opening_locked"
+                                            size="xs"
+                                            variant="danger"
+                                            @click="deletingItem = acc"
+                                        >
+                                            Hapus
+                                        </Button>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -145,68 +173,76 @@ function destroyItem(item: AccountItem) {
                 </div>
             </div>
 
-            <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-                <form @submit.prevent="submit" class="w-full max-w-md rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4 shadow-xl">
-                    <h3 class="text-base font-semibold">{{ editing ? 'Ubah Akun Kas' : 'Tambah Akun Kas' }}</h3>
+            <Modal
+                :open="showModal"
+                :title="editing ? 'Ubah Akun Kas' : 'Tambah Akun Kas'"
+                size="sm"
+                @close="showModal = false"
+            >
+                <form id="account-form" class="space-y-4" @submit.prevent="submit">
+                    <Input
+                        id="acc-name"
+                        v-model="form.name"
+                        label="Nama Akun"
+                        required
+                        :error="form.errors.name"
+                    />
+                    <UiSelect
+                        id="acc-type"
+                        :model-value="form.type"
+                        :options="typeOptions"
+                        label="Tipe"
+                        required
+                        @update:model-value="(val) => (form.type = val as 'bank' | 'cash')"
+                    />
 
-                    <div>
-                        <label for="acc-name" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Nama Akun *</label>
-                        <input id="acc-name" v-model="form.name" type="text" required class="attio-input" />
-                        <p v-if="form.errors.name" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.name }}</p>
-                    </div>
-                    <div>
-                        <label for="acc-type" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Tipe *</label>
-                        <select id="acc-type" v-model="form.type" class="attio-input">
-                            <option value="bank">Rekening Bank</option>
-                            <option value="cash">Kas Tunai</option>
-                        </select>
-                    </div>
-
-                    <div
-                        v-if="editing?.is_opening_locked"
-                        class="flex items-start gap-2 rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-[12px] text-[var(--warn-fg)]"
-                    >
-                        <AppIcon name="lock" :size="16" class="mt-0.5" />
-                        <span>Saldo awal dan tanggal saldo awal terkunci karena akun sudah memiliki transaksi (BR-12).</span>
-                    </div>
+                    <UiAlert v-if="editing?.is_opening_locked" variant="warning">
+                        <div class="flex items-start gap-2">
+                            <Lock class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>Saldo awal dan tanggal saldo awal terkunci karena akun sudah memiliki transaksi (BR-12).</span>
+                        </div>
+                    </UiAlert>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label for="acc-bal" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Saldo Awal (Rp)</label>
-                            <input
-                                id="acc-bal"
-                                v-model.number="form.opening_balance"
-                                type="number"
-                                min="0"
-                                :readonly="editing?.is_opening_locked"
-                                class="attio-input tabular-nums"
-                            />
-                            <p v-if="form.errors.opening_balance" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.opening_balance }}</p>
-                        </div>
-                        <div>
-                            <label for="acc-date" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Tanggal Saldo Awal</label>
-                            <input
-                                id="acc-date"
-                                v-model="form.opening_date"
-                                type="date"
-                                :readonly="editing?.is_opening_locked"
-                                class="attio-input tabular-nums"
-                            />
-                            <p v-if="form.errors.opening_date" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.opening_date }}</p>
-                        </div>
+                        <CurrencyInput
+                            id="acc-bal"
+                            :model-value="Number(form.opening_balance) || 0"
+                            :min="0"
+                            :step="50000"
+                            :show-stepper="false"
+                            label="Saldo Awal (Rp)"
+                            :readonly="Boolean(editing?.is_opening_locked)"
+                            :error="form.errors.opening_balance"
+                            @update:model-value="(val) => (form.opening_balance = val)"
+                        />
+                        <Input
+                            id="acc-date"
+                            v-model="form.opening_date"
+                            type="date"
+                            label="Tanggal Saldo Awal"
+                            tabular-nums
+                            :readonly="Boolean(editing?.is_opening_locked)"
+                            :error="form.errors.opening_date"
+                        />
                     </div>
 
-                    <label class="flex items-center gap-2 text-[13px] cursor-pointer">
-                        <input v-model="form.is_active" type="checkbox" class="accent-[#266df0]" />
-                        <span>Akun aktif</span>
-                    </label>
-
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" class="attio-btn-secondary" @click="showModal = false">Batal</button>
-                        <button type="submit" :disabled="form.processing" class="attio-btn-primary">Simpan</button>
-                    </div>
+                    <Switch id="acc-active" v-model="form.is_active" label="Akun aktif" />
                 </form>
-            </div>
+
+                <template #footer>
+                    <Button variant="secondary" @click="showModal = false">Batal</Button>
+                    <Button type="submit" form="account-form" variant="primary" :loading="form.processing">Simpan</Button>
+                </template>
+            </Modal>
+
+            <AlertDialog
+                :open="deletingItem !== null"
+                title="Hapus Akun Kas?"
+                :description="deletingItem ? `Akun &quot;${deletingItem.name}&quot; akan dihapus permanen.` : ''"
+                confirm-label="Ya, Hapus"
+                @cancel="deletingItem = null"
+                @confirm="confirmDestroy"
+            />
         </div>
     </SettingsLayout>
 </template>

@@ -1,6 +1,16 @@
 <script setup lang="ts">
+import {
+    AlertDialog,
+    Badge,
+    Button,
+    Input,
+    Modal,
+    Switch,
+    UiSelect,
+} from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { Plus } from 'lucide-vue-next';
 import { ref } from 'vue';
 
 interface CategoryItem {
@@ -18,6 +28,12 @@ defineProps<{
 
 const showModal = ref(false);
 const editing = ref<CategoryItem | null>(null);
+const deletingItem = ref<CategoryItem | null>(null);
+
+const typeOptions = [
+    { value: 'in', label: 'Kas Masuk' },
+    { value: 'out', label: 'Kas Keluar' },
+];
 
 const form = useForm({
     name: '',
@@ -29,6 +45,7 @@ const form = useForm({
 function openCreate() {
     editing.value = null;
     form.reset();
+    form.clearErrors();
     form.type = 'out';
     form.is_active = true;
     showModal.value = true;
@@ -36,6 +53,7 @@ function openCreate() {
 
 function openEdit(item: CategoryItem) {
     editing.value = item;
+    form.clearErrors();
     form.name = item.name;
     form.type = item.type;
     form.parent_id = item.parent_id;
@@ -60,9 +78,11 @@ function submit() {
     }
 }
 
-function destroyItem(item: CategoryItem) {
-    if (!confirm(`Hapus kategori "${item.name}"?`)) return;
-    router.delete(route('settings.categories.destroy', { category: item.id }), { preserveScroll: true });
+function confirmDestroy() {
+    if (!deletingItem.value) return;
+    const id = deletingItem.value.id;
+    deletingItem.value = null;
+    router.delete(route('settings.categories.destroy', { category: id }), { preserveScroll: true });
 }
 </script>
 
@@ -78,10 +98,15 @@ function destroyItem(item: CategoryItem) {
                         Kategori yang sudah terpakai tidak dapat dihapus, hanya dapat dinonaktifkan (BR-07).
                     </p>
                 </div>
-                <button type="button" class="attio-btn-primary" @click="openCreate">+ Tambah Kategori</button>
+                <Button variant="primary" size="sm" @click="openCreate">
+                    <template #icon-left>
+                        <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+                    </template>
+                    Tambah Kategori
+                </Button>
             </div>
 
-            <div class="border border-[var(--border-default)] rounded-lg overflow-hidden">
+            <div class="border border-[var(--border-default)] rounded-[var(--radius-lg)] overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="attio-grid">
                         <thead>
@@ -96,35 +121,27 @@ function destroyItem(item: CategoryItem) {
                             <tr v-for="cat in categories" :key="cat.id">
                                 <td class="font-medium">{{ cat.name }}</td>
                                 <td>
-                                    <span
-                                        class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11.5px] font-medium"
-                                        :class="cat.type === 'in'
-                                            ? 'border-[var(--in-border)] bg-[var(--in-bg)] text-[var(--in-fg)]'
-                                            : 'border-[var(--out-border)] bg-[var(--out-bg)] text-[var(--out-fg)]'"
-                                    >
+                                    <Badge :variant="cat.type === 'in' ? 'success' : 'danger'" size="sm">
                                         {{ cat.type === 'in' ? 'Kas Masuk' : 'Kas Keluar' }}
-                                    </span>
+                                    </Badge>
                                 </td>
                                 <td>
-                                    <span
-                                        class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11.5px] font-medium"
-                                        :class="cat.is_active
-                                            ? 'border-[var(--in-border)] bg-[var(--in-bg)] text-[var(--in-fg)]'
-                                            : 'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-muted)]'"
-                                    >
+                                    <Badge :variant="cat.is_active ? 'success' : 'neutral'" size="sm" dot>
                                         {{ cat.is_active ? 'Aktif' : 'Nonaktif' }}
-                                    </span>
+                                    </Badge>
                                 </td>
-                                <td class="text-right whitespace-nowrap space-x-1.5">
-                                    <button type="button" class="attio-btn-secondary min-h-[28px] py-0.5 px-2.5 text-[12px]" @click="openEdit(cat)">Ubah</button>
-                                    <button
-                                        v-if="!cat.is_used"
-                                        type="button"
-                                        class="attio-btn-secondary min-h-[28px] py-0.5 px-2.5 text-[12px] text-[var(--danger-fg)]"
-                                        @click="destroyItem(cat)"
-                                    >
-                                        Hapus
-                                    </button>
+                                <td class="text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <Button size="xs" variant="secondary" @click="openEdit(cat)">Ubah</Button>
+                                        <Button
+                                            v-if="!cat.is_used"
+                                            size="xs"
+                                            variant="danger"
+                                            @click="deletingItem = cat"
+                                        >
+                                            Hapus
+                                        </Button>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -132,32 +149,47 @@ function destroyItem(item: CategoryItem) {
                 </div>
             </div>
 
-            <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-                <form @submit.prevent="submit" class="w-full max-w-md rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4 shadow-xl">
-                    <h3 class="text-base font-semibold">{{ editing ? 'Ubah Kategori' : 'Tambah Kategori' }}</h3>
-                    <div>
-                        <label for="cat-name" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Nama Kategori *</label>
-                        <input id="cat-name" v-model="form.name" type="text" required class="attio-input" />
-                        <p v-if="form.errors.name" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.name }}</p>
-                    </div>
-                    <div>
-                        <label for="cat-type" class="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Tipe *</label>
-                        <select id="cat-type" v-model="form.type" :disabled="editing?.is_used" class="attio-input">
-                            <option value="in">Kas Masuk</option>
-                            <option value="out">Kas Keluar</option>
-                        </select>
-                        <p v-if="form.errors.type" class="mt-1 text-[12px] text-[var(--danger-fg)]">{{ form.errors.type }}</p>
-                    </div>
-                    <label class="flex items-center gap-2 text-[13px] cursor-pointer">
-                        <input v-model="form.is_active" type="checkbox" class="accent-[#266df0]" />
-                        <span>Kategori aktif</span>
-                    </label>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" class="attio-btn-secondary" @click="showModal = false">Batal</button>
-                        <button type="submit" :disabled="form.processing" class="attio-btn-primary">Simpan</button>
-                    </div>
+            <Modal
+                :open="showModal"
+                :title="editing ? 'Ubah Kategori' : 'Tambah Kategori'"
+                size="sm"
+                @close="showModal = false"
+            >
+                <form id="category-form" class="space-y-4" @submit.prevent="submit">
+                    <Input
+                        id="cat-name"
+                        v-model="form.name"
+                        label="Nama Kategori"
+                        required
+                        :error="form.errors.name"
+                    />
+                    <UiSelect
+                        id="cat-type"
+                        :model-value="form.type"
+                        :options="typeOptions"
+                        label="Tipe"
+                        required
+                        :disabled="Boolean(editing?.is_used)"
+                        :error="form.errors.type"
+                        @update:model-value="(val) => (form.type = val as 'in' | 'out')"
+                    />
+                    <Switch id="cat-active" v-model="form.is_active" label="Kategori aktif" />
                 </form>
-            </div>
+
+                <template #footer>
+                    <Button variant="secondary" @click="showModal = false">Batal</Button>
+                    <Button type="submit" form="category-form" variant="primary" :loading="form.processing">Simpan</Button>
+                </template>
+            </Modal>
+
+            <AlertDialog
+                :open="deletingItem !== null"
+                title="Hapus Kategori?"
+                :description="deletingItem ? `Kategori &quot;${deletingItem.name}&quot; akan dihapus permanen.` : ''"
+                confirm-label="Ya, Hapus"
+                @cancel="deletingItem = null"
+                @confirm="confirmDestroy"
+            />
         </div>
     </SettingsLayout>
 </template>
