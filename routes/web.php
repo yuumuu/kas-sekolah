@@ -4,6 +4,7 @@ use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LedgerController;
+use App\Http\Controllers\OcrScanController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,13 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
     Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
+
+    Route::get('scans/create', [OcrScanController::class, 'create'])->name('scans.create');
+    Route::post('scans', [OcrScanController::class, 'store'])->name('scans.store');
+    Route::get('scans/{ocrScan}', [OcrScanController::class, 'show'])->name('scans.show');
+    Route::post('scans/{ocrScan}/check-warnings', [OcrScanController::class, 'checkWarnings'])->name('scans.check-warnings');
+    Route::post('scans/{ocrScan}/confirm', [OcrScanController::class, 'confirm'])->name('scans.confirm');
+    Route::delete('scans/{ocrScan}', [OcrScanController::class, 'destroy'])->name('scans.destroy');
 
     Route::get('laporan/bulanan', [ReportController::class, 'monthly'])->name('reports.monthly');
     Route::get('laporan/bulanan/export', [ReportController::class, 'export'])->name('reports.monthly.export');

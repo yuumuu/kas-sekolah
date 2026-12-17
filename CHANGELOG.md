@@ -2,6 +2,33 @@
 
 Seluruh perubahan penting pada repositori ini dicatat berdasarkan milestone implementasi.
 
+## [0.4.0-m4] — 2026-12-26 (Milestone 4: Pindai Kuitansi OCR, Verifikasi Multi-Foto, & Evaluasi Akurasi)
+
+### Ditambahkan
+- **Enum, Model & Keamanan Lampiran**:
+  - `OcrScanStatus` (PHP 8.3 Backed Enum: `uploaded`, `queued`, `processing`, `needs_review`, `confirmed`, `discarded`, `failed`) dan cast/helper pada `OcrScan`.
+  - Pengetatan `AttachmentPolicy::view()`: foto draf OCR yang belum dikonfirmasi (`transaction_id = null`) hanya dapat diakses oleh `bendahara` (`BR-09`, Lampiran A).
+  - `AttachmentService::validateImageFile()`, `storeForOcrScan()` (sanitasi EXIF via GD ke `private_proofs/ocr/YYYY/MM/`), dan `deleteUnlinkedScanAttachments()`.
+- **Lapisan Layanan OCR (`app/Services/Ocr/`)**:
+  - Kontrak `OcrProvider`, DTO `OcrResult`, `OcrProviderException`, `OcrNormalizer` (normalisasi Rupiah, tanggal Indonesia, ambang keyakinan `0.75`, validasi kata kunci `FR-OCR-06` kecuali tulis tangan, sinkronisasi `receipt_type` ↔ `is_handwritten`, `suggest_manual`).
+  - Tiga implementasi provider: `GeminiOcrProvider` (1 panggilan REST multimodal untuk 1–5 foto dengan `responseSchema`, model dari config, timeout maks 25 dtk, API key via header `x-goog-api-key`, tanpa identitas pengguna), `ManualOcrProvider` (`FR-OCR-15`), dan `FakeOcrProvider`.
+  - `OcrProviderManager` yang selalu memilih `ManualOcrProvider` saat `app_settings.ocr_enabled = false`.
+- **Job, Orkestrasi & Integrasi Transaksi**:
+  - `ProcessOcrScanJob` (mendukung mode `queue` via database & `sync`, `$tries = 1`, logging terstruktur `NFR-13`, fallback `failed` ramah pengguna `FR-OCR-10`).
+  - `TransactionService::createFromOcrScan()` dan dukungan `$existingHashes` pada `checkWarnings()` untuk deteksi duplikat SHA-256 foto draf OCR (`FR-TRX-07`).
+  - `OcrScanService`: orkestrasi unggah multi-foto, konfirmasi atomik (`DB::transaction()` + `lockForUpdate()`), pencatatan 3 baris `ocr_corrections` (`date`, `total`, `vendor` — kecuali mode manual), dan pembuangan draf fisik.
+- **Perintah Artisan & Penjadwalan**:
+  - `ocr:prune-drafts` (`--days`, `--dry-run`) terjadwal harian pukul `02:00 WIB` di `routes/console.php` (`FR-OCR-14`).
+  - `ocr:evaluate` (`--from`, `--to`, `--receipt-type`, `--csv`) menghitung exact match `total`, `date`, kemiripan nama toko, `avg`/`p95` waktu proses per `receipt_type`, memisahkan `ringkasan_cetak` (ambang PRD ≥ 85%) dari `tulis_tangan`, serta mengekspor CSV (`FR-OCR-17`).
+- **Controller, FormRequest & Route**: `OcrScanController`, `StoreOcrScanRequest`, `ConfirmOcrScanRequest` (`verified_checkbox` wajib `accepted`), serta rute `/scans/create`, `/scans`, `/scans/{ocrScan}`, `/scans/{ocrScan}/check-warnings`, `/scans/{ocrScan}/confirm`, dan `DELETE /scans/{ocrScan}`.
+- **Antarmuka Vue 3 + TS (UI-Kit & Dual-Icon)**:
+  - `resources/js/utils/imageCompressor.ts` (kompresi klien 1600 px, JPEG `0.82`, `FR-OCR-02`).
+  - `ReceiptPhotoViewer.vue` (multi-foto, zoom `75%–250%`, rotasi 90°, strip thumbnail) dan `OcrVerificationForm.vue` (banner kontekstual, sorotan keyakinan rendah, reset centang wajib `FR-OCR-08`, modal peringatan duplikat/kas negatif, dialog buang draf).
+  - `pages/scans/Create.vue` (kamera `capture="environment"` + galeri bertahap + daftar draf) dan `pages/scans/Show.vue` (auto-polling `usePoll`, `ResizableSplitPane` desktop, bertumpuk mobile).
+  - Tautan aktif **Pindai Kuitansi** (`G` lalu `P`) di `AppLayout.vue` serta tombol cepat di `Dashboard.vue` dan `transactions/Create.vue`.
+- **Pengujian Otomatis**: `OcrNormalizerAndProvidersTest.php`, `OcrScanWorkflowTest.php`, `OcrCommandsTest.php`, `imageCompressor.test.ts`, dan `OcrVerificationForm.test.ts`.
+- **Dokumentasi**: penambahan `docs/ocr.md` dan pembaruan `docs/README.md`, `docs/architecture.md`, `docs/business-rules.md`, `docs/traceability.md`, `docs/testing.md`.
+
 ## [0.3.0-m3] — 2026-12-25 (Milestone 3: Laporan Multi-Template, PDF/Excel, Tutup Periode, & Audit Log)
 
 ### Ditambahkan

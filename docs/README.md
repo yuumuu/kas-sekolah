@@ -16,10 +16,10 @@ Indeks seluruh dokumentasi teknis, desain, keputusan arsitektur, dan spesifikasi
 - [database.md](database.md) — ERD Mermaid 13 tabel domain, kamus data, indeks, aturan integritas (`BR-01`, `BR-07`, `BR-10`, `BR-12`), dan catatan kompatibilitas MySQL 8 / MariaDB.
 - [business-rules.md](business-rules.md) — Pemetaan tiap `BR-01` s.d. `BR-14` ke file kode dan uji otomatis.
 - [traceability.md](traceability.md) — Matriks `FR-*` / `NFR-*` ke kode, uji, dan status.
+- [ocr.md](ocr.md) — Penyedia OCR, prompt & skema JSON ketat, ambang keyakinan, `ocr:prune-drafts`, `ocr:evaluate`, dan prosedur golden set.
 - [testing.md](testing.md) — Strategi pengujian Pest & Vitest, `DemoSeeder`, dan skenario uji manual desktop & mobile (`390px`).
 
 ## Dokumen yang Menyusul pada Milestone Berikutnya
-- `docs/ocr.md` *(M4)* — Provider OCR, prompt & skema JSON, ambang keyakinan, `ocr:evaluate`, prosedur golden set.
 - `docs/deployment.md` *(M5)* — Persyaratan hosting, struktur folder luar `public_html`, cron, migrasi tanpa SSH, rollback.
 - `docs/runbook.md` *(M5)* — Backup/pemulihan, tutup periode, penanganan OCR gagal, pergantian bendahara.
 - `docs/user-guide.md` *(M5)* — Panduan bendahara dan pembaca Bahasa Indonesia dengan tangkapan layar.

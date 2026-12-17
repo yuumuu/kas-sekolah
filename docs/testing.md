@@ -1,6 +1,6 @@
 # Strategi & Panduan Pengujian — Buku Kas Sekolah
 
-Status: **Milestone 3** (diperbarui setiap milestone).
+Status: **Milestone 4** (diperbarui setiap milestone).
 
 ## 1. Lapisan Pengujian Otomatis
 
@@ -70,3 +70,12 @@ Isi `DemoSeeder`:
 4. **Template Laporan**: Buka `/pengaturan/template` sebagai bendahara, tambah & duplikasi template, coba hapus template default (harus ditolak), lalu pindahkan default ke template lain.
 5. **Tutup & Buka Periode**: Buka `/pengaturan/periode`, tutup satu periode, coba tambah transaksi di periode tersebut (harus ditolak `BR-04`). Buka kembali periode tanpa alasan (harus ditolak), lalu isi alasan dan pastikan muncul di `/audit-log`.
 6. **Audit Log Terfilter**: Login sebagai `pembaca`, buka `/audit-log`, filter berdasarkan pelaku/aksi/rentang tanggal, lalu klik **Lihat Detail** untuk memverifikasi `Nilai Lama` dan `Nilai Baru`.
+
+## 6. Skenario Uji Manual M4 (Pindai Kuitansi OCR)
+
+1. **Unggah Multi-Foto & Kompresi Klien (`FR-OCR-01`, `FR-OCR-02`)**: Login sebagai bendahara, buka `/scans/create` (desktop & mobile `390px`), tambahkan 2–3 foto kuitansi bertahap (kamera atau galeri), pastikan ukuran foto diperkecil dan urutan bisa digeser kiri/kanan.
+2. **Mode Antrean vs Sinkron (`FR-OCR-03`)**: Dengan `OCR_EXECUTION_MODE=queue`, unggah foto lalu jalankan `php artisan queue:work --stop-when-empty`; halaman `/scans/{id}` harus otomatis berpindah dari *Memproses* ke layar verifikasi via *polling*.
+3. **Mode Manual (`FR-OCR-15`)**: Matikan sakelar **Aktifkan OCR** di `/pengaturan/umum`, unggah foto → pastikan langsung masuk layar verifikasi manual tanpa memanggil API eksternal dan tetap bisa disimpan sebagai transaksi.
+4. **Reset Centang Verifikasi (`FR-OCR-08`)**: Di layar verifikasi `/scans/{id}`, centang kotak konfirmasi → tombol **Simpan ke Buku Kas** aktif. Ubah salah satu field (tanggal/nominal/toko/keterangan/jenis kuitansi) → centang otomatis tereset dan tombol kembali nonaktif.
+5. **Konfirmasi Atomik & Deteksi Duplikat (`FR-OCR-09`, `FR-TRX-07`)**: Simpan draf → pastikan dialihkan ke detail transaksi bersumber `ocr` dengan semua foto terlampir dan saldo Buku Kas berubah. Unggah foto identik kembali → peringatan duplikat hash SHA-256 harus muncul.
+6. **Perintah CLI (`FR-OCR-14`, `FR-OCR-17`)**: Jalankan `php artisan ocr:prune-drafts --dry-run` dan `php artisan ocr:evaluate --csv=storage/app/ocr-eval.csv` untuk memeriksa keluaran ringkasan terminal dan berkas CSV.

@@ -1,6 +1,6 @@
 # Matriks Keterlacakan (Traceability Matrix) — Buku Kas Sekolah
 
-Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md v0.3](artifacts/SRS.md) ke implementasi kode, pengujian otomatis, dan status per **Milestone 3**.
+Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md v0.3](artifacts/SRS.md) ke implementasi kode, pengujian otomatis, dan status per **Milestone 4**.
 
 ## Kebutuhan Fungsional
 
@@ -36,7 +36,23 @@ Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md
 | FR-LED-05 | Kas Masuk & Kas Keluar dengan saldo berjalan benar | `LedgerController.php`, `LedgerService::getLedger()`, `ledger/Index.vue` | `LedgerServiceTest.php` | Selesai (M2) |
 | FR-LED-06 | Detail transaksi, bukti, pelaku, riwayat perubahan | `TransactionController::show()`, `transactions/Show.vue` | `TransactionManagementTest.php` | Selesai (M2) |
 | FR-LED-07 | Pencarian & filter lanjutan (Fase 2) | — | — | **Ditunda (Fase 2)** |
-| FR-OCR-01..17 | Pindai kuitansi OCR, verifikasi, `ocr:evaluate` | Skema tabel & `config/ocr.php` siap (M1) | — | Terencana (M4) |
+| FR-OCR-01 | Unggah 1–5 foto JPG/PNG/WebP (kamera/galeri, maks. 10 MB) | `StoreOcrScanRequest.php`, `AttachmentService::storeForOcrScan()`, `scans/Create.vue` | `OcrScanWorkflowTest.php` | Selesai (M4) |
+| FR-OCR-02 | Kompresi gambar di klien (1600 px, JPEG 0,82) | `resources/js/utils/imageCompressor.ts`, `scans/Create.vue` | `imageCompressor.test.ts` | Selesai (M4) |
+| FR-OCR-03 | Proses asinkron `queue` atau langsung `sync` + polling UI | `ProcessOcrScanJob.php`, `OcrScanService.php`, `scans/Show.vue` (`usePoll`) | `OcrScanWorkflowTest.php` | Selesai (M4) |
+| FR-OCR-04 | Ekstraksi & normalisasi tanggal, total, nama toko | `OcrNormalizer.php`, `GeminiOcrProvider.php`, `FakeOcrProvider.php` | `OcrNormalizerAndProvidersTest.php` | Selesai (M4) |
+| FR-OCR-05 | Nilai keyakinan per field & sorotan di bawah ambang 0,75 | `OcrNormalizer.php`, `OcrVerificationForm.vue` | `OcrNormalizerAndProvidersTest.php`, `OcrVerificationForm.test.ts` | Selesai (M4) |
+| FR-OCR-06 | Validasi kata kunci kuitansi (dilewati untuk tulis tangan) | `OcrNormalizer::hasReceiptKeywords()`, `OcrVerificationForm.vue` | `OcrNormalizerAndProvidersTest.php` | Selesai (M4) |
+| FR-OCR-07 | Layar verifikasi side-by-side desktop & stacked mobile + zoom/rotasi | `ReceiptPhotoViewer.vue`, `scans/Show.vue` (`ResizableSplitPane`) | Verifikasi manual M4 | Selesai (M4) |
+| FR-OCR-08 | Reset centang konfirmasi saat field berubah; blokir simpan | `OcrVerificationForm.vue`, `ConfirmOcrScanRequest.php` | `OcrVerificationForm.test.ts`, `OcrScanWorkflowTest.php` | Selesai (M4) |
+| FR-OCR-09 | Konfirmasi atomik (transaksi + lampiran + koreksi + audit log) | `OcrScanService::confirm()`, `TransactionService::createFromOcrScan()` | `OcrScanWorkflowTest.php` | Selesai (M4) |
+| FR-OCR-10 | Fallback manual saat OCR gagal/timeout dengan foto tetap tampil | `ProcessOcrScanJob.php`, `OcrVerificationForm.vue` | `OcrScanWorkflowTest.php`, `OcrVerificationForm.test.ts` | Selesai (M4) |
+| FR-OCR-11 | Simpan koreksi OCR vs nilai final (`ocr_corrections`) | `OcrScanService::confirm()`, model `OcrCorrection` | `OcrScanWorkflowTest.php` | Selesai (M4) |
+| FR-OCR-12 | Ekstraksi item rinci, pajak, dan diskon (C) | — | — | Di luar MVP (Fase 2) |
+| FR-OCR-13 | Saran kategori berbasis kata kunci (C) | — | — | Di luar MVP (Fase 2) |
+| FR-OCR-14 | Pembersihan harian draf kedaluwarsa & berkas fisik | `PruneOcrDraftsCommand.php`, `routes/console.php` | `OcrCommandsTest.php` | Selesai (M4) |
+| FR-OCR-15 | Mode tanpa OCR (`ocr_enabled = false`) manual penuh | `OcrProviderManager.php`, `ManualOcrProvider.php`, `OcrScanService.php` | `OcrScanWorkflowTest.php` | Selesai (M4) |
+| FR-OCR-16 | Penanda `is_handwritten` / `receipt_type` & saran isi manual | `OcrNormalizer.php`, `OcrScanService.php`, `OcrVerificationForm.vue` | `OcrNormalizerAndProvidersTest.php`, `OcrScanWorkflowTest.php` | Selesai (M4) |
+| FR-OCR-17 | Perintah `ocr:evaluate` (ringkasan terminal & CSV per jenis) | `EvaluateOcrAccuracyCommand.php` | `OcrCommandsTest.php` | Selesai (M4) |
 | FR-RPT-01 | Laporan bulanan: kop, periode, saldo awal, rincian, total, saldo akhir | `ReportService.php`, `ReportController.php`, `reports/Monthly.vue` | `MonthlyReportTest.php` | Selesai (M3) |
 | FR-RPT-02 | Rekap per kategori, akun, dan sumber dana (`BR-10`) | `ReportService.php`, `reports/Monthly.vue`, `monthly-pdf.blade.php`, `ReportSummarySheet.php` | `MonthlyReportTest.php` | Selesai (M3) |
 | FR-RPT-03 | Blok tanda tangan bendahara & kepala sekolah | `ReportService.php`, `reports/Monthly.vue`, `monthly-pdf.blade.php`, `ReportSummarySheet.php` | `MonthlyReportTest.php` | Selesai (M3) |
@@ -54,10 +70,10 @@ Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md
 | ID | Kategori | Implementasi / Catatan | Status |
 | --- | --- | --- | --- |
 | NFR-01 | Kinerja buku kas | Indeks komposit `(trx_date, id)`, `(account_id, trx_date, id)`, agregasi tanpa N+1 di `LedgerService` | Aktif (M2) |
-| NFR-02 | Kinerja OCR | `gemini.timeout` ≤ 25 dtk, mode `queue` / `sync` via config | Terencana (M4) |
+| NFR-02 | Kinerja OCR | `gemini.timeout` ≤ 25 dtk, mode `queue` / `sync` via config, pencatatan `processing_ms` & p95 di `ocr:evaluate` | Aktif (M4) |
 | NFR-03 | Keamanan web | `SecurityHeadersMiddleware`, CSRF, Eloquent parameterized, registrasi publik mati | Aktif (M1/M2) |
 | NFR-04 | Keamanan berkas | `finfo` MIME asli, magic bytes `%PDF-`, nama acak UUID, hapus EXIF via GD, `nosniff`, disk privat | Aktif (M2) |
-| NFR-05 | Privasi OCR | `ocr_enabled` default `false` pada produksi; gambar saja tanpa identitas | Terencana (M4) |
+| NFR-05 | Privasi OCR | `ocr_enabled` default `false` di produksi; hanya gambar tanpa EXIF & identitas; API key di header `x-goog-api-key` | Aktif (M4) |
 | NFR-06 | Backup & pemulihan | Prosedur backup harian & uji pemulihan | Terencana (M5) |
 | NFR-07 | Ketersediaan | Mengikuti SLA hosting | Terencana (M5) |
 | NFR-08 | Integritas & konkurensi | `DB::transaction()` + `lockForUpdate()` berurutan per ID akun di `TransactionService` & `AccountService` | Aktif (M1/M2) |
@@ -65,5 +81,5 @@ Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md
 | NFR-10 | Aksesibilitas WCAG 2.1 AA | Label form, `focus-visible`, `aria-live`, `prefers-reduced-motion` | Aktif (M1/M2) |
 | NFR-11 | Kompatibilitas browser | Chrome, Edge, Safari, Firefox modern + Android/iOS | Aktif (verifikasi M5) |
 | NFR-12 | Pemeliharaan | Laravel Pint (PSR-12), Pest + Vitest, `config.platform.php = 8.3.0`, migrasi portabel MariaDB | Aktif (M1/M2) |
-| NFR-13 | Observabilitas | Log terstruktur & audit trail | Aktif (log OCR M4) |
+| NFR-13 | Observabilitas | Log terstruktur transaksi, `ocr.scan.processed`, `ocr.scan.failed`, dan `ocr.drafts.pruned` | Aktif (M4) |
 | NFR-14 | Lokalisasi | Bahasa Indonesia, `Asia/Jakarta` (WIB), Rupiah bulat (`format.ts`) | Aktif (M1/M2) |

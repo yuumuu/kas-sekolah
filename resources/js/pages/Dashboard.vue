@@ -12,7 +12,7 @@ import type { AccountOption, LedgerRow, SharedData } from '@/types';
 import { formatDateId, formatPeriodLabel, formatRupiah } from '@/utils/format';
 import { getFundSourcePillClass } from '@/utils/transactionRules';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Plus } from 'lucide-vue-next';
+import { ArrowRight, Plus, ScanLine } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface AccountBalanceRow {
@@ -92,6 +92,14 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
 
     <AppLayout title="Dashboard" icon="dashboard">
         <template #header-actions>
+            <Link v-if="isBendahara" href="/scans/create">
+                <Button variant="secondary" size="sm">
+                    <template #icon-left>
+                        <ScanLine class="w-3.5 h-3.5" aria-hidden="true" />
+                    </template>
+                    Pindai Kuitansi
+                </Button>
+            </Link>
             <Link v-if="isBendahara" href="/transactions/create">
                 <Button variant="primary" size="sm">
                     <template #icon-left>

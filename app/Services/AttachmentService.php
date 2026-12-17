@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\TransactionType;
 use App\Models\AppSetting;
 use App\Models\Attachment;
+use App\Models\OcrScan;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -30,6 +31,15 @@ class AttachmentService
         'image/png' => 'png',
         'image/webp' => 'webp',
         'application/pdf' => 'pdf',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    private const ALLOWED_IMAGE_MIMES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
     ];
 
     public function __construct(
@@ -103,6 +113,125 @@ class AttachmentService
             'extension' => self::ALLOWED_MIMES[$mime],
             'sha256' => $this->computeHash($file),
         ];
+    }
+
+    /**
+     * Validasi berkas khusus foto kuitansi OCR (JPG, PNG, WebP — FR-OCR-01, NFR-04).
+     *
+     * @return array{mime: string, extension: string, sha256: string}
+     */
+    public function validateImageFile(UploadedFile $file, AppSetting $setting, string $errorKey = 'photos'): array
+    {
+        $maxBytes = max(1, $setting->max_upload_size_mb) * 1024 * 1024;
+        $size = (int) $file->getSize();
+        if ($size <= 0 || $size > $maxBytes) {
+            throw ValidationException::withMessages([
+                $errorKey => "Ukuran foto \"{$file->getClientOriginalName()}\" harus di antara 1 byte dan {$setting->max_upload_size_mb} MB.",
+            ]);
+        }
+
+        $realPath = $file->getRealPath();
+        if ($realPath === false) {
+            throw ValidationException::withMessages([
+                $errorKey => 'Berkas foto tidak valid atau rusak.',
+            ]);
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = (string) $finfo->file($realPath);
+
+        if (! isset(self::ALLOWED_IMAGE_MIMES[$mime])) {
+            throw ValidationException::withMessages([
+                $errorKey => "Tipe berkas \"{$file->getClientOriginalName()}\" tidak didukung untuk pindai OCR. Gunakan foto JPG, PNG, atau WebP (FR-OCR-01).",
+            ]);
+        }
+
+        return [
+            'mime' => $mime,
+            'extension' => self::ALLOWED_IMAGE_MIMES[$mime],
+            'sha256' => $this->computeHash($file),
+        ];
+    }
+
+    /**
+     * Simpan 1..N foto kuitansi untuk draf scan OCR ke disk privat (EXIF dihapus via GD — NFR-04).
+     *
+     * @param  array<int, UploadedFile>  $files
+     * @return array<int, Attachment>
+     */
+    public function storeForOcrScan(
+        OcrScan $scan,
+        array $files,
+        User $actor,
+        ?string $ip = null,
+    ): array {
+        if ($files === []) {
+            return [];
+        }
+
+        $setting = AppSetting::query()->firstOrFail();
+        $stored = [];
+        $sortOrder = 0;
+        $folder = 'ocr/'.CarbonImmutable::now('Asia/Jakarta')->format('Y/m');
+
+        foreach ($files as $file) {
+            $meta = $this->validateImageFile($file, $setting, 'photos');
+            $binary = $this->prepareSanitizedBinary($file, $meta['mime']);
+            $path = $folder.'/'.Str::uuid().'.'.$meta['extension'];
+
+            Storage::disk(self::DISK)->put($path, $binary);
+
+            $attachment = Attachment::query()->create([
+                'transaction_id' => null,
+                'ocr_scan_id' => $scan->id,
+                'sort_order' => $sortOrder++,
+                'disk' => self::DISK,
+                'path' => $path,
+                'original_name' => $this->sanitizeDisplayFilename($file->getClientOriginalName()),
+                'mime' => $meta['mime'],
+                'size' => strlen($binary),
+                'sha256' => $meta['sha256'],
+                'uploaded_by' => $actor->id,
+            ]);
+
+            $this->auditService->record(
+                actor: $actor,
+                entity: $attachment,
+                action: 'attachment.uploaded',
+                newValues: [
+                    'ocr_scan_id' => $scan->id,
+                    'original_name' => $attachment->original_name,
+                    'mime' => $attachment->mime,
+                    'size' => $attachment->size,
+                    'sha256' => $attachment->sha256,
+                ],
+                ip: $ip,
+            );
+
+            $stored[] = $attachment;
+        }
+
+        return $stored;
+    }
+
+    /**
+     * Hapus berkas fisik & metadata lampiran draf OCR yang belum tertaut ke transaksi mana pun.
+     */
+    public function deleteUnlinkedScanAttachments(OcrScan $scan): int
+    {
+        $attachments = Attachment::query()
+            ->where('ocr_scan_id', $scan->id)
+            ->whereNull('transaction_id')
+            ->get();
+
+        $deleted = 0;
+        foreach ($attachments as $attachment) {
+            Storage::disk($attachment->disk)->delete($attachment->path);
+            $attachment->delete();
+            $deleted++;
+        }
+
+        return $deleted;
     }
 
     /**

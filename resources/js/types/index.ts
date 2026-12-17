@@ -121,8 +121,98 @@ export interface AttachmentItem {
     mime: string;
     size: number;
     sha256?: string;
+    sort_order?: number;
     url: string;
     download_url?: string;
+}
+
+export type OcrScanStatus =
+    | 'uploaded'
+    | 'queued'
+    | 'processing'
+    | 'needs_review'
+    | 'confirmed'
+    | 'discarded'
+    | 'failed';
+
+export type ReceiptTypeValue =
+    | 'struk'
+    | 'nota_cetak'
+    | 'tulis_tangan'
+    | 'bukti_transfer'
+    | 'lainnya';
+
+export interface ReceiptTypeOption {
+    value: ReceiptTypeValue;
+    label: string;
+}
+
+export interface OcrResultData {
+    date: string | null;
+    total: number | null;
+    vendor: string | null;
+    receipt_type: ReceiptTypeValue | null;
+    is_handwritten: boolean;
+    has_receipt_keywords: boolean;
+    low_confidence_fields: Array<'date' | 'total' | 'vendor'>;
+    keyword_warning: boolean;
+    suggest_manual: boolean;
+    notes: string | null;
+    items?: Array<Record<string, unknown>>;
+}
+
+export interface OcrConfidenceData {
+    date: number;
+    total: number;
+    vendor: number;
+}
+
+export interface OcrScanPayload {
+    id: number;
+    status: OcrScanStatus;
+    status_label: string;
+    engine: string | null;
+    engine_version: string | null;
+    receipt_type: ReceiptTypeValue | null;
+    is_handwritten: boolean;
+    raw_text: string | null;
+    result_json: OcrResultData | null;
+    confidence_json: OcrConfidenceData | null;
+    processing_ms: number | null;
+    error: string | null;
+    confirmed_transaction_id: number | null;
+    created_at: string | null;
+    attachments: AttachmentItem[];
+}
+
+export interface OcrDraftSummary {
+    id: number;
+    status: OcrScanStatus;
+    status_label: string;
+    engine: string | null;
+    receipt_type: ReceiptTypeValue | null;
+    attachments_count: number;
+    vendor: string | null;
+    total: number | null;
+    created_at: string | null;
+}
+
+export interface DuplicateWarning {
+    reason: string;
+    match_type: 'file_hash' | 'date_amount_counterparty' | string;
+    transaction_id: number;
+    trx_date: string;
+    amount: number;
+    counterparty: string | null;
+    description: string;
+}
+
+export interface CashNegativeWarning {
+    is_negative: boolean;
+    policy: 'warn' | 'block';
+    projected_balance: number;
+    min_balance: number;
+    message: string | null;
 }
 
 export type BreadcrumbItemType = BreadcrumbItem;

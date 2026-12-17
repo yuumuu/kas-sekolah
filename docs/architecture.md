@@ -1,6 +1,6 @@
 # Arsitektur Sistem — Buku Kas Sekolah
 
-Status: Milestone 3 (Laporan Multi-Template, Cetak/PDF/Excel, Tutup Periode, & Audit Log) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
+Status: Milestone 4 (Pindai Kuitansi OCR, Verifikasi Multi-Foto, Prune Draf, & Evaluasi Akurasi) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
 
 ---
 
@@ -18,8 +18,8 @@ flowchart LR
     subgraph App["Laravel 13 Monolith (PHP >= 8.3 Wajib)"]
         MW["Middleware<br/>SecurityHeaders · EnsureUserIsActive · HandleInertiaRequests"]
         Ctrl["Thin Controllers + Policies + FormRequests"]
-        SvcM1["Services M1–M3 (Aktif)<br/>LedgerService (sumber tunggal saldo)<br/>TransactionService · AttachmentService<br/>ReportService · ReportTemplateService<br/>AccountingPeriodService · MonthlyReportExport<br/>AuditService · UserManagementService<br/>AccountService · CategoryService<br/>FundSourceService · SchoolProfileService<br/>AppSettingService"]
-        SvcNext["Services M4 (Terencana)<br/>OcrProvider · ProcessOcrScanJob"]
+        SvcM1["Services M1–M4 (Aktif)<br/>LedgerService (sumber tunggal saldo)<br/>TransactionService · AttachmentService<br/>ReportService · ReportTemplateService<br/>AccountingPeriodService · MonthlyReportExport<br/>AuditService · UserManagementService<br/>AccountService · CategoryService<br/>FundSourceService · SchoolProfileService<br/>AppSettingService · OcrScanService<br/>OcrProviderManager · OcrNormalizer<br/>Gemini/Manual/Fake OcrProvider"]
+        CmdM4["Job & Commands M4 (Aktif)<br/>ProcessOcrScanJob · ocr:prune-drafts<br/>ocr:evaluate"]
     end
 
     subgraph Infra["Penyimpanan & Latar Belakang"]
@@ -31,10 +31,10 @@ flowchart LR
 
     Client --> MW --> Ctrl
     Ctrl --> SvcM1
-    Ctrl -.-> SvcNext
+    SvcM1 --> CmdM4
     SvcM1 --> DB & Disk
-    SvcNext -.-> DB & Disk & Q
-    Q -.->|"jika ocr_enabled=true"| Gem
+    CmdM4 --> DB & Disk & Q
+    Q -->|"jika ocr_enabled=true"| Gem
 ```
 
 ---
@@ -55,7 +55,7 @@ flowchart LR
 
 ---
 
-## 3. Alur Pemrosesan OCR Ganda (`queue` vs `sync` — Terencana M4)
+## 3. Alur Pemrosesan OCR Ganda (`queue` vs `sync` — Aktif M4)
 
 ```mermaid
 sequenceDiagram

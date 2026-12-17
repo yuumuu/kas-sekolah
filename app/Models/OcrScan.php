@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\OcrScanStatus;
 use App\Enums\ReceiptType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,12 +28,28 @@ class OcrScan extends Model
     protected function casts(): array
     {
         return [
+            'status' => OcrScanStatus::class,
             'receipt_type' => ReceiptType::class,
             'is_handwritten' => 'boolean',
             'result_json' => 'array',
             'confidence_json' => 'array',
             'processing_ms' => 'integer',
         ];
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status instanceof OcrScanStatus && $this->status->isPending();
+    }
+
+    public function isReviewable(): bool
+    {
+        return $this->status instanceof OcrScanStatus && $this->status->isReviewable();
+    }
+
+    public function isConfirmed(): bool
+    {
+        return $this->status === OcrScanStatus::Confirmed;
     }
 
     public function user(): BelongsTo

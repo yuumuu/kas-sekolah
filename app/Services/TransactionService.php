@@ -12,6 +12,7 @@ use App\Models\AppSetting;
 use App\Models\Attachment;
 use App\Models\Category;
 use App\Models\FundSource;
+use App\Models\OcrScan;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -41,12 +42,13 @@ class TransactionService
      *     counterparty?: string|null
      * }  $payload
      * @param  array<int, UploadedFile>  $files
+     * @param  array<int, string>  $existingHashes
      * @return array{
      *     duplicates: array<int, array<string, mixed>>,
      *     cash_negative: array{is_negative: bool, policy: string, projected_balance: int, min_balance: int, message: string|null}
      * }
      */
-    public function checkWarnings(array $payload, array $files = [], ?Transaction $excluding = null): array
+    public function checkWarnings(array $payload, array $files = [], ?Transaction $excluding = null, array $existingHashes = []): array
     {
         $setting = AppSetting::query()->first();
         $policy = $setting?->cash_negative_policy ?? CashNegativePolicy::Warn;
@@ -54,8 +56,11 @@ class TransactionService
         $duplicates = [];
         $seenDuplicateKeys = [];
 
-        // 1. Deteksi duplikat berdasarkan SHA-256 berkas lampiran.
-        $hashes = [];
+        // 1. Deteksi duplikat berdasarkan SHA-256 berkas lampiran (unggah baru maupun foto draf OCR).
+        $hashes = array_values(array_filter(array_map(
+            fn (mixed $hash): string => is_string($hash) ? trim($hash) : '',
+            $existingHashes,
+        )));
         foreach ($files as $file) {
             if ($file instanceof UploadedFile && $file->isValid()) {
                 $hashes[] = $this->attachmentService->computeHash($file);
@@ -248,6 +253,90 @@ class TransactionService
             ]);
 
             $this->attachmentService->storeForTransaction($transaction, $files, $actor, $ip, 0);
+
+            $this->auditService->record(
+                actor: $actor,
+                entity: $transaction,
+                action: 'transaction.created',
+                newValues: $this->snapshot($transaction),
+                ip: $ip,
+            );
+
+            return $transaction;
+        });
+    }
+
+    /**
+     * FR-OCR-09: Buat transaksi pengeluaran dari hasil verifikasi draf scan OCR dan tautkan seluruh foto scan.
+     *
+     * @param  array{
+     *     trx_date: string,
+     *     account_id: int,
+     *     category_id: int,
+     *     fund_source_id: int,
+     *     amount: int,
+     *     description: string,
+     *     counterparty?: string|null,
+     *     reference_no?: string|null,
+     *     confirm_negative_cash?: bool
+     * }  $data
+     */
+    public function createFromOcrScan(OcrScan $scan, array $data, User $actor, ?string $ip = null): Transaction
+    {
+        $setting = AppSetting::query()->firstOrFail();
+
+        return DB::transaction(function () use ($scan, $data, $setting, $actor, $ip): Transaction {
+            $account = Account::query()->whereKey((int) $data['account_id'])->lockForUpdate()->firstOrFail();
+            $category = Category::query()->findOrFail((int) $data['category_id']);
+            $fundSource = FundSource::query()->findOrFail((int) $data['fund_source_id']);
+
+            $type = TransactionType::Out;
+            $amount = (int) $data['amount'];
+            $trxDate = (string) $data['trx_date'];
+
+            $this->assertMasterEntitiesValid($account, $category, $fundSource, $type);
+            $this->assertAmountPositive($amount);
+            $this->assertPeriodOpen(substr($trxDate, 0, 7), 'trx_date');
+            $this->assertTransactionDateAllowed($trxDate, $account, $setting);
+
+            $attachmentCount = Attachment::query()
+                ->where('ocr_scan_id', $scan->id)
+                ->count();
+
+            $threshold = (int) $setting->receipt_required_threshold;
+            if ($threshold > 0 && $amount >= $threshold && $attachmentCount < 1) {
+                $formattedThreshold = 'Rp'.number_format($threshold, 0, ',', '.');
+                throw ValidationException::withMessages([
+                    'attachments' => "Bukti transaksi wajib dilampirkan untuk pengeluaran sebesar atau di atas {$formattedThreshold} (BR-13).",
+                ]);
+            }
+
+            $this->assertCashNegativePolicy(
+                account: $account,
+                setting: $setting,
+                excluding: null,
+                candidate: ['trx_date' => $trxDate, 'type' => $type, 'amount' => $amount],
+                confirmed: (bool) ($data['confirm_negative_cash'] ?? false),
+            );
+
+            $transaction = Transaction::query()->create([
+                'account_id' => $account->id,
+                'category_id' => $category->id,
+                'fund_source_id' => $fundSource->id,
+                'type' => $type,
+                'trx_date' => $trxDate,
+                'amount' => $amount,
+                'description' => trim($data['description']),
+                'counterparty' => $this->nullableTrim($data['counterparty'] ?? null),
+                'reference_no' => $this->nullableTrim($data['reference_no'] ?? null),
+                'status' => TransactionStatus::Posted,
+                'source' => TransactionSource::Ocr,
+                'created_by' => $actor->id,
+            ]);
+
+            Attachment::query()
+                ->where('ocr_scan_id', $scan->id)
+                ->update(['transaction_id' => $transaction->id]);
 
             $this->auditService->record(
                 actor: $actor,

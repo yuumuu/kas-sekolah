@@ -9,6 +9,11 @@ class AttachmentPolicy
 {
     public function view(User $user, Attachment $attachment): bool
     {
+        // Draf foto OCR yang belum dikonfirmasi hanya boleh dilihat bendahara (BR-09, Lampiran A).
+        if ($attachment->transaction_id === null && $attachment->ocr_scan_id !== null) {
+            return $user->isBendahara();
+        }
+
         return true;
     }
 

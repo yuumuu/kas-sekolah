@@ -54,6 +54,8 @@ const mainNavItems: NavEntry[] = [
     { label: 'Audit Log', href: '/audit-log', prefix: '/audit-log', icon: 'audit', shortcut: 'A', tooltip: 'Buka riwayat Audit Log' },
 ];
 
+const visibleMainNavItems = computed(() => mainNavItems);
+
 const iconPackSelectOptions = computed(() =>
     iconPackOptions.map((opt) => ({
         value: opt.value,
@@ -87,6 +89,7 @@ function onKeydown(event: KeyboardEvent) {
         else if (key === 'b') router.visit('/buku-kas');
         else if (key === 'l') router.visit('/laporan/bulanan');
         else if (key === 'a') router.visit('/audit-log');
+        else if (key === 'p' && isBendahara.value) router.visit('/scans/create');
         else if (key === 's' && isBendahara.value) router.visit('/pengaturan/profil');
         return;
     }
@@ -139,7 +142,7 @@ onBeforeUnmount(() => {
                 </div>
                 <nav class="flex flex-col gap-0.5">
                     <Link
-                        v-for="item in mainNavItems"
+                        v-for="item in visibleMainNavItems"
                         :key="item.href"
                         :href="item.href"
                         class="group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] font-medium transition"
@@ -159,9 +162,25 @@ onBeforeUnmount(() => {
                         </span>
                     </Link>
 
-                    <div class="px-2 pt-2 pb-0.5 text-[10.5px] font-medium text-[var(--text-muted)]">
-                        Segera hadir (M4): Pindai Kuitansi OCR
-                    </div>
+                    <Link
+                        v-if="isBendahara"
+                        href="/scans/create"
+                        class="group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] font-medium transition"
+                        :class="isActiveUrl('/scans')
+                            ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-semibold'
+                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'"
+                    >
+                        <AppIcon name="scan" :size="17" />
+                        <span>Pindai Kuitansi</span>
+                        <span class="nav-item-tooltip">
+                            <span>Pindai kuitansi OCR</span>
+                            <span class="inline-flex items-center gap-1">
+                                <UiKbd variant="tooltip">G</UiKbd>
+                                <span class="text-[10.5px] text-[var(--tooltip-muted)]">lalu</span>
+                                <UiKbd variant="tooltip">P</UiKbd>
+                            </span>
+                        </span>
+                    </Link>
                 </nav>
             </div>
 
@@ -249,6 +268,16 @@ onBeforeUnmount(() => {
                 >
                     <AppIcon :name="item.icon" :size="18" />
                     <span>{{ item.label }}</span>
+                </Link>
+                <Link
+                    v-if="isBendahara"
+                    href="/scans/create"
+                    class="flex items-center gap-2.5 rounded-md px-3 min-h-[44px] text-[14px] font-medium hover:bg-[var(--bg-hover)]"
+                    :class="isActiveUrl('/scans') ? 'bg-[var(--bg-active)] text-[var(--text-primary)] font-semibold' : 'text-[var(--text-secondary)]'"
+                    @click="mobileMenuOpen = false"
+                >
+                    <AppIcon name="scan" :size="18" />
+                    <span>Pindai Kuitansi</span>
                 </Link>
                 <Link
                     v-if="isBendahara"
