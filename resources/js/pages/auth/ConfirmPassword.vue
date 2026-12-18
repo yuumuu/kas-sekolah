@@ -1,53 +1,46 @@
 <script setup lang="ts">
-import InputError from '@/components/InputError.vue';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import AuthLayout from '@/layouts/AuthLayout.vue';
+import { Button, Card, Input } from '@/components/ui/kit';
 import { Head, useForm } from '@inertiajs/vue3';
-import { LoaderCircle } from 'lucide-vue-next';
 
 const form = useForm({
     password: '',
 });
 
-const submit = () => {
+function submit() {
     form.post(route('password.confirm'), {
         onFinish: () => {
             form.reset();
         },
     });
-};
+}
 </script>
 
 <template>
-    <AuthLayout title="Confirm your password" description="This is a secure area of the application. Please confirm your password before continuing.">
-        <Head title="Confirm password" />
+    <Head title="Konfirmasi Kata Sandi — Buku Kas Sekolah" />
 
-        <form @submit.prevent="submit">
-            <div class="space-y-6">
-                <div class="grid gap-2">
-                    <Label htmlFor="password">Password</Label>
-                    <Input
-                        id="password"
-                        type="password"
-                        class="mt-1 block w-full"
-                        v-model="form.password"
-                        required
-                        autocomplete="current-password"
-                        autofocus
-                    />
+    <div class="min-h-screen bg-[var(--bg-sidebar)] px-4 py-10 flex items-center justify-center">
+        <Card class="w-full max-w-[400px] !p-3">
+            <h1 class="text-lg font-semibold text-[var(--text-primary)]">Konfirmasi Kata Sandi</h1>
+            <p class="mt-1 text-[12.5px] text-[var(--text-secondary)]">
+                Ini adalah area aman aplikasi. Silakan konfirmasi kata sandi Anda sebelum melanjutkan.
+            </p>
 
-                    <InputError :message="form.errors.password" />
-                </div>
+            <form class="mt-5 space-y-4" @submit.prevent="submit">
+                <Input
+                    id="password"
+                    v-model="form.password"
+                    type="password"
+                    password-toggle
+                    label="Kata Sandi"
+                    required
+                    autocomplete="current-password"
+                    :error="form.errors.password"
+                />
 
-                <div class="flex items-center">
-                    <Button class="w-full" :disabled="form.processing">
-                        <LoaderCircle v-if="form.processing" class="h-4 w-4 animate-spin" />
-                        Confirm Password
-                    </Button>
-                </div>
-            </div>
-        </form>
-    </AuthLayout>
+                <Button type="submit" variant="primary" size="lg" block :loading="form.processing">
+                    {{ form.processing ? 'Memverifikasi...' : 'Konfirmasi Kata Sandi' }}
+                </Button>
+            </form>
+        </Card>
+    </div>
 </template>

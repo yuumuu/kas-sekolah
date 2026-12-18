@@ -1,32 +1,16 @@
 <script setup lang="ts">
-import InputError from '@/components/InputError.vue';
+import { Button, Card, Input, UiAlert } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
-import { TransitionRoot } from '@headlessui/vue';
+import type { BreadcrumbItem } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
-
-import HeadingSmall from '@/components/HeadingSmall.vue';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { type BreadcrumbItem } from '@/types';
-
-interface Props {
-    className?: string;
-}
-
-defineProps<Props>();
 
 const breadcrumbItems: BreadcrumbItem[] = [
     {
-        title: 'Password settings',
+        title: 'Pengaturan Kata Sandi',
         href: '/settings/password',
     },
 ];
-
-const passwordInput = ref<HTMLInputElement>();
-const currentPasswordInput = ref<HTMLInputElement>();
 
 const form = useForm({
     current_password: '',
@@ -34,94 +18,85 @@ const form = useForm({
     password_confirmation: '',
 });
 
-const updatePassword = () => {
+function updatePassword() {
     form.put(route('password.update'), {
         preserveScroll: true,
         onSuccess: () => form.reset(),
-        onError: (errors: any) => {
+        onError: (errors) => {
             if (errors.password) {
                 form.reset('password', 'password_confirmation');
-                if (passwordInput.value instanceof HTMLInputElement) {
-                    passwordInput.value.focus();
-                }
             }
-
             if (errors.current_password) {
                 form.reset('current_password');
-                if (currentPasswordInput.value instanceof HTMLInputElement) {
-                    currentPasswordInput.value.focus();
-                }
             }
         },
     });
-};
+}
 </script>
 
 <template>
-    <AppLayout :breadcrumbs="breadcrumbItems">
-        <Head title="Profile settings" />
+    <AppLayout title="Kata Sandi" icon="settings" :breadcrumbs="breadcrumbItems">
+        <Head title="Kata Sandi — Pengaturan" />
 
         <SettingsLayout>
-            <div class="space-y-6">
-                <HeadingSmall title="Update password" description="Ensure your account is using a long, random password to stay secure" />
-
-                <form @submit.prevent="updatePassword" class="space-y-6">
-                    <div class="grid gap-2">
-                        <Label for="current_password">Current Password</Label>
-                        <Input
-                            id="current_password"
-                            ref="currentPasswordInput"
-                            v-model="form.current_password"
-                            type="password"
-                            class="mt-1 block w-full"
-                            autocomplete="current-password"
-                            placeholder="Current password"
-                        />
-                        <InputError :message="form.errors.current_password" />
+            <Card variant="bordered" padding="lg">
+                <template #header>
+                    <div>
+                        <h3 class="text-[14.5px] font-semibold text-[var(--text-primary)]">Ubah Kata Sandi</h3>
+                        <p class="text-[12px] text-[var(--text-secondary)]">
+                            Gunakan kata sandi yang panjang dan acak agar akun tetap aman.
+                        </p>
                     </div>
+                </template>
 
-                    <div class="grid gap-2">
-                        <Label for="password">New password</Label>
-                        <Input
-                            id="password"
-                            ref="passwordInput"
-                            v-model="form.password"
-                            type="password"
-                            class="mt-1 block w-full"
-                            autocomplete="new-password"
-                            placeholder="New password"
-                        />
-                        <InputError :message="form.errors.password" />
-                    </div>
+                <form class="space-y-4" @submit.prevent="updatePassword">
+                    <UiAlert v-if="form.recentlySuccessful" variant="success">
+                        Kata sandi berhasil diperbarui.
+                    </UiAlert>
 
-                    <div class="grid gap-2">
-                        <Label for="password_confirmation">Confirm password</Label>
-                        <Input
-                            id="password_confirmation"
-                            v-model="form.password_confirmation"
-                            type="password"
-                            class="mt-1 block w-full"
-                            autocomplete="new-password"
-                            placeholder="Confirm password"
-                        />
-                        <InputError :message="form.errors.password_confirmation" />
-                    </div>
+                    <Input
+                        id="current_password"
+                        v-model="form.current_password"
+                        type="password"
+                        password-toggle
+                        label="Kata Sandi Saat Ini"
+                        required
+                        autocomplete="current-password"
+                        placeholder="Masukkan kata sandi saat ini"
+                        :error="form.errors.current_password"
+                    />
 
-                    <div class="flex items-center gap-4">
-                        <Button :disabled="form.processing">Save password</Button>
+                    <Input
+                        id="password"
+                        v-model="form.password"
+                        type="password"
+                        password-toggle
+                        label="Kata Sandi Baru"
+                        required
+                        autocomplete="new-password"
+                        placeholder="Minimal 8 karakter"
+                        :error="form.errors.password"
+                    />
 
-                        <TransitionRoot
-                            :show="form.recentlySuccessful"
-                            enter="transition ease-in-out"
-                            enter-from="opacity-0"
-                            leave="transition ease-in-out"
-                            leave-to="opacity-0"
-                        >
-                            <p class="text-sm text-neutral-600">Saved</p>
-                        </TransitionRoot>
+                    <Input
+                        id="password_confirmation"
+                        v-model="form.password_confirmation"
+                        type="password"
+                        password-toggle
+                        label="Konfirmasi Kata Sandi Baru"
+                        required
+                        autocomplete="new-password"
+                        placeholder="Ulangi kata sandi baru"
+                        :error="form.errors.password_confirmation"
+                    />
+
+                    <div class="pt-2 flex justify-end">
+                        <Button type="submit" variant="primary" :loading="form.processing">
+                            Simpan Kata Sandi
+                        </Button>
                     </div>
                 </form>
-            </div>
+            </Card>
         </SettingsLayout>
     </AppLayout>
 </template>

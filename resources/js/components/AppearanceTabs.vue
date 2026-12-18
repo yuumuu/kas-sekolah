@@ -1,37 +1,55 @@
 <script setup lang="ts">
+import { Button } from '@/components/ui/kit';
 import { useAppearance } from '@/composables/useAppearance';
+import { useTheme } from '@/composables/useTheme';
 import { Monitor, Moon, Sun } from 'lucide-vue-next';
 
-interface Props {
-    class?: string;
-}
-
-const { class: containerClass = '' } = defineProps<Props>();
+withDefaults(
+    defineProps<{
+        class?: string;
+    }>(),
+    {
+        class: '',
+    },
+);
 
 const { appearance, updateAppearance } = useAppearance();
+const { setTheme } = useTheme();
 
 const tabs = [
-    { value: 'light', Icon: Sun, label: 'Light' },
-    { value: 'dark', Icon: Moon, label: 'Dark' },
-    { value: 'system', Icon: Monitor, label: 'System' },
+    { value: 'light', Icon: Sun, label: 'Terang' },
+    { value: 'dark', Icon: Moon, label: 'Gelap' },
+    { value: 'system', Icon: Monitor, label: 'Sistem' },
 ] as const;
+
+function selectMode(value: 'light' | 'dark' | 'system') {
+    updateAppearance(value);
+    if (value === 'light' || value === 'dark') {
+        setTheme(value);
+    } else if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        setTheme(prefersDark ? 'dark' : 'light');
+    }
+}
 </script>
 
 <template>
-    <div :class="['inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800', containerClass]">
-        <button
+    <div
+        class="inline-flex flex-wrap gap-1 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-1"
+        :class="$props.class"
+    >
+        <Button
             v-for="{ value, Icon, label } in tabs"
             :key="value"
-            @click="updateAppearance(value)"
-            :class="[
-                'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
-                appearance === value
-                    ? 'bg-white shadow-sm dark:bg-neutral-700 dark:text-neutral-100'
-                    : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
-            ]"
+            size="sm"
+            :variant="appearance === value ? 'secondary' : 'ghost'"
+            :class="appearance === value ? 'shadow-attio-xs !text-[var(--text-primary)]' : ''"
+            @click="selectMode(value)"
         >
-            <component :is="Icon" class="-ml-1 h-4 w-4" />
-            <span class="ml-1.5 text-sm">{{ label }}</span>
-        </button>
+            <template #icon-left>
+                <component :is="Icon" class="w-3.5 h-3.5" aria-hidden="true" />
+            </template>
+            {{ label }}
+        </Button>
     </div>
 </template>

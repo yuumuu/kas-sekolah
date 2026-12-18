@@ -1,87 +1,86 @@
 <script setup lang="ts">
+import { Button, Card, Input, Modal, UiAlert } from '@/components/ui/kit';
 import { useForm } from '@inertiajs/vue3';
+import { Trash2 } from 'lucide-vue-next';
 import { ref } from 'vue';
 
-// Components
-import HeadingSmall from '@/components/HeadingSmall.vue';
-import InputError from '@/components/InputError.vue';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-
-const passwordInput = ref<HTMLInputElement | null>(null);
+const modalOpen = ref(false);
 
 const form = useForm({
     password: '',
 });
 
-const deleteUser = (e: Event) => {
-    e.preventDefault();
+function openModal() {
+    form.clearErrors();
+    form.reset();
+    modalOpen.value = true;
+}
 
+function closeModal() {
+    modalOpen.value = false;
+    form.clearErrors();
+    form.reset();
+}
+
+function submitDelete() {
     form.delete(route('profile.destroy'), {
         preserveScroll: true,
         onSuccess: () => closeModal(),
-        onError: () => passwordInput.value?.focus(),
         onFinish: () => form.reset(),
     });
-};
-
-const closeModal = () => {
-    form.clearErrors();
-    form.reset();
-};
+}
 </script>
 
 <template>
-    <div class="space-y-6">
-        <HeadingSmall title="Delete account" description="Delete your account and all of its resources" />
-        <div class="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-            <div class="relative space-y-0.5 text-red-600 dark:text-red-100">
-                <p class="font-medium">Warning</p>
-                <p class="text-sm">Please proceed with caution, this cannot be undone.</p>
+    <Card variant="bordered" padding="lg" class="!border-[var(--danger-border)]">
+        <template #header>
+            <div>
+                <h3 class="text-[14.5px] font-semibold text-[var(--danger-fg)]">Hapus Akun</h3>
+                <p class="text-[12px] text-[var(--text-secondary)]">
+                    Hapus akun beserta seluruh data terkait secara permanen.
+                </p>
             </div>
-            <Dialog>
-                <DialogTrigger as-child>
-                    <Button variant="destructive">Delete account</Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <form class="space-y-6" @submit="deleteUser">
-                        <DialogHeader class="space-y-3">
-                            <DialogTitle>Are you sure you want to delete your account?</DialogTitle>
-                            <DialogDescription>
-                                Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your
-                                password to confirm you would like to permanently delete your account.
-                            </DialogDescription>
-                        </DialogHeader>
+        </template>
 
-                        <div class="grid gap-2">
-                            <Label for="password" class="sr-only">Password</Label>
-                            <Input id="password" type="password" name="password" ref="passwordInput" v-model="form.password" placeholder="Password" />
-                            <InputError :message="form.errors.password" />
-                        </div>
+        <div class="space-y-4">
+            <UiAlert variant="danger" title="Peringatan">
+                Tindakan ini tidak dapat dibatalkan. Pastikan tidak ada data penting sebelum melanjutkan.
+            </UiAlert>
 
-                        <DialogFooter>
-                            <DialogClose as-child>
-                                <Button variant="secondary" @click="closeModal"> Cancel </Button>
-                            </DialogClose>
-
-                            <Button variant="destructive" :disabled="form.processing">
-                                <button type="submit">Delete account</button>
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <Button variant="danger" @click="openModal">
+                <template #icon-left>
+                    <Trash2 class="w-4 h-4" aria-hidden="true" />
+                </template>
+                Hapus Akun
+            </Button>
         </div>
-    </div>
+
+        <Modal
+            :open="modalOpen"
+            title="Yakin ingin menghapus akun?"
+            description="Setelah akun dihapus, seluruh data yang terkait akan dihapus permanen. Masukkan kata sandi Anda untuk konfirmasi."
+            size="sm"
+            @close="closeModal"
+        >
+            <form id="delete-user-form" class="space-y-4" @submit.prevent="submitDelete">
+                <Input
+                    id="delete-user-password"
+                    v-model="form.password"
+                    type="password"
+                    password-toggle
+                    label="Kata Sandi"
+                    required
+                    placeholder="Masukkan kata sandi Anda"
+                    :error="form.errors.password"
+                />
+            </form>
+
+            <template #footer>
+                <Button variant="secondary" @click="closeModal">Batal</Button>
+                <Button type="submit" form="delete-user-form" variant="danger" :loading="form.processing">
+                    Ya, Hapus Akun
+                </Button>
+            </template>
+        </Modal>
+    </Card>
 </template>
