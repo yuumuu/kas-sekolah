@@ -203,6 +203,7 @@ Vue components must have a single root element.
 
 1. **Wajib Gunakan UI-Kit**: Untuk setiap halaman atau fitur frontend baru di `resources/js/pages/`, **WAJIB** menggunakan komponen reusable dari `@/components/ui/kit` (`resources/js/components/ui/{Primitives,Forms,Overlays,Navigation,DataDisplay,Feedback,Ecommerce,ProjectManagement,Booking,CmsSaas}`).
    - Dilarang membuat ulang elemen UI mentah berulang (`<button>`, `<input>`, `<select>`, `<textarea>`, modal backdrop manual, atau tabel custom berulang) di dalam folder `resources/js/pages/`.
+   - **Dilarang memakai elemen `<select>` bawaan browser di seluruh aplikasi (termasuk di dalam komponen UI-Kit)** — wajib gunakan `<UiSelect>` (custom non-native) atau `<Combobox>`.
    - Jika komponen baru dibutuhkan, tambahkan terlebih dahulu ke kategori UI-Kit yang sesuai, ekspor lewat `index.ts`, dan tambahkan demo interaktifnya di `resources/js/pages/dev/UiKit.vue` (rute `/ui-kit`, khusus `APP_ENV=local`).
 2. **Tanpa Karakter ASCII / Simbol Emoji sebagai Ikon UI**: Gunakan kombinasi vektor **`<AppIcon>`** (`@icons-d2/vue`: default `sticker`, opsi `solar` Bold Duotone, `vadivam`, `pixelarticons`) untuk ikon fitur/navigasi/KPI/empty state, dan **`lucide-vue-next`** untuk ikon kontrol mikro.
 3. **Pembatasan `font-mono`**: Gunakan `font-sans tabular-nums` untuk seluruh angka, nominal Rupiah, tanggal, periode, ID, nomor bukti, counter, dan OTP. Batasi `font-mono` hanya untuk blok kode/JSON diff (`<pre>`) dan `<UiKbd>`.

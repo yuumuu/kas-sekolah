@@ -1191,8 +1191,8 @@ function handleMenuSelect(item: MenuItem) {
     toast.info('Aksi menu dipilih', lastMenuAction.value);
 }
 
-function handleIconPackChange(event: Event) {
-    setIconPack((event.target as HTMLSelectElement).value as IconPack);
+function handleIconPackChange(value: string) {
+    setIconPack(value as IconPack);
 }
 
 function simulateOtpPaste() {
@@ -1217,16 +1217,15 @@ function simulateOtpPaste() {
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-                    <select
-                        :value="iconPack"
-                        aria-label="Pilih paket ikon"
-                        class="h-[var(--control-sm)] rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[12px] font-medium text-[var(--text-primary)]"
-                        @change="handleIconPackChange"
-                    >
-                        <option v-for="opt in iconPackOptions" :key="opt.value" :value="opt.value">
-                            {{ opt.label }}
-                        </option>
-                    </select>
+                    <div class="w-[155px]">
+                        <UiSelect
+                            :model-value="iconPack"
+                            :options="iconPackOptions.map((opt) => ({ value: opt.value, label: opt.label }))"
+                            size="sm"
+                            aria-label="Pilih paket ikon"
+                            @update:model-value="handleIconPackChange"
+                        />
+                    </div>
 
                     <Button
                         size="sm"

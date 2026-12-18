@@ -41,11 +41,14 @@ const emit = defineEmits<{
 }>();
 
 const open = ref(false);
+const showMonthYearPicker = ref(false);
 const initial = parseIsoDate(props.modelValue) ?? parseIsoDate(getTodayIso())!;
 const viewYear = ref(initial.year);
 const viewMonth = ref(initial.month);
 const triggerRef = ref<HTMLElement | null>(null);
 const floatingRef = ref<HTMLElement | null>(null);
+
+const MONTH_SHORT_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 const { style } = useFloatingPosition({
     triggerRef,
@@ -57,12 +60,8 @@ const { style } = useFloatingPosition({
 });
 
 const cells = computed(() => buildCalendarMatrix(viewYear.value, viewMonth.value));
-const yearOptions = computed(() => {
-    const base = new Date().getFullYear();
-    const years: number[] = [];
-    for (let y = base - 10; y <= base + 10; y++) years.push(y);
-    return years;
-});
+const minYear = computed(() => new Date().getFullYear() - 10);
+const maxYear = computed(() => new Date().getFullYear() + 10);
 
 function isDateDisabled(iso: string): boolean {
     if (props.minDate && iso < props.minDate) return true;
@@ -72,14 +71,24 @@ function isDateDisabled(iso: string): boolean {
 }
 
 function shiftMonth(delta: number) {
+    if (showMonthYearPicker.value) {
+        viewYear.value = Math.min(maxYear.value, Math.max(minYear.value, viewYear.value + delta));
+        return;
+    }
     const d = new Date(viewYear.value, viewMonth.value + delta, 1);
     viewYear.value = d.getFullYear();
     viewMonth.value = d.getMonth();
 }
 
+function selectMonth(monthIndex: number) {
+    viewMonth.value = monthIndex;
+    showMonthYearPicker.value = false;
+}
+
 function pick(iso: string) {
     if (isDateDisabled(iso)) return;
     emit('update:modelValue', iso);
+    showMonthYearPicker.value = false;
     open.value = false;
 }
 
@@ -90,11 +99,21 @@ function openPicker() {
         viewYear.value = parsed.year;
         viewMonth.value = parsed.month;
     }
+    showMonthYearPicker.value = false;
     open.value = !open.value;
 }
 
-useClickOutside([triggerRef, floatingRef], () => (open.value = false), open);
-useEscapeKey(() => (open.value = false), open);
+useClickOutside([triggerRef, floatingRef], () => {
+    open.value = false;
+    showMonthYearPicker.value = false;
+}, open);
+useEscapeKey(() => {
+    if (showMonthYearPicker.value) {
+        showMonthYearPicker.value = false;
+    } else {
+        open.value = false;
+    }
+}, open);
 </script>
 
 <template>
@@ -141,35 +160,28 @@ useEscapeKey(() => (open.value = false), open);
                     :style="style"
                     class="z-50 w-[280px] rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-attio-popover space-y-3"
                 >
-                    <!-- Header Bulan/Tahun -->
+                    <!-- Header Bulan/Tahun (non-native custom picker) -->
                     <div class="flex items-center justify-between gap-1">
                         <button
                             type="button"
-                            aria-label="Bulan sebelumnya"
+                            :aria-label="showMonthYearPicker ? 'Tahun sebelumnya' : 'Bulan sebelumnya'"
                             class="w-7 h-7 rounded-[var(--radius-xs)] grid place-items-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                             @click="shiftMonth(-1)"
                         >
                             <ChevronLeft class="w-4 h-4" aria-hidden="true" />
                         </button>
-                        <div class="flex items-center gap-1">
-                            <select
-                                v-model.number="viewMonth"
-                                aria-label="Pilih bulan"
-                                class="h-7 rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 text-[12px] font-semibold text-[var(--text-primary)]"
-                            >
-                                <option v-for="(name, idx) in MONTH_NAMES_ID" :key="name" :value="idx">{{ name }}</option>
-                            </select>
-                            <select
-                                v-model.number="viewYear"
-                                aria-label="Pilih tahun"
-                                class="h-7 rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 text-[12px] font-semibold tabular-nums text-[var(--text-primary)]"
-                            >
-                                <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
-                            </select>
-                        </div>
                         <button
                             type="button"
-                            aria-label="Bulan berikutnya"
+                            aria-label="Pilih bulan dan tahun"
+                            :aria-expanded="showMonthYearPicker"
+                            class="px-2.5 h-7 rounded-[var(--radius-xs)] text-[12.5px] font-semibold font-sans tabular-nums text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition"
+                            @click="showMonthYearPicker = !showMonthYearPicker"
+                        >
+                            {{ showMonthYearPicker ? viewYear : `${MONTH_NAMES_ID[viewMonth]} ${viewYear}` }}
+                        </button>
+                        <button
+                            type="button"
+                            :aria-label="showMonthYearPicker ? 'Tahun berikutnya' : 'Bulan berikutnya'"
                             class="w-7 h-7 rounded-[var(--radius-xs)] grid place-items-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                             @click="shiftMonth(1)"
                         >
@@ -177,8 +189,25 @@ useEscapeKey(() => (open.value = false), open);
                         </button>
                     </div>
 
+                    <!-- Grid Pemilih Bulan Custom -->
+                    <div v-if="showMonthYearPicker" class="grid grid-cols-3 gap-1.5 py-1">
+                        <button
+                            v-for="(shortName, idx) in MONTH_SHORT_ID"
+                            :key="shortName"
+                            type="button"
+                            :data-month="idx"
+                            class="h-9 rounded-[var(--radius-xs)] text-[12px] font-medium transition"
+                            :class="idx === viewMonth
+                                ? 'bg-[var(--btn-primary-bg)] text-white font-semibold'
+                                : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'"
+                            @click="selectMonth(idx)"
+                        >
+                            {{ shortName }}
+                        </button>
+                    </div>
+
                     <!-- Hari -->
-                    <div class="grid grid-cols-7 gap-0.5 text-center">
+                    <div v-else class="grid grid-cols-7 gap-0.5 text-center">
                         <span v-for="day in DAY_NAMES_SHORT_ID" :key="day" class="text-[10.5px] font-semibold text-[var(--text-muted)] py-1">
                             {{ day }}
                         </span>

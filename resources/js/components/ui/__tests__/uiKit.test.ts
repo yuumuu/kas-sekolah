@@ -75,6 +75,7 @@ import {
     Tooltip,
     TreeView,
     UiAlert,
+    UiSelect,
     VariantMatrixSelector,
     WeeklyScheduleGrid,
     StickerIcon,
@@ -447,12 +448,31 @@ describe('UI-Kit Complex Components', () => {
         wrapper.unmount();
     });
 
-    it('DatePicker memilih tanggal dan DateRangePicker menerapkan preset 7 Hari Terakhir', async () => {
+    it('DatePicker memilih tanggal tanpa select bawaan dan DateRangePicker menerapkan preset 7 Hari Terakhir', async () => {
         const dp = mount(DatePicker, {
             props: { modelValue: '2026-12-10' },
             attachTo: document.body,
         });
         await dp.find('button').trigger('click');
+        expect(dp.find('select').exists()).toBe(false);
+        expect(document.body.querySelector('select')).toBeNull();
+
+        // Uji grid bulan/tahun custom
+        const monthYearToggle = document.body.querySelector('button[aria-label="Pilih bulan dan tahun"]') as HTMLButtonElement;
+        expect(monthYearToggle).not.toBeNull();
+        monthYearToggle.click();
+        await dp.vm.$nextTick();
+        const janBtn = document.body.querySelector('button[data-month="0"]') as HTMLButtonElement;
+        expect(janBtn).not.toBeNull();
+        janBtn.click();
+        await dp.vm.$nextTick();
+        expect(monthYearToggle.textContent).toContain('Januari');
+        // Kembali ke Desember
+        monthYearToggle.click();
+        await dp.vm.$nextTick();
+        (document.body.querySelector('button[data-month="11"]') as HTMLButtonElement)?.click();
+        await dp.vm.$nextTick();
+
         const cell = document.body.querySelector('button[data-date="2026-12-15"]') as HTMLButtonElement;
         cell?.click();
         expect(dp.emitted('update:modelValue')?.[0]).toEqual(['2026-12-15']);
@@ -467,6 +487,52 @@ describe('UI-Kit Complex Components', () => {
         presetBtn?.click();
         expect(drp.emitted('update:modelValue')?.[0]).toBeDefined();
         drp.unmount();
+    });
+
+    it('UiSelect merender dropdown non-native dengan navigasi keyboard dan pencarian opsional', async () => {
+        const options = [
+            { value: '1', label: 'Kas Tunai' },
+            { value: '2', label: 'Rekening Sekolah' },
+            { value: '3', label: 'Dana Cadangan', disabled: true },
+        ];
+        const wrapper = mount(UiSelect, {
+            props: {
+                modelValue: '1',
+                options,
+                label: 'Akun',
+                searchable: true,
+                ariaLabel: 'Pilih akun',
+            },
+            attachTo: document.body,
+        });
+
+        expect(wrapper.find('select').exists()).toBe(false);
+        const trigger = wrapper.find('button[role="combobox"]');
+        expect(trigger.text()).toContain('Kas Tunai');
+
+        // Buka dropdown dan pastikan tidak ada elemen <select> native di body
+        await trigger.trigger('click');
+        expect(document.body.querySelector('select')).toBeNull();
+        expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
+
+        // Navigasi keyboard: ArrowDown lalu Enter memilih "Rekening Sekolah"
+        await trigger.trigger('keydown', { key: 'ArrowDown' });
+        await trigger.trigger('keydown', { key: 'Enter' });
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['2']);
+
+        // Buka lagi dan uji pencarian
+        await trigger.trigger('click');
+        const searchInput = document.body.querySelector('input[type="text"]') as HTMLInputElement;
+        expect(searchInput).not.toBeNull();
+        searchInput.value = 'Rekening';
+        searchInput.dispatchEvent(new Event('input'));
+        await wrapper.vm.$nextTick();
+        const visibleOpts = Array.from(document.body.querySelectorAll('[role="option"]'));
+        expect(visibleOpts).toHaveLength(1);
+        expect(visibleOpts[0]?.textContent).toContain('Rekening Sekolah');
+        (visibleOpts[0] as HTMLButtonElement).click();
+        expect(wrapper.emitted('update:modelValue')?.[1]).toEqual(['2']);
+        wrapper.unmount();
     });
 
     it('FileUploader memvalidasi ukuran file dan menghapus file dari daftar', async () => {
