@@ -60,6 +60,7 @@ describe('OcrVerificationForm (FR-OCR-05, FR-OCR-08, FR-OCR-10)', () => {
                 scan: buildScan(),
                 ...baseProps,
             },
+            attachTo: document.body,
         });
 
         const submitBtn = () => wrapper.find('button[type="submit"]');
@@ -80,12 +81,16 @@ describe('OcrVerificationForm (FR-OCR-05, FR-OCR-08, FR-OCR-10)', () => {
         expect(submitBtn().attributes('disabled')).toBeDefined();
         expect(wrapper.text()).toContain('centang konfirmasi telah direset');
 
-        // Centang ulang lalu ubah tanggal → reset lagi
+        // Centang ulang lalu ubah tanggal lewat DatePicker → reset lagi
         await checkbox().setValue(true);
         await nextTick();
         expect(submitBtn().attributes('disabled')).toBeUndefined();
 
-        await wrapper.find('#ocr-date').setValue('2026-12-21');
+        await wrapper.find('#ocr-date').trigger('click');
+        await nextTick();
+        const dateCell = document.body.querySelector('button[data-date="2026-12-21"]') as HTMLButtonElement;
+        expect(dateCell).not.toBeNull();
+        dateCell.click();
         await nextTick();
         expect((checkbox().element as HTMLInputElement).checked).toBe(false);
         expect(submitBtn().attributes('disabled')).toBeDefined();
@@ -97,6 +102,7 @@ describe('OcrVerificationForm (FR-OCR-05, FR-OCR-08, FR-OCR-10)', () => {
         await nextTick();
         expect((checkbox().element as HTMLInputElement).checked).toBe(false);
         expect(submitBtn().attributes('disabled')).toBeDefined();
+        wrapper.unmount();
     });
 
     it('menyoroti field dengan keyakinan rendah (FR-OCR-05)', () => {

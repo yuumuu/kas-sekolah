@@ -222,7 +222,7 @@ useEscapeKey(closeDropdown, open);
                     v-if="open"
                     ref="floatingRef"
                     :style="{ ...style, minWidth: `${triggerRef?.offsetWidth || 180}px` }"
-                    class="z-50 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-attio-popover overflow-hidden"
+                    class="z-[70] rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-attio-popover overflow-hidden"
                 >
                     <div
                         v-if="searchable"

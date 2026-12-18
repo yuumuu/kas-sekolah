@@ -158,7 +158,7 @@ useEscapeKey(() => {
                     v-if="open"
                     ref="floatingRef"
                     :style="style"
-                    class="z-50 w-[280px] rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-attio-popover space-y-3"
+                    class="z-[70] w-[280px] rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-attio-popover space-y-3"
                 >
                     <!-- Header Bulan/Tahun (non-native custom picker) -->
                     <div class="flex items-center justify-between gap-1">
@@ -237,7 +237,12 @@ useEscapeKey(() => {
                         <button type="button" class="text-[var(--link-fg)] font-medium hover:underline" @click="pick(getTodayIso())">
                             Hari Ini
                         </button>
-                        <button type="button" class="text-[var(--text-secondary)] hover:text-[var(--text-primary)]" @click="emit('update:modelValue', null); open = false">
+                        <button
+                            v-if="clearable"
+                            type="button"
+                            class="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                            @click="emit('update:modelValue', null); open = false"
+                        >
                             Hapus
                         </button>
                     </div>

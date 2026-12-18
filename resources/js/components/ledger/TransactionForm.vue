@@ -5,6 +5,7 @@ import {
     Button,
     Card,
     CurrencyInput,
+    DatePicker,
     Input,
     Modal,
     UiAlert,
@@ -349,15 +350,15 @@ const formErrorList = computed(() => {
                 <template #body>
                     <div class="space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <Input
+                            <DatePicker
                                 id="trx-date"
-                                v-model="form.trx_date"
-                                type="date"
+                                :model-value="form.trx_date || null"
                                 label="Tanggal Transaksi"
                                 required
-                                tabular-nums
+                                :clearable="false"
                                 :disabled="isPeriodClosed"
                                 :error="form.errors.trx_date"
+                                @update:model-value="(val) => (form.trx_date = val ?? '')"
                             />
                             <CurrencyInput
                                 id="trx-amount"

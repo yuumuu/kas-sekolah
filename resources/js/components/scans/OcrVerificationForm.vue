@@ -6,6 +6,7 @@ import {
     Card,
     Checkbox,
     CurrencyInput,
+    DatePicker,
     Input,
     Modal,
     UiAlert,
@@ -326,12 +327,13 @@ function handleDiscardConfirmed() {
                                 {{ isLowConfidence('date') ? 'Perlu cek' : 'Yakin' }} {{ confidencePercent('date') }}%
                             </Badge>
                         </div>
-                        <Input
+                        <DatePicker
                             id="ocr-date"
-                            v-model="form.trx_date"
-                            type="date"
+                            :model-value="form.trx_date || null"
                             required
+                            :clearable="false"
                             :error="form.errors.trx_date"
+                            @update:model-value="(val) => (form.trx_date = val ?? '')"
                         />
                     </div>
 

@@ -3,7 +3,7 @@ import {
     AuditDiffViewer,
     Badge,
     Button,
-    Input,
+    DatePicker,
     UiEmptyState,
     UiSelect,
 } from '@/components/ui/kit';
@@ -128,11 +128,26 @@ function formatDateTimeWib(iso: string | null): string {
             <div class="min-w-[180px]">
                 <UiSelect id="audit-action" v-model="action" :options="actionOptions" label="Aksi" />
             </div>
-            <div class="min-w-[145px]">
-                <Input id="audit-from" v-model="dateFrom" type="date" label="Dari Tanggal" tabular-nums />
+            <div class="min-w-[155px]">
+                <DatePicker
+                    id="audit-from"
+                    :model-value="dateFrom || null"
+                    label="Dari Tanggal"
+                    placeholder="Semua tanggal"
+                    clearable
+                    @update:model-value="(val) => (dateFrom = val ?? '')"
+                />
             </div>
-            <div class="min-w-[145px]">
-                <Input id="audit-to" v-model="dateTo" type="date" label="Sampai Tanggal" tabular-nums />
+            <div class="min-w-[155px]">
+                <DatePicker
+                    id="audit-to"
+                    :model-value="dateTo || null"
+                    label="Sampai Tanggal"
+                    placeholder="Semua tanggal"
+                    clearable
+                    :min-date="dateFrom || undefined"
+                    @update:model-value="(val) => (dateTo = val ?? '')"
+                />
             </div>
             <div class="flex items-center gap-1.5 pb-0.5">
                 <Button type="submit" variant="primary" size="md">Terapkan</Button>

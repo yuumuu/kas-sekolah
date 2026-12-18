@@ -5,6 +5,7 @@ import {
     Badge,
     Button,
     CurrencyInput,
+    DatePicker,
     Input,
     Modal,
     Switch,
@@ -215,14 +216,15 @@ function confirmDestroy() {
                             :error="form.errors.opening_balance"
                             @update:model-value="(val) => (form.opening_balance = val)"
                         />
-                        <Input
+                        <DatePicker
                             id="acc-date"
-                            v-model="form.opening_date"
-                            type="date"
+                            :model-value="form.opening_date || null"
                             label="Tanggal Saldo Awal"
-                            tabular-nums
-                            :readonly="Boolean(editing?.is_opening_locked)"
+                            required
+                            :clearable="false"
+                            :disabled="Boolean(editing?.is_opening_locked)"
                             :error="form.errors.opening_date"
+                            @update:model-value="(val) => (form.opening_date = val ?? '')"
                         />
                     </div>
 

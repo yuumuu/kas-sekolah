@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Badge, Button, UiSelect } from '@/components/ui/kit';
+import {
+    FiscalPeriodSelector,
+    UiSelect,
+    type FiscalPeriodValue,
+} from '@/components/ui/kit';
 import { useTableDensity } from '@/composables/useTableDensity';
 import type { AccountOption } from '@/types';
-import { formatPeriodLabel } from '@/utils/format';
-import { shiftPeriod } from '@/utils/transactionRules';
-import { ChevronLeft, ChevronRight, Lock } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const props = withDefaults(
@@ -36,11 +37,24 @@ const accountOptions = computed(() => [
     })),
 ]);
 
-function onMonthInput(event: Event) {
-    const val = (event.target as HTMLInputElement).value;
-    if (/^\d{4}-\d{2}$/.test(val)) {
-        emit('update:period', val);
+const fiscalPeriodValue = computed<FiscalPeriodValue>(() => {
+    const match = /^(\d{4})-(\d{2})$/.exec(props.period);
+    if (match) {
+        return {
+            year: Number(match[1]),
+            month: Number(match[2]),
+        };
     }
+    const now = new Date();
+    return {
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+    };
+});
+
+function onPeriodChange(val: FiscalPeriodValue) {
+    const month = String(val.month ?? 1).padStart(2, '0');
+    emit('update:period', `${val.year}-${month}`);
 }
 
 function onAccountChange(raw: string) {
@@ -51,34 +65,13 @@ function onAccountChange(raw: string) {
 <template>
     <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-[var(--border-default)] bg-[var(--bg-canvas)] text-[12px]">
         <div class="flex flex-wrap items-center gap-2">
-            <!-- Navigasi Bulan -->
-            <div class="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
-                <Button
-                    size="xs"
-                    variant="ghost"
-                    class="!h-[28px] !px-2 !rounded-none border-r border-[var(--border-default)]"
-                    aria-label="Bulan sebelumnya"
-                    @click="emit('update:period', shiftPeriod(props.period, -1))"
-                >
-                    <ChevronLeft class="w-3.5 h-3.5" aria-hidden="true" />
-                </Button>
-                <input
-                    :value="period"
-                    type="month"
-                    aria-label="Pilih bulan periode"
-                    class="h-[28px] px-2 bg-transparent text-[12px] font-medium text-[var(--text-primary)] font-sans tabular-nums focus:outline-none"
-                    @change="onMonthInput"
-                />
-                <Button
-                    size="xs"
-                    variant="ghost"
-                    class="!h-[28px] !px-2 !rounded-none border-l border-[var(--border-default)]"
-                    aria-label="Bulan berikutnya"
-                    @click="emit('update:period', shiftPeriod(props.period, 1))"
-                >
-                    <ChevronRight class="w-3.5 h-3.5" aria-hidden="true" />
-                </Button>
-            </div>
+            <!-- Pemilih Periode Fiskal UI-Kit -->
+            <FiscalPeriodSelector
+                :model-value="fiscalPeriodValue"
+                mode="month"
+                :status="isPeriodClosed ? 'locked' : 'open'"
+                @update:model-value="onPeriodChange"
+            />
 
             <!-- Filter Akun -->
             <div class="min-w-[165px]">
@@ -89,15 +82,6 @@ function onAccountChange(raw: string) {
                     @update:model-value="onAccountChange"
                 />
             </div>
-
-            <span class="hidden sm:inline text-[var(--text-muted)] font-sans tabular-nums">
-                {{ formatPeriodLabel(period) }}
-            </span>
-
-            <Badge v-if="isPeriodClosed" variant="warning" size="sm">
-                <Lock class="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span>Periode Ditutup (BR-04)</span>
-            </Badge>
         </div>
 
         <div v-if="showDensityToggle" class="flex items-center gap-1.5">
