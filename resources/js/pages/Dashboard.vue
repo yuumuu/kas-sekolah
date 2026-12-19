@@ -5,6 +5,7 @@ import {
     Badge,
     Button,
     StatCard,
+    Tabs,
     UiEmptyState,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -61,6 +62,10 @@ const props = defineProps<{
 const page = usePage<SharedData>();
 const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara');
 const chartMode = ref<'weekly' | 'monthly'>('weekly');
+const chartModeTabs = [
+    { key: 'weekly', label: 'Mingguan' },
+    { key: 'monthly', label: '6 Bulan' },
+];
 
 const chartData = computed(() =>
     chartMode.value === 'weekly' ? props.summary.weekly_cashflow : props.summary.monthly_cashflow,
@@ -177,24 +182,12 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                             <h3 class="text-[13.5px] font-semibold">Grafik Arus Kas</h3>
                             <p class="text-[11.5px] text-[var(--text-muted)]">Perbandingan penerimaan dan pengeluaran aktif (tanpa transaksi void).</p>
                         </div>
-                        <div class="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-0.5 text-[11.5px]">
-                            <button
-                                type="button"
-                                class="px-2.5 py-1 rounded-[var(--radius-xs)] font-medium transition"
-                                :class="chartMode === 'weekly' ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-attio-xs' : 'text-[var(--text-secondary)]'"
-                                @click="chartMode = 'weekly'"
-                            >
-                                Mingguan
-                            </button>
-                            <button
-                                type="button"
-                                class="px-2.5 py-1 rounded-[var(--radius-xs)] font-medium transition"
-                                :class="chartMode === 'monthly' ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-attio-xs' : 'text-[var(--text-secondary)]'"
-                                @click="chartMode = 'monthly'"
-                            >
-                                6 Bulan
-                            </button>
-                        </div>
+                        <Tabs
+                            :model-value="chartMode"
+                            variant="pills"
+                            :items="chartModeTabs"
+                            @update:model-value="(val) => (chartMode = val as 'weekly' | 'monthly')"
+                        />
                     </div>
 
                     <div class="flex items-center gap-4 text-[11.5px] text-[var(--text-secondary)]">

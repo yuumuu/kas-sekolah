@@ -80,14 +80,15 @@ function rotateClockwise() {
                 >
                     <ZoomOut class="w-3.5 h-3.5" aria-hidden="true" />
                 </Button>
-                <button
-                    type="button"
-                    class="px-1.5 py-0.5 text-[11.5px] font-sans tabular-nums font-medium rounded hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]"
+                <Button
+                    size="xs"
+                    variant="ghost"
+                    class="font-sans tabular-nums"
                     title="Reset zoom dan rotasi"
                     @click="resetView"
                 >
                     {{ zoom }}%
-                </button>
+                </Button>
                 <Button
                     size="xs"
                     variant="ghost"

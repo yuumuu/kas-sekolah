@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
     FiscalPeriodSelector,
+    Tabs,
     UiSelect,
     type FiscalPeriodValue,
 } from '@/components/ui/kit';
@@ -28,6 +29,11 @@ const emit = defineEmits<{
 }>();
 
 const { density, setDensity } = useTableDensity();
+
+const densityTabs = [
+    { key: 'compact', label: 'Padat' },
+    { key: 'comfortable', label: 'Nyaman' },
+];
 
 const accountOptions = computed(() => [
     { value: '', label: 'Semua Akun' },
@@ -86,28 +92,12 @@ function onAccountChange(raw: string) {
 
         <div v-if="showDensityToggle" class="flex items-center gap-1.5">
             <span class="text-[var(--text-muted)] hidden sm:inline">Tampilan:</span>
-            <div class="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-0.5">
-                <button
-                    type="button"
-                    class="px-2 py-0.5 rounded-[var(--radius-xs)] text-[11.5px] font-medium transition"
-                    :class="density === 'compact'
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-attio-xs'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
-                    @click="setDensity('compact')"
-                >
-                    Padat
-                </button>
-                <button
-                    type="button"
-                    class="px-2 py-0.5 rounded-[var(--radius-xs)] text-[11.5px] font-medium transition"
-                    :class="density === 'comfortable'
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-attio-xs'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
-                    @click="setDensity('comfortable')"
-                >
-                    Nyaman
-                </button>
-            </div>
+            <Tabs
+                :model-value="density"
+                variant="pills"
+                :items="densityTabs"
+                @update:model-value="(val) => setDensity(val as 'compact' | 'comfortable')"
+            />
         </div>
     </div>
 </template>

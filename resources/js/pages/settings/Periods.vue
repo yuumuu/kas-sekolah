@@ -93,23 +93,25 @@ function formatDateTimeWib(iso: string | null): string {
                 </div>
 
                 <div class="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden text-[13px]">
-                    <button
-                        type="button"
-                        class="px-2.5 h-[32px] grid place-items-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] border-r border-[var(--border-default)] transition"
+                    <Button
+                        size="xs"
+                        variant="ghost"
+                        class="!h-[32px] !px-2.5 !rounded-none border-r border-[var(--border-default)]"
                         aria-label="Tahun sebelumnya"
                         @click="changeYear(-1)"
                     >
                         <ChevronLeft class="w-4 h-4" aria-hidden="true" />
-                    </button>
+                    </Button>
                     <span class="px-4 font-sans font-semibold tabular-nums">{{ year }}</span>
-                    <button
-                        type="button"
-                        class="px-2.5 h-[32px] grid place-items-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] border-l border-[var(--border-default)] transition"
+                    <Button
+                        size="xs"
+                        variant="ghost"
+                        class="!h-[32px] !px-2.5 !rounded-none border-l border-[var(--border-default)]"
                         aria-label="Tahun berikutnya"
                         @click="changeYear(1)"
                     >
                         <ChevronRight class="w-4 h-4" aria-hidden="true" />
-                    </button>
+                    </Button>
                 </div>
             </div>
 

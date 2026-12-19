@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { Button, Card, Input, Textarea } from '@/components/ui/kit';
+import { Button, Card, FileUploader, Input, Textarea, type UploadFileItem } from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import type { SchoolProfile } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
 
 const props = defineProps<{
     profile: SchoolProfile;
 }>();
+
+const logoItems = ref<UploadFileItem[]>([]);
 
 const form = useForm<{
     name: string;
@@ -22,16 +25,16 @@ const form = useForm<{
     logo: null,
 });
 
-function onFileChange(event: Event) {
-    const target = event.target as HTMLInputElement;
-    form.logo = target.files?.[0] ?? null;
-}
+watch(logoItems, (items) => {
+    form.logo = items[0]?.file ?? null;
+});
 
 function submit() {
     form.post(route('settings.school-profile.update'), {
         forceFormData: true,
         onSuccess: () => {
             form.logo = null;
+            logoItems.value = [];
         },
     });
 }
@@ -82,29 +85,26 @@ function submit() {
                             />
                         </div>
 
-                        <div class="space-y-1.5">
-                            <label for="school-logo" class="block text-[12px] font-medium text-[var(--text-secondary)]">
-                                Logo Sekolah (JPG/PNG/WebP, maks 2 MB)
-                            </label>
-                            <div class="flex flex-wrap items-center gap-4">
+                        <div class="space-y-2">
+                            <div v-if="profile.logo_path" class="flex items-center gap-3">
                                 <img
-                                    v-if="profile.logo_path"
                                     :src="`/storage/${profile.logo_path}`"
-                                    alt="Logo sekolah"
+                                    alt="Logo sekolah saat ini"
                                     class="w-14 h-14 rounded-[var(--radius-sm)] border border-[var(--border-default)] object-contain bg-white p-1"
                                 />
-                                <input
-                                    id="school-logo"
-                                    type="file"
-                                    accept="image/jpeg,image/png,image/webp"
-                                    class="text-[12.5px] text-[var(--text-secondary)] file:mr-3 file:rounded-[var(--radius-sm)] file:border file:border-[var(--border-default)] file:bg-[var(--bg-subtle)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--text-primary)] hover:file:bg-[var(--bg-hover)]"
-                                    @change="onFileChange"
-                                />
+                                <span class="text-[12px] text-[var(--text-secondary)]">Logo sekolah yang sedang aktif</span>
                             </div>
-                            <p class="text-[11.5px] text-[var(--text-muted)]">
-                                Gambar diproses ulang untuk menghapus metadata EXIF (NFR-04).
-                            </p>
-                            <p v-if="form.errors.logo" role="alert" class="text-[12px] text-[var(--danger-fg)]">{{ form.errors.logo }}</p>
+
+                            <FileUploader
+                                v-model="logoItems"
+                                :multiple="false"
+                                :max-files="1"
+                                :max-size-mb="2"
+                                accept="image/jpeg,image/png,image/webp"
+                                label="Logo Sekolah (JPG/PNG/WebP, maks 2 MB)"
+                                hint="Gambar diproses ulang untuk menghapus metadata EXIF (NFR-04)."
+                                :error="form.errors.logo"
+                            />
                         </div>
                     </div>
                 </template>

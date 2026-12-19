@@ -1,21 +1,22 @@
 <script setup lang="ts">
-import AppIcon from '@/components/AppIcon.vue';
 import {
     Badge,
     Button,
     Card,
     CurrencyInput,
     DatePicker,
+    FileUploader,
     Input,
     Modal,
     UiAlert,
     UiSelect,
+    type UploadFileItem,
 } from '@/components/ui/kit';
 import type { AccountOption, AttachmentItem, CategoryOption, FundSourceOption, SharedData, TransactionType } from '@/types';
 import { formatDateId, formatRupiah } from '@/utils/format';
 import { formatFileSize, isReceiptRequired, isSppRelated } from '@/utils/transactionRules';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { AlertTriangle, Lock } from 'lucide-vue-next';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Lock } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
 interface EditableTransaction {
@@ -90,7 +91,12 @@ const form = useForm({
 });
 
 const existingAttachments = ref<AttachmentItem[]>(props.transaction?.attachments ? [...props.transaction.attachments] : []);
-const newFiles = ref<File[]>([]);
+const uploadItems = ref<UploadFileItem[]>([]);
+const newFiles = computed<File[]>(() =>
+    uploadItems.value
+        .map((item) => item.file)
+        .filter((file): file is File => file instanceof File),
+);
 const checkingWarnings = ref(false);
 const duplicateWarnings = ref<DuplicateWarning[]>([]);
 const cashNegativeWarning = ref<CashNegativeWarning | null>(null);
@@ -162,19 +168,9 @@ watch(
     },
 );
 
-function handleFileSelection(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (!input.files) return;
-    const picked = Array.from(input.files);
-    newFiles.value = [...newFiles.value, ...picked];
-    form.attachments = [...newFiles.value];
-    input.value = '';
-}
-
-function removeNewFile(index: number) {
-    newFiles.value.splice(index, 1);
-    form.attachments = [...newFiles.value];
-}
+watch(newFiles, (files) => {
+    form.attachments = [...files];
+});
 
 function toggleRemoveExisting(id: number) {
     if (form.remove_attachment_ids.includes(id)) {
@@ -315,29 +311,29 @@ const formErrorList = computed(() => {
             <Card>
                 <template #header>
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="inline-flex rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5">
-                            <button
-                                type="button"
-                                class="px-3.5 py-1.5 rounded-[var(--radius-sm)] text-[13px] font-semibold transition inline-flex items-center gap-1.5"
-                                :class="form.type === 'in'
-                                    ? 'bg-[var(--in-bg)] text-[var(--in-fg)] border border-[var(--in-border)]'
-                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                        <div class="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5">
+                            <Button
+                                size="sm"
+                                :variant="form.type === 'in' ? 'secondary' : 'ghost'"
+                                :class="form.type === 'in' ? '!bg-[var(--in-bg)] !text-[var(--in-fg)] !border-[var(--in-border)]' : ''"
                                 @click="form.type = 'in'"
                             >
-                                <AppIcon name="cash-in" :size="16" />
+                                <template #icon-left>
+                                    <ArrowDownLeft class="w-3.5 h-3.5" aria-hidden="true" />
+                                </template>
                                 Kas Masuk
-                            </button>
-                            <button
-                                type="button"
-                                class="px-3.5 py-1.5 rounded-[var(--radius-sm)] text-[13px] font-semibold transition inline-flex items-center gap-1.5"
-                                :class="form.type === 'out'
-                                    ? 'bg-[var(--out-bg)] text-[var(--out-fg)] border border-[var(--out-border)]'
-                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                            </Button>
+                            <Button
+                                size="sm"
+                                :variant="form.type === 'out' ? 'secondary' : 'ghost'"
+                                :class="form.type === 'out' ? '!bg-[var(--out-bg)] !text-[var(--out-fg)] !border-[var(--out-border)]' : ''"
                                 @click="form.type = 'out'"
                             >
-                                <AppIcon name="cash-out" :size="16" />
+                                <template #icon-left>
+                                    <ArrowUpRight class="w-3.5 h-3.5" aria-hidden="true" />
+                                </template>
                                 Kas Keluar
-                            </button>
+                            </Button>
                         </div>
 
                         <Badge v-if="receiptRequired" variant="warning" size="md">
@@ -454,24 +450,23 @@ const formErrorList = computed(() => {
                         <!-- Lampiran Bukti -->
                         <div class="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <label for="trx-files" class="text-[12.5px] font-semibold text-[var(--text-primary)]">
+                                <span class="text-[12.5px] font-semibold text-[var(--text-primary)]">
                                     Lampiran Bukti (JPG, PNG, WebP, PDF · maks {{ maxUploadMb }} MB/berkas)
-                                </label>
+                                </span>
                                 <span class="text-[11.5px] text-[var(--text-muted)] font-sans tabular-nums">
                                     {{ activeAttachmentCount }} berkas terlampir
                                 </span>
                             </div>
 
-                            <input
-                                id="trx-files"
-                                type="file"
-                                multiple
+                            <FileUploader
+                                v-model="uploadItems"
                                 accept="image/jpeg,image/png,image/webp,application/pdf"
-                                class="block w-full text-[12.5px] text-[var(--text-secondary)] file:mr-3 file:rounded-[var(--radius-sm)] file:border file:border-[var(--border-default)] file:bg-[var(--bg-subtle)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--text-primary)] hover:file:bg-[var(--bg-hover)]"
+                                :max-size-mb="maxUploadMb"
+                                :max-files="10"
                                 :disabled="isPeriodClosed"
-                                @change="handleFileSelection"
+                                :error="form.errors.attachments"
+                                sticker="report"
                             />
-                            <p v-if="form.errors.attachments" role="alert" class="text-[12px] text-[var(--danger-fg)]">{{ form.errors.attachments }}</p>
 
                             <!-- Daftar lampiran lama (mode edit) -->
                             <div v-if="existingAttachments.length > 0" class="space-y-1.5">
@@ -496,24 +491,6 @@ const formErrorList = computed(() => {
                                         @click="toggleRemoveExisting(att.id)"
                                     >
                                         {{ form.remove_attachment_ids.includes(att.id) ? 'Batalkan hapus' : 'Hapus' }}
-                                    </Button>
-                                </div>
-                            </div>
-
-                            <!-- Daftar berkas baru dipilih -->
-                            <div v-if="newFiles.length > 0" class="space-y-1.5">
-                                <div class="text-[11.5px] font-medium text-[var(--text-muted)]">Berkas baru yang akan diunggah:</div>
-                                <div
-                                    v-for="(file, idx) in newFiles"
-                                    :key="`${file.name}-${idx}`"
-                                    class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--in-border)] bg-[var(--in-bg)] px-3 py-2 text-[12.5px]"
-                                >
-                                    <div class="min-w-0">
-                                        <span class="font-medium text-[var(--text-primary)] truncate block">{{ file.name }}</span>
-                                        <span class="text-[11px] text-[var(--text-secondary)] font-sans tabular-nums">{{ formatFileSize(file.size) }}</span>
-                                    </div>
-                                    <Button size="xs" variant="ghost" class="text-[var(--danger-fg)]" @click="removeNewFile(idx)">
-                                        Lepas
                                     </Button>
                                 </div>
                             </div>
