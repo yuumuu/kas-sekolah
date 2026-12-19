@@ -5,18 +5,20 @@ import {
     Badge,
     Button,
     CurrencyInput,
+    DataTable,
     DatePicker,
     Input,
     Modal,
     Switch,
     UiAlert,
     UiSelect,
+    type DataTableColumn,
 } from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { formatDateId } from '@/utils/format';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Lock, Plus } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 interface AccountItem {
     id: number;
@@ -29,9 +31,25 @@ interface AccountItem {
     transactions_count: number;
 }
 
-defineProps<{
+const props = defineProps<{
     accounts: AccountItem[];
 }>();
+
+const search = ref('');
+const sortBy = ref<string | null>('name');
+const sortDir = ref<'asc' | 'desc'>('asc');
+
+const columns: DataTableColumn[] = [
+    { key: 'name', label: 'Nama Akun', sortable: true },
+    { key: 'type', label: 'Tipe' },
+    { key: 'opening_date', label: 'Tanggal Saldo Awal', sortable: true },
+    { key: 'opening_balance', label: 'Saldo Awal', sortable: true, align: 'right' },
+    { key: 'is_active', label: 'Status' },
+    { key: 'actions', label: 'Aksi', align: 'right' },
+];
+
+const tableRows = computed(() => props.accounts as unknown as Record<string, unknown>[]);
+const asAccount = (row: Record<string, unknown>) => row as unknown as AccountItem;
 
 const showModal = ref(false);
 const editing = ref<AccountItem | null>(null);
@@ -117,62 +135,69 @@ function confirmDestroy() {
                 </Button>
             </div>
 
-            <div class="border border-[var(--border-default)] rounded-[var(--radius-lg)] overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="attio-grid">
-                        <thead>
-                            <tr>
-                                <th>Nama Akun</th>
-                                <th>Tipe</th>
-                                <th>Tanggal Saldo Awal</th>
-                                <th class="text-right">Saldo Awal</th>
-                                <th>Status</th>
-                                <th class="text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="acc in accounts" :key="acc.id">
-                                <td class="font-medium">
-                                    <span class="inline-flex items-center gap-2">
-                                        <span class="w-2 h-2 rounded-full" :class="acc.type === 'bank' ? 'bg-blue-500' : 'bg-emerald-500'" />
-                                        {{ acc.name }}
-                                    </span>
-                                </td>
-                                <td class="text-[var(--text-secondary)]">{{ acc.type === 'bank' ? 'Rekening Bank' : 'Kas Tunai' }}</td>
-                                <td class="font-sans tabular-nums text-[var(--text-secondary)]">{{ formatDateId(acc.opening_date) }}</td>
-                                <td class="text-right">
-                                    <span class="inline-flex items-center justify-end gap-1.5 w-full">
-                                        <Lock
-                                            v-if="acc.is_opening_locked"
-                                            class="w-3.5 h-3.5 text-[var(--warn-fg)] shrink-0"
-                                            aria-label="Saldo awal terkunci (BR-12)"
-                                        />
-                                        <AccountingNumber :value="acc.opening_balance" negative-format="minus" bold />
-                                    </span>
-                                </td>
-                                <td>
-                                    <Badge :variant="acc.is_active ? 'success' : 'neutral'" size="sm" dot>
-                                        {{ acc.is_active ? 'Aktif' : 'Nonaktif' }}
-                                    </Badge>
-                                </td>
-                                <td class="text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1.5">
-                                        <Button size="xs" variant="secondary" @click="openEdit(acc)">Ubah</Button>
-                                        <Button
-                                            v-if="!acc.is_opening_locked"
-                                            size="xs"
-                                            variant="danger"
-                                            @click="deletingItem = acc"
-                                        >
-                                            Hapus
-                                        </Button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <DataTable
+                v-model:search="search"
+                v-model:sort-by="sortBy"
+                v-model:sort-dir="sortDir"
+                :columns="columns"
+                :rows="tableRows"
+                row-key="id"
+                client-side
+                searchable
+                search-placeholder="Cari akun kas..."
+                empty-title="Belum ada akun kas"
+                empty-description="Tambahkan rekening sekolah atau kas tunai untuk mulai mencatat transaksi."
+            >
+                <template #cell-name="{ row }">
+                    <span class="inline-flex items-center gap-2 font-medium">
+                        <span class="w-2 h-2 rounded-full" :class="asAccount(row).type === 'bank' ? 'bg-blue-500' : 'bg-emerald-500'" />
+                        {{ asAccount(row).name }}
+                    </span>
+                </template>
+
+                <template #cell-type="{ row }">
+                    <span class="text-[var(--text-secondary)]">
+                        {{ asAccount(row).type === 'bank' ? 'Rekening Bank' : 'Kas Tunai' }}
+                    </span>
+                </template>
+
+                <template #cell-opening_date="{ row }">
+                    <span class="font-sans tabular-nums text-[var(--text-secondary)]">
+                        {{ formatDateId(asAccount(row).opening_date) }}
+                    </span>
+                </template>
+
+                <template #cell-opening_balance="{ row }">
+                    <span class="inline-flex items-center justify-end gap-1.5 w-full">
+                        <Lock
+                            v-if="asAccount(row).is_opening_locked"
+                            class="w-3.5 h-3.5 text-[var(--warn-fg)] shrink-0"
+                            aria-label="Saldo awal terkunci (BR-12)"
+                        />
+                        <AccountingNumber :value="asAccount(row).opening_balance" negative-format="minus" bold />
+                    </span>
+                </template>
+
+                <template #cell-is_active="{ row }">
+                    <Badge :variant="asAccount(row).is_active ? 'success' : 'neutral'" size="sm" dot>
+                        {{ asAccount(row).is_active ? 'Aktif' : 'Nonaktif' }}
+                    </Badge>
+                </template>
+
+                <template #cell-actions="{ row }">
+                    <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <Button size="xs" variant="secondary" @click="openEdit(asAccount(row))">Ubah</Button>
+                        <Button
+                            v-if="!asAccount(row).is_opening_locked"
+                            size="xs"
+                            variant="danger"
+                            @click="deletingItem = asAccount(row)"
+                        >
+                            Hapus
+                        </Button>
+                    </div>
+                </template>
+            </DataTable>
 
             <Modal
                 :open="showModal"

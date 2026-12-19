@@ -3,10 +3,12 @@ import {
     Avatar,
     Badge,
     Button,
+    DataTable,
     Input,
     Modal,
     Switch,
     UiSelect,
+    type DataTableColumn,
 } from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import type { SharedData, User, UserRole } from '@/types';
@@ -14,10 +16,25 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Plus } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
-defineProps<{
+const props = defineProps<{
     users: User[];
     activeBendaharaCount: number;
 }>();
+
+const search = ref('');
+const sortBy = ref<string | null>('name');
+const sortDir = ref<'asc' | 'desc'>('asc');
+
+const columns: DataTableColumn[] = [
+    { key: 'name', label: 'Nama', sortable: true },
+    { key: 'email', label: 'Email', sortable: true },
+    { key: 'role', label: 'Peran', sortable: true },
+    { key: 'is_active', label: 'Status' },
+    { key: 'actions', label: 'Aksi', align: 'right' },
+];
+
+const tableRows = computed(() => props.users as unknown as Record<string, unknown>[]);
+const asUser = (row: Record<string, unknown>) => row as unknown as User;
 
 const page = usePage<SharedData>();
 const currentUserId = computed(() => page.props.auth.user?.id);
@@ -100,58 +117,59 @@ function toggleActive(user: User) {
                 </Button>
             </div>
 
-            <div class="border border-[var(--border-default)] rounded-[var(--radius-lg)] overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="attio-grid">
-                        <thead>
-                            <tr>
-                                <th>Nama</th>
-                                <th>Email</th>
-                                <th>Peran</th>
-                                <th>Status</th>
-                                <th class="text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="user in users" :key="user.id">
-                                <td class="font-medium">
-                                    <div class="flex items-center gap-2">
-                                        <Avatar :name="user.name" size="sm" />
-                                        <span class="truncate">{{ user.name }}</span>
-                                        <span v-if="user.id === currentUserId" class="text-[11px] font-normal text-[var(--text-muted)]">(Anda)</span>
-                                    </div>
-                                </td>
-                                <td class="text-[var(--text-secondary)]">{{ user.email }}</td>
-                                <td>
-                                    <Badge :variant="user.role === 'bendahara' ? 'info' : 'neutral'" size="sm">
-                                        {{ user.role === 'bendahara' ? 'Bendahara' : 'Pembaca' }}
-                                    </Badge>
-                                </td>
-                                <td>
-                                    <Badge :variant="user.is_active ? 'success' : 'neutral'" size="sm" dot>
-                                        {{ user.is_active ? 'Aktif' : 'Nonaktif' }}
-                                    </Badge>
-                                </td>
-                                <td class="text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1.5">
-                                        <Button size="xs" variant="secondary" @click="openEdit(user)">
-                                            Ubah
-                                        </Button>
-                                        <Button
-                                            v-if="user.id !== currentUserId"
-                                            size="xs"
-                                            variant="secondary"
-                                            @click="toggleActive(user)"
-                                        >
-                                            {{ user.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                        </Button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <DataTable
+                v-model:search="search"
+                v-model:sort-by="sortBy"
+                v-model:sort-dir="sortDir"
+                :columns="columns"
+                :rows="tableRows"
+                row-key="id"
+                client-side
+                searchable
+                search-placeholder="Cari nama atau email..."
+                empty-title="Tidak ada pengguna"
+                empty-description="Tambahkan akun bendahara cadangan atau pembaca."
+            >
+                <template #cell-name="{ row }">
+                    <div class="flex items-center gap-2 font-medium">
+                        <Avatar :name="asUser(row).name" size="sm" />
+                        <span class="truncate">{{ asUser(row).name }}</span>
+                        <span v-if="asUser(row).id === currentUserId" class="text-[11px] font-normal text-[var(--text-muted)]">(Anda)</span>
+                    </div>
+                </template>
+
+                <template #cell-email="{ row }">
+                    <span class="text-[var(--text-secondary)]">{{ asUser(row).email }}</span>
+                </template>
+
+                <template #cell-role="{ row }">
+                    <Badge :variant="asUser(row).role === 'bendahara' ? 'info' : 'neutral'" size="sm">
+                        {{ asUser(row).role === 'bendahara' ? 'Bendahara' : 'Pembaca' }}
+                    </Badge>
+                </template>
+
+                <template #cell-is_active="{ row }">
+                    <Badge :variant="asUser(row).is_active ? 'success' : 'neutral'" size="sm" dot>
+                        {{ asUser(row).is_active ? 'Aktif' : 'Nonaktif' }}
+                    </Badge>
+                </template>
+
+                <template #cell-actions="{ row }">
+                    <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <Button size="xs" variant="secondary" @click="openEdit(asUser(row))">
+                            Ubah
+                        </Button>
+                        <Button
+                            v-if="asUser(row).id !== currentUserId"
+                            size="xs"
+                            variant="secondary"
+                            @click="toggleActive(asUser(row))"
+                        >
+                            {{ asUser(row).is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                        </Button>
+                    </div>
+                </template>
+            </DataTable>
 
             <!-- Modal Form Pengguna -->
             <Modal

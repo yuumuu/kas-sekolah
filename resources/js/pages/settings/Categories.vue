@@ -3,15 +3,17 @@ import {
     AlertDialog,
     Badge,
     Button,
+    DataTable,
     Input,
     Modal,
     Switch,
     UiSelect,
+    type DataTableColumn,
 } from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 interface CategoryItem {
     id: number;
@@ -22,9 +24,23 @@ interface CategoryItem {
     is_used: boolean;
 }
 
-defineProps<{
+const props = defineProps<{
     categories: CategoryItem[];
 }>();
+
+const search = ref('');
+const sortBy = ref<string | null>('name');
+const sortDir = ref<'asc' | 'desc'>('asc');
+
+const columns: DataTableColumn[] = [
+    { key: 'name', label: 'Nama Kategori', sortable: true },
+    { key: 'type', label: 'Tipe', sortable: true },
+    { key: 'is_active', label: 'Status' },
+    { key: 'actions', label: 'Aksi', align: 'right' },
+];
+
+const tableRows = computed(() => props.categories as unknown as Record<string, unknown>[]);
+const asCategory = (row: Record<string, unknown>) => row as unknown as CategoryItem;
 
 const showModal = ref(false);
 const editing = ref<CategoryItem | null>(null);
@@ -106,48 +122,49 @@ function confirmDestroy() {
                 </Button>
             </div>
 
-            <div class="border border-[var(--border-default)] rounded-[var(--radius-lg)] overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="attio-grid">
-                        <thead>
-                            <tr>
-                                <th>Nama Kategori</th>
-                                <th>Tipe</th>
-                                <th>Status</th>
-                                <th class="text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="cat in categories" :key="cat.id">
-                                <td class="font-medium">{{ cat.name }}</td>
-                                <td>
-                                    <Badge :variant="cat.type === 'in' ? 'success' : 'danger'" size="sm">
-                                        {{ cat.type === 'in' ? 'Kas Masuk' : 'Kas Keluar' }}
-                                    </Badge>
-                                </td>
-                                <td>
-                                    <Badge :variant="cat.is_active ? 'success' : 'neutral'" size="sm" dot>
-                                        {{ cat.is_active ? 'Aktif' : 'Nonaktif' }}
-                                    </Badge>
-                                </td>
-                                <td class="text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1.5">
-                                        <Button size="xs" variant="secondary" @click="openEdit(cat)">Ubah</Button>
-                                        <Button
-                                            v-if="!cat.is_used"
-                                            size="xs"
-                                            variant="danger"
-                                            @click="deletingItem = cat"
-                                        >
-                                            Hapus
-                                        </Button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <DataTable
+                v-model:search="search"
+                v-model:sort-by="sortBy"
+                v-model:sort-dir="sortDir"
+                :columns="columns"
+                :rows="tableRows"
+                row-key="id"
+                client-side
+                searchable
+                search-placeholder="Cari kategori..."
+                empty-title="Belum ada kategori"
+                empty-description="Tambahkan kategori kas masuk atau kas keluar."
+            >
+                <template #cell-name="{ row }">
+                    <span class="font-medium">{{ asCategory(row).name }}</span>
+                </template>
+
+                <template #cell-type="{ row }">
+                    <Badge :variant="asCategory(row).type === 'in' ? 'success' : 'danger'" size="sm">
+                        {{ asCategory(row).type === 'in' ? 'Kas Masuk' : 'Kas Keluar' }}
+                    </Badge>
+                </template>
+
+                <template #cell-is_active="{ row }">
+                    <Badge :variant="asCategory(row).is_active ? 'success' : 'neutral'" size="sm" dot>
+                        {{ asCategory(row).is_active ? 'Aktif' : 'Nonaktif' }}
+                    </Badge>
+                </template>
+
+                <template #cell-actions="{ row }">
+                    <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <Button size="xs" variant="secondary" @click="openEdit(asCategory(row))">Ubah</Button>
+                        <Button
+                            v-if="!asCategory(row).is_used"
+                            size="xs"
+                            variant="danger"
+                            @click="deletingItem = asCategory(row)"
+                        >
+                            Hapus
+                        </Button>
+                    </div>
+                </template>
+            </DataTable>
 
             <Modal
                 :open="showModal"

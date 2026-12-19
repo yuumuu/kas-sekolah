@@ -4,8 +4,10 @@ import {
     Badge,
     Button,
     Card,
+    DataTable,
     StickerIcon,
     UiAlert,
+    type DataTableColumn,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { OcrDraftSummary, SharedData } from '@/types';
@@ -23,11 +25,23 @@ import {
 } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, ref } from 'vue';
 
-defineProps<{
+const props = defineProps<{
     recentDrafts: OcrDraftSummary[];
     executionMode: string;
     driver: string;
 }>();
+
+const draftColumns: DataTableColumn[] = [
+    { key: 'id', label: 'ID', width: '72px' },
+    { key: 'status', label: 'Status' },
+    { key: 'vendor', label: 'Toko / Nominal' },
+    { key: 'attachments_count', label: 'Foto', width: '90px' },
+    { key: 'created_at', label: 'Tanggal Unggah', width: '140px' },
+    { key: 'actions', label: 'Aksi', width: '190px', align: 'right' },
+];
+
+const draftRows = computed(() => props.recentDrafts as unknown as Record<string, unknown>[]);
+const asDraft = (row: Record<string, unknown>) => row as unknown as OcrDraftSummary;
 
 interface StagedPhoto {
     id: string;
@@ -360,55 +374,58 @@ onBeforeUnmount(() => {
                     </div>
                 </template>
 
-                <div class="overflow-x-auto">
-                    <table class="attio-grid">
-                        <thead>
-                            <tr>
-                                <th class="w-[72px]">ID</th>
-                                <th>Status</th>
-                                <th>Toko / Nominal</th>
-                                <th class="w-[90px]">Foto</th>
-                                <th class="w-[140px]">Tanggal Unggah</th>
-                                <th class="w-[190px] text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="draft in recentDrafts" :key="draft.id">
-                                <td class="font-sans tabular-nums text-[var(--text-muted)]">#{{ draft.id }}</td>
-                                <td>
-                                    <Badge :variant="draftBadgeVariant(draft.status)" size="sm">
-                                        {{ draft.status_label }}
-                                    </Badge>
-                                </td>
-                                <td class="text-[12.5px]">
-                                    <span class="font-medium text-[var(--text-primary)]">{{ draft.vendor || 'Belum terbaca' }}</span>
-                                    <span v-if="draft.total" class="block font-sans tabular-nums text-[var(--text-secondary)]">
-                                        {{ formatRupiah(draft.total) }}
-                                    </span>
-                                </td>
-                                <td class="font-sans tabular-nums text-[12.5px]">{{ draft.attachments_count }} foto</td>
-                                <td class="font-sans tabular-nums text-[12px] text-[var(--text-secondary)]">
-                                    {{ draft.created_at ? formatDateId(draft.created_at.slice(0, 10)) : '—' }}
-                                </td>
-                                <td class="text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1.5">
-                                        <Link :href="`/scans/${draft.id}`">
-                                            <Button size="xs" variant="secondary">Lanjutkan</Button>
-                                        </Link>
-                                        <Button
-                                            size="xs"
-                                            variant="ghost"
-                                            class="text-[var(--danger-fg)]"
-                                            @click="discardingDraft = draft"
-                                        >
-                                            Buang
-                                        </Button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <DataTable
+                    :columns="draftColumns"
+                    :rows="draftRows"
+                    row-key="id"
+                    :searchable="false"
+                    class="!border-0 !rounded-none"
+                >
+                    <template #cell-id="{ row }">
+                        <span class="font-sans tabular-nums text-[var(--text-muted)]">#{{ asDraft(row).id }}</span>
+                    </template>
+
+                    <template #cell-status="{ row }">
+                        <Badge :variant="draftBadgeVariant(asDraft(row).status)" size="sm">
+                            {{ asDraft(row).status_label }}
+                        </Badge>
+                    </template>
+
+                    <template #cell-vendor="{ row }">
+                        <div class="text-[12.5px]">
+                            <span class="font-medium text-[var(--text-primary)]">{{ asDraft(row).vendor || 'Belum terbaca' }}</span>
+                            <span v-if="asDraft(row).total" class="block font-sans tabular-nums text-[var(--text-secondary)]">
+                                {{ formatRupiah(asDraft(row).total!) }}
+                            </span>
+                        </div>
+                    </template>
+
+                    <template #cell-attachments_count="{ row }">
+                        <span class="font-sans tabular-nums text-[12.5px]">{{ asDraft(row).attachments_count }} foto</span>
+                    </template>
+
+                    <template #cell-created_at="{ row }">
+                        <span class="font-sans tabular-nums text-[12px] text-[var(--text-secondary)]">
+                            {{ asDraft(row).created_at ? formatDateId(asDraft(row).created_at!.slice(0, 10)) : '—' }}
+                        </span>
+                    </template>
+
+                    <template #cell-actions="{ row }">
+                        <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                            <Link :href="`/scans/${asDraft(row).id}`">
+                                <Button size="xs" variant="secondary">Lanjutkan</Button>
+                            </Link>
+                            <Button
+                                size="xs"
+                                variant="ghost"
+                                class="text-[var(--danger-fg)]"
+                                @click="discardingDraft = asDraft(row)"
+                            >
+                                Buang
+                            </Button>
+                        </div>
+                    </template>
+                </DataTable>
             </Card>
 
             <AlertDialog

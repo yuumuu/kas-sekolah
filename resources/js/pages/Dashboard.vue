@@ -4,9 +4,10 @@ import {
     AccountingNumber,
     Badge,
     Button,
+    DataTable,
     StatCard,
     Tabs,
-    UiEmptyState,
+    type DataTableColumn,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, LedgerRow, SharedData } from '@/types';
@@ -66,6 +67,23 @@ const chartModeTabs = [
     { key: 'weekly', label: 'Mingguan' },
     { key: 'monthly', label: '6 Bulan' },
 ];
+
+const recentColumns: DataTableColumn[] = [
+    { key: 'trx_date', label: 'Tanggal' },
+    { key: 'reference_no', label: 'No. Bukti' },
+    { key: 'description', label: 'Uraian' },
+    { key: 'account', label: 'Akun' },
+    { key: 'fund_source', label: 'Sumber Dana' },
+    { key: 'amount', label: 'Nominal', align: 'right' },
+    { key: 'running_balance', label: 'Saldo Berjalan', align: 'right' },
+];
+
+const recentRows = computed(() => props.summary.recent_transactions as unknown as Record<string, unknown>[]);
+const asLedgerRow = (row: Record<string, unknown>) => row as unknown as LedgerRow;
+
+function recentRowClass(row: Record<string, unknown>): string {
+    return asLedgerRow(row).status === 'void' ? 'opacity-60 line-through text-[var(--text-muted)]' : '';
+}
 
 const chartData = computed(() =>
     chartMode.value === 'weekly' ? props.summary.weekly_cashflow : props.summary.monthly_cashflow,
@@ -293,13 +311,18 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                     </Link>
                 </div>
 
-                <UiEmptyState
-                    v-if="summary.recent_transactions.length === 0"
-                    title="Belum ada transaksi pada periode ini"
-                    description="Catat kas masuk atau kas keluar untuk mulai memantau saldo berjalan."
-                    sticker="empty-folder"
+                <DataTable
+                    :columns="recentColumns"
+                    :rows="recentRows"
+                    row-key="id"
+                    :searchable="false"
+                    :row-class="recentRowClass"
+                    empty-title="Belum ada transaksi pada periode ini"
+                    empty-description="Catat kas masuk atau kas keluar untuk mulai memantau saldo berjalan."
+                    empty-sticker="empty-folder"
+                    class="!border-0 !rounded-none"
                 >
-                    <template v-if="isBendahara" #action>
+                    <template v-if="isBendahara" #empty>
                         <Link href="/transactions/create">
                             <Button variant="primary" size="sm">
                                 <template #icon-left>
@@ -309,71 +332,58 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                             </Button>
                         </Link>
                     </template>
-                </UiEmptyState>
 
-                <div v-else class="overflow-x-auto">
-                    <table class="attio-grid">
-                        <thead>
-                            <tr>
-                                <th>Tanggal</th>
-                                <th>No. Bukti</th>
-                                <th>Uraian</th>
-                                <th>Akun</th>
-                                <th>Sumber Dana</th>
-                                <th class="text-right">Nominal</th>
-                                <th class="text-right">Saldo Berjalan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr
-                                v-for="row in summary.recent_transactions"
-                                :key="row.id"
-                                :class="row.status === 'void' ? 'opacity-60 line-through text-[var(--text-muted)]' : ''"
-                            >
-                                <td class="font-sans tabular-nums whitespace-nowrap">{{ formatDateId(row.trx_date) }}</td>
-                                <td class="font-sans tabular-nums text-[12px] font-medium whitespace-nowrap">
-                                    <Link :href="`/transactions/${row.id}`" class="text-[var(--link-fg)] hover:underline">
-                                        {{ row.reference_no || `#${row.id}` }}
-                                    </Link>
-                                </td>
-                                <td class="min-w-[200px]">
-                                    <Link :href="`/transactions/${row.id}`" class="hover:underline font-medium">
-                                        {{ row.description }}
-                                    </Link>
-                                </td>
-                                <td class="whitespace-nowrap text-[var(--text-secondary)]">{{ row.account?.name ?? '—' }}</td>
-                                <td class="whitespace-nowrap">
-                                    <Badge
-                                        v-if="row.fund_source"
-                                        variant="neutral"
-                                        size="sm"
-                                        :class="getFundSourcePillClass(row.fund_source.name)"
-                                    >
-                                        {{ row.fund_source.name }}
-                                    </Badge>
-                                </td>
-                                <td class="text-right whitespace-nowrap">
-                                    <AccountingNumber
-                                        :value="row.type === 'in' ? row.amount : -row.amount"
-                                        negative-format="minus"
-                                        show-sign
-                                        bold
-                                        :color-mode="row.status === 'void' ? 'none' : row.type === 'in' ? 'income' : 'expense'"
-                                        class="w-full"
-                                    />
-                                </td>
-                                <td class="text-right whitespace-nowrap">
-                                    <AccountingNumber
-                                        :value="row.running_balance"
-                                        negative-format="minus"
-                                        bold
-                                        class="w-full"
-                                    />
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                    <template #cell-trx_date="{ row }">
+                        <span class="font-sans tabular-nums whitespace-nowrap">{{ formatDateId(asLedgerRow(row).trx_date) }}</span>
+                    </template>
+
+                    <template #cell-reference_no="{ row }">
+                        <Link :href="`/transactions/${asLedgerRow(row).id}`" class="font-sans tabular-nums text-[12px] font-medium whitespace-nowrap text-[var(--link-fg)] hover:underline">
+                            {{ asLedgerRow(row).reference_no || `#${asLedgerRow(row).id}` }}
+                        </Link>
+                    </template>
+
+                    <template #cell-description="{ row }">
+                        <Link :href="`/transactions/${asLedgerRow(row).id}`" class="hover:underline font-medium min-w-[200px] inline-block">
+                            {{ asLedgerRow(row).description }}
+                        </Link>
+                    </template>
+
+                    <template #cell-account="{ row }">
+                        <span class="whitespace-nowrap text-[var(--text-secondary)]">{{ asLedgerRow(row).account?.name ?? '—' }}</span>
+                    </template>
+
+                    <template #cell-fund_source="{ row }">
+                        <Badge
+                            v-if="asLedgerRow(row).fund_source"
+                            variant="neutral"
+                            size="sm"
+                            :class="getFundSourcePillClass(asLedgerRow(row).fund_source!.name)"
+                        >
+                            {{ asLedgerRow(row).fund_source!.name }}
+                        </Badge>
+                    </template>
+
+                    <template #cell-amount="{ row }">
+                        <AccountingNumber
+                            :value="asLedgerRow(row).type === 'in' ? asLedgerRow(row).amount : -asLedgerRow(row).amount"
+                            negative-format="minus"
+                            show-sign
+                            bold
+                            :color-mode="asLedgerRow(row).status === 'void' ? 'none' : asLedgerRow(row).type === 'in' ? 'income' : 'expense'"
+                            class="w-full"
+                        />
+                    </template>
+
+                    <template #cell-running_balance="{ row }">
+                        <AccountingNumber
+                            :value="asLedgerRow(row).running_balance"
+                            negative-format="minus"
+                            bold
+                            class="w-full"
+                        />
+                    </template>
+                </DataTable>
             </section>
         </div>
     </AppLayout>

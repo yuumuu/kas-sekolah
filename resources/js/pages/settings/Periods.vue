@@ -3,13 +3,15 @@ import {
     AlertDialog,
     Badge,
     Button,
+    DataTable,
     Modal,
     Textarea,
+    type DataTableColumn,
 } from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 interface PeriodRow {
     period: string;
@@ -28,6 +30,17 @@ const props = defineProps<{
     year: number;
     periods: PeriodRow[];
 }>();
+
+const columns: DataTableColumn[] = [
+    { key: 'label', label: 'Periode', width: '160px' },
+    { key: 'status', label: 'Status', width: '130px' },
+    { key: 'posted_count', label: 'Transaksi', width: '160px' },
+    { key: 'history', label: 'Riwayat Tutup / Buka' },
+    { key: 'actions', label: 'Aksi', width: '160px', align: 'right' },
+];
+
+const tableRows = computed(() => props.periods as unknown as Record<string, unknown>[]);
+const asPeriod = (row: Record<string, unknown>) => row as unknown as PeriodRow;
 
 const closingPeriod = ref<PeriodRow | null>(null);
 const reopening = ref<PeriodRow | null>(null);
@@ -115,70 +128,74 @@ function formatDateTimeWib(iso: string | null): string {
                 </div>
             </div>
 
-            <div class="border border-[var(--border-default)] rounded-[var(--radius-lg)] overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="attio-grid">
-                        <thead>
-                            <tr>
-                                <th class="w-[160px]">Periode</th>
-                                <th class="w-[130px]">Status</th>
-                                <th class="w-[160px]">Transaksi</th>
-                                <th>Riwayat Tutup / Buka</th>
-                                <th class="w-[160px] text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="row in periods" :key="row.period">
-                                <td class="font-medium">
-                                    {{ row.label }}
-                                    <span class="block font-sans tabular-nums text-[11px] text-[var(--text-muted)]">{{ row.period }}</span>
-                                </td>
-                                <td>
-                                    <Badge :variant="row.status === 'closed' ? 'warning' : 'success'" size="sm">
-                                        <span class="inline-flex items-center gap-1">
-                                            <Lock v-if="row.status === 'closed'" class="w-3 h-3 shrink-0" aria-hidden="true" />
-                                            {{ row.status === 'closed' ? 'Tertutup' : 'Terbuka' }}
-                                        </span>
-                                    </Badge>
-                                </td>
-                                <td class="font-sans tabular-nums text-[12.5px]">
-                                    {{ row.posted_count }} aktif
-                                    <span v-if="row.void_count > 0" class="text-[var(--text-muted)]">· {{ row.void_count }} batal</span>
-                                </td>
-                                <td class="text-[12px] text-[var(--text-secondary)]">
-                                    <div v-if="row.status === 'closed' && row.closed_at">
-                                        Ditutup oleh <strong>{{ row.closed_by_name || '—' }}</strong> pada <span class="font-sans tabular-nums">{{ formatDateTimeWib(row.closed_at) }}</span>
-                                    </div>
-                                    <div v-else-if="row.reopened_at">
-                                        Dibuka kembali oleh <strong>{{ row.reopened_by_name || '—' }}</strong> (<span class="font-sans tabular-nums">{{ formatDateTimeWib(row.reopened_at) }}</span>):
-                                        <em>"{{ row.reopen_reason }}"</em>
-                                    </div>
-                                    <span v-else class="text-[var(--text-muted)]">—</span>
-                                </td>
-                                <td class="text-right whitespace-nowrap">
-                                    <Button
-                                        v-if="row.status === 'open'"
-                                        size="xs"
-                                        variant="secondary"
-                                        @click="closingPeriod = row"
-                                    >
-                                        Tutup Periode
-                                    </Button>
-                                    <Button
-                                        v-else
-                                        size="xs"
-                                        variant="outline"
-                                        class="text-[var(--warn-fg)] border-[var(--warn-border)] hover:bg-[var(--warn-bg)]"
-                                        @click="openReopenModal(row)"
-                                    >
-                                        Buka Kembali
-                                    </Button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <DataTable
+                :columns="columns"
+                :rows="tableRows"
+                row-key="period"
+                :searchable="false"
+                empty-title="Belum ada periode"
+                empty-description="Tidak ada data periode untuk tahun ini."
+            >
+                <template #cell-label="{ row }">
+                    <div class="font-medium">
+                        {{ asPeriod(row).label }}
+                        <span class="block font-sans tabular-nums text-[11px] text-[var(--text-muted)]">{{ asPeriod(row).period }}</span>
+                    </div>
+                </template>
+
+                <template #cell-status="{ row }">
+                    <Badge :variant="asPeriod(row).status === 'closed' ? 'warning' : 'success'" size="sm">
+                        <span class="inline-flex items-center gap-1">
+                            <Lock v-if="asPeriod(row).status === 'closed'" class="w-3 h-3 shrink-0" aria-hidden="true" />
+                            {{ asPeriod(row).status === 'closed' ? 'Tertutup' : 'Terbuka' }}
+                        </span>
+                    </Badge>
+                </template>
+
+                <template #cell-posted_count="{ row }">
+                    <span class="font-sans tabular-nums text-[12.5px]">
+                        {{ asPeriod(row).posted_count }} aktif
+                        <span v-if="asPeriod(row).void_count > 0" class="text-[var(--text-muted)]">· {{ asPeriod(row).void_count }} batal</span>
+                    </span>
+                </template>
+
+                <template #cell-history="{ row }">
+                    <div class="text-[12px] text-[var(--text-secondary)]">
+                        <div v-if="asPeriod(row).status === 'closed' && asPeriod(row).closed_at">
+                            Ditutup oleh <strong>{{ asPeriod(row).closed_by_name || '—' }}</strong> pada
+                            <span class="font-sans tabular-nums">{{ formatDateTimeWib(asPeriod(row).closed_at) }}</span>
+                        </div>
+                        <div v-else-if="asPeriod(row).reopened_at">
+                            Dibuka kembali oleh <strong>{{ asPeriod(row).reopened_by_name || '—' }}</strong>
+                            (<span class="font-sans tabular-nums">{{ formatDateTimeWib(asPeriod(row).reopened_at) }}</span>):
+                            <em>"{{ asPeriod(row).reopen_reason }}"</em>
+                        </div>
+                        <span v-else class="text-[var(--text-muted)]">—</span>
+                    </div>
+                </template>
+
+                <template #cell-actions="{ row }">
+                    <div class="whitespace-nowrap">
+                        <Button
+                            v-if="asPeriod(row).status === 'open'"
+                            size="xs"
+                            variant="secondary"
+                            @click="closingPeriod = asPeriod(row)"
+                        >
+                            Tutup Periode
+                        </Button>
+                        <Button
+                            v-else
+                            size="xs"
+                            variant="outline"
+                            class="text-[var(--warn-fg)] border-[var(--warn-border)] hover:bg-[var(--warn-bg)]"
+                            @click="openReopenModal(asPeriod(row))"
+                        >
+                            Buka Kembali
+                        </Button>
+                    </div>
+                </template>
+            </DataTable>
 
             <!-- Modal Buka Kembali Periode (FR-AUD-02) -->
             <Modal

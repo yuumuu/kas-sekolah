@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AppIconName } from '@/components/iconRegistry';
 import UiSkeleton from '@/components/ui/Feedback/UiSkeleton.vue';
 import { ChevronRight } from 'lucide-vue-next';
 import { computed, ref, useSlots } from 'vue';
@@ -23,6 +24,7 @@ const props = withDefaults(
         loading?: boolean;
         emptyTitle?: string;
         emptyDescription?: string;
+        emptySticker?: AppIconName;
         density?: 'compact' | 'comfortable';
     }>(),
     {
@@ -131,7 +133,7 @@ function alignClass(align?: ExpandableColumn['align']): string {
                 <tbody v-else-if="rows.length === 0">
                     <tr>
                         <td :colspan="totalColspan" class="p-6">
-                            <UiEmptyState :title="emptyTitle" :description="emptyDescription" />
+                            <UiEmptyState :title="emptyTitle" :description="emptyDescription" :sticker="emptySticker" />
                         </td>
                     </tr>
                 </tbody>

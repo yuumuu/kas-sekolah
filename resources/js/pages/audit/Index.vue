@@ -4,12 +4,13 @@ import {
     Badge,
     Button,
     DatePicker,
-    UiEmptyState,
+    ExpandableDataTable,
     UiSelect,
+    type ExpandableColumn,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-vue-next';
+import { RotateCcw } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface AuditRow {
@@ -57,7 +58,22 @@ const entityType = ref(props.filters.entity_type);
 const action = ref(props.filters.action);
 const dateFrom = ref(props.filters.date_from);
 const dateTo = ref(props.filters.date_to);
-const expandedId = ref<number | null>(null);
+const expandedKeys = ref<Array<string | number>>([]);
+
+const columns: ExpandableColumn[] = [
+    { key: 'created_at', label: 'Waktu (WIB)', width: '165px' },
+    { key: 'actor_name', label: 'Pelaku', width: '150px' },
+    { key: 'entity_label', label: 'Entitas', width: '150px' },
+    { key: 'action', label: 'Aksi', width: '200px' },
+    { key: 'ip', label: 'IP', width: '110px' },
+];
+
+const auditRows = computed(() => props.logs.data as unknown as Record<string, unknown>[]);
+const asAuditRow = (row: Record<string, unknown>) => row as unknown as AuditRow;
+
+function toggleExpanded(id: number) {
+    expandedKeys.value = expandedKeys.value.includes(id) ? [] : [id];
+}
 
 const userOptions = computed(() => [
     { value: '', label: 'Semua Pengguna' },
@@ -160,73 +176,71 @@ function formatDateTimeWib(iso: string | null): string {
             </div>
         </form>
 
-        <!-- Tabel Audit Log -->
-        <div class="flex-1 overflow-x-auto bg-[var(--bg-canvas)]">
-            <table class="attio-grid">
-                <thead>
-                    <tr>
-                        <th class="w-[165px]">Waktu (WIB)</th>
-                        <th class="w-[150px]">Pelaku</th>
-                        <th class="w-[150px]">Entitas</th>
-                        <th class="w-[200px]">Aksi</th>
-                        <th class="w-[110px]">IP</th>
-                        <th class="w-[125px] text-right">Perubahan</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-if="logs.data.length === 0">
-                        <td colspan="6">
-                            <UiEmptyState
-                                title="Tidak ada catatan audit"
-                                description="Tidak ada catatan audit yang cocok dengan filter yang dipilih."
-                                sticker="audit"
-                            />
-                        </td>
-                    </tr>
-                    <template v-for="row in logs.data" :key="row.id">
-                        <tr>
-                            <td class="font-sans tabular-nums whitespace-nowrap text-[12px]">{{ formatDateTimeWib(row.created_at) }}</td>
-                            <td class="font-medium">
-                                {{ row.actor_name }}
-                                <span v-if="row.actor_role" class="block text-[11px] text-[var(--text-muted)] font-normal">
-                                    {{ row.actor_role === 'bendahara' ? 'Bendahara' : 'Pembaca' }}
-                                </span>
-                            </td>
-                            <td class="font-sans tabular-nums text-[12px] text-[var(--text-secondary)]">
-                                {{ row.entity_label }} #{{ row.entity_id }}
-                            </td>
-                            <td>
-                                <Badge variant="neutral" size="sm">
-                                    {{ row.action }}
-                                </Badge>
-                            </td>
-                            <td class="font-sans tabular-nums text-[11.5px] text-[var(--text-muted)]">{{ row.ip || '—' }}</td>
-                            <td class="text-right">
-                                <Button
-                                    size="xs"
-                                    variant="secondary"
-                                    @click="expandedId = expandedId === row.id ? null : row.id"
-                                >
-                                    {{ expandedId === row.id ? 'Tutup' : 'Lihat Detail' }}
-                                    <template #icon-right>
-                                        <ChevronUp v-if="expandedId === row.id" class="w-3 h-3" aria-hidden="true" />
-                                        <ChevronDown v-else class="w-3 h-3" aria-hidden="true" />
-                                    </template>
-                                </Button>
-                            </td>
-                        </tr>
-                        <tr v-if="expandedId === row.id" class="bg-[var(--bg-subtle)]/60">
-                            <td colspan="6" class="p-3">
-                                <AuditDiffViewer
-                                    :before="row.old_values"
-                                    :after="row.new_values"
-                                    :only-changed="false"
-                                />
-                            </td>
-                        </tr>
-                    </template>
-                </tbody>
-            </table>
+        <!-- Tabel Audit Log (ExpandableDataTable UI-Kit) -->
+        <div class="flex-1 p-4 md:p-5 bg-[var(--bg-canvas)]">
+            <ExpandableDataTable
+                v-model:expanded-keys="expandedKeys"
+                :columns="columns"
+                :rows="auditRows"
+                row-key="id"
+                accordion
+                sticky-actions
+                actions-label="Perubahan"
+                empty-title="Tidak ada catatan audit"
+                empty-description="Tidak ada catatan audit yang cocok dengan filter yang dipilih."
+                empty-sticker="audit"
+            >
+                <template #cell-created_at="{ row }">
+                    <span class="font-sans tabular-nums whitespace-nowrap text-[12px]">
+                        {{ formatDateTimeWib(asAuditRow(row).created_at) }}
+                    </span>
+                </template>
+
+                <template #cell-actor_name="{ row }">
+                    <div class="font-medium">
+                        {{ asAuditRow(row).actor_name }}
+                        <span v-if="asAuditRow(row).actor_role" class="block text-[11px] text-[var(--text-muted)] font-normal">
+                            {{ asAuditRow(row).actor_role === 'bendahara' ? 'Bendahara' : 'Pembaca' }}
+                        </span>
+                    </div>
+                </template>
+
+                <template #cell-entity_label="{ row }">
+                    <span class="font-sans tabular-nums text-[12px] text-[var(--text-secondary)]">
+                        {{ asAuditRow(row).entity_label }} #{{ asAuditRow(row).entity_id }}
+                    </span>
+                </template>
+
+                <template #cell-action="{ row }">
+                    <Badge variant="neutral" size="sm">
+                        {{ asAuditRow(row).action }}
+                    </Badge>
+                </template>
+
+                <template #cell-ip="{ row }">
+                    <span class="font-sans tabular-nums text-[11.5px] text-[var(--text-muted)]">
+                        {{ asAuditRow(row).ip || '—' }}
+                    </span>
+                </template>
+
+                <template #actions="{ row, expanded }">
+                    <Button
+                        size="xs"
+                        variant="secondary"
+                        @click="toggleExpanded(asAuditRow(row).id)"
+                    >
+                        {{ expanded ? 'Tutup' : 'Lihat Detail' }}
+                    </Button>
+                </template>
+
+                <template #expanded="{ row }">
+                    <AuditDiffViewer
+                        :before="asAuditRow(row).old_values"
+                        :after="asAuditRow(row).new_values"
+                        :only-changed="false"
+                    />
+                </template>
+            </ExpandableDataTable>
         </div>
 
         <!-- Paginasi -->

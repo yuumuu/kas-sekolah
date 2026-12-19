@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AppIconName } from '@/components/iconRegistry';
 import UiSkeleton from '@/components/ui/Feedback/UiSkeleton.vue';
 import Checkbox from '@/components/ui/Forms/Checkbox.vue';
 import { router } from '@inertiajs/vue3';
@@ -48,6 +49,8 @@ const props = withDefaults(
         pagination?: DataTablePagination | null;
         emptyTitle?: string;
         emptyDescription?: string;
+        emptySticker?: AppIconName;
+        rowClass?: (row: Record<string, unknown>) => string;
     }>(),
     {
         rowKey: 'id',
@@ -238,7 +241,7 @@ function totalColSpan(): number {
                     <!-- Empty state -->
                     <tr v-else-if="processedRows.length === 0">
                         <td :colspan="totalColSpan()">
-                            <UiEmptyState :title="emptyTitle" :description="emptyDescription">
+                            <UiEmptyState :title="emptyTitle" :description="emptyDescription" :sticker="emptySticker">
                                 <template v-if="$slots.empty" #action>
                                     <slot name="empty" />
                                 </template>
@@ -251,7 +254,10 @@ function totalColSpan(): number {
                         v-for="(row, idx) in processedRows"
                         v-else
                         :key="getKey(row, idx)"
-                        :class="selectedKeys.includes(getKey(row, idx)) ? 'bg-[var(--brand-accent-soft)]/50' : ''"
+                        :class="[
+                            selectedKeys.includes(getKey(row, idx)) ? 'bg-[var(--brand-accent-soft)]/50' : '',
+                            rowClass ? rowClass(row) : '',
+                        ]"
                     >
                         <td v-if="selectable" class="w-10 text-center">
                             <Checkbox

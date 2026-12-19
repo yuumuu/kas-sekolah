@@ -3,14 +3,16 @@ import {
     AlertDialog,
     Badge,
     Button,
+    DataTable,
     Input,
     Modal,
     Switch,
+    type DataTableColumn,
 } from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 interface FundSourceItem {
     id: number;
@@ -19,9 +21,22 @@ interface FundSourceItem {
     is_used: boolean;
 }
 
-defineProps<{
+const props = defineProps<{
     fundSources: FundSourceItem[];
 }>();
+
+const search = ref('');
+const sortBy = ref<string | null>('name');
+const sortDir = ref<'asc' | 'desc'>('asc');
+
+const columns: DataTableColumn[] = [
+    { key: 'name', label: 'Nama Sumber Dana', sortable: true },
+    { key: 'is_active', label: 'Status' },
+    { key: 'actions', label: 'Aksi', align: 'right' },
+];
+
+const tableRows = computed(() => props.fundSources as unknown as Record<string, unknown>[]);
+const asFundSource = (row: Record<string, unknown>) => row as unknown as FundSourceItem;
 
 const showModal = ref(false);
 const editing = ref<FundSourceItem | null>(null);
@@ -93,42 +108,43 @@ function confirmDestroy() {
                 </Button>
             </div>
 
-            <div class="border border-[var(--border-default)] rounded-[var(--radius-lg)] overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="attio-grid">
-                        <thead>
-                            <tr>
-                                <th>Nama Sumber Dana</th>
-                                <th>Status</th>
-                                <th class="text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="src in fundSources" :key="src.id">
-                                <td class="font-medium">{{ src.name }}</td>
-                                <td>
-                                    <Badge :variant="src.is_active ? 'success' : 'neutral'" size="sm" dot>
-                                        {{ src.is_active ? 'Aktif' : 'Nonaktif' }}
-                                    </Badge>
-                                </td>
-                                <td class="text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1.5">
-                                        <Button size="xs" variant="secondary" @click="openEdit(src)">Ubah</Button>
-                                        <Button
-                                            v-if="!src.is_used"
-                                            size="xs"
-                                            variant="danger"
-                                            @click="deletingItem = src"
-                                        >
-                                            Hapus
-                                        </Button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <DataTable
+                v-model:search="search"
+                v-model:sort-by="sortBy"
+                v-model:sort-dir="sortDir"
+                :columns="columns"
+                :rows="tableRows"
+                row-key="id"
+                client-side
+                searchable
+                search-placeholder="Cari sumber dana..."
+                empty-title="Belum ada sumber dana"
+                empty-description="Tambahkan sumber dana seperti BOS, SPP, Komite, atau Donasi."
+            >
+                <template #cell-name="{ row }">
+                    <span class="font-medium">{{ asFundSource(row).name }}</span>
+                </template>
+
+                <template #cell-is_active="{ row }">
+                    <Badge :variant="asFundSource(row).is_active ? 'success' : 'neutral'" size="sm" dot>
+                        {{ asFundSource(row).is_active ? 'Aktif' : 'Nonaktif' }}
+                    </Badge>
+                </template>
+
+                <template #cell-actions="{ row }">
+                    <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <Button size="xs" variant="secondary" @click="openEdit(asFundSource(row))">Ubah</Button>
+                        <Button
+                            v-if="!asFundSource(row).is_used"
+                            size="xs"
+                            variant="danger"
+                            @click="deletingItem = asFundSource(row)"
+                        >
+                            Hapus
+                        </Button>
+                    </div>
+                </template>
+            </DataTable>
 
             <Modal
                 :open="showModal"
