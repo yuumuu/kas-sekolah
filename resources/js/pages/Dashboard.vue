@@ -14,7 +14,7 @@ import type { AccountOption, LedgerRow, SharedData } from '@/types';
 import { formatDateId, formatPeriodLabel, formatRupiah } from '@/utils/format';
 import { getFundSourcePillClass } from '@/utils/transactionRules';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Plus, ScanLine } from 'lucide-vue-next';
+import { ArrowLeftRight, ArrowRight, Plus, ScanLine } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface AccountBalanceRow {
@@ -115,6 +115,14 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
 
     <AppLayout title="Dashboard" icon="dashboard">
         <template #header-actions>
+            <Link v-if="isBendahara" href="/transfers/create">
+                <Button variant="secondary" size="sm">
+                    <template #icon-left>
+                        <ArrowLeftRight class="w-3.5 h-3.5" aria-hidden="true" />
+                    </template>
+                    Transfer
+                </Button>
+            </Link>
             <Link v-if="isBendahara" href="/scans/create">
                 <Button variant="secondary" size="sm">
                     <template #icon-left>
@@ -344,9 +352,14 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                     </template>
 
                     <template #cell-description="{ row }">
-                        <Link :href="`/transactions/${asLedgerRow(row).id}`" class="hover:underline font-medium min-w-[200px] inline-block">
-                            {{ asLedgerRow(row).description }}
-                        </Link>
+                        <div class="flex flex-wrap items-center gap-1.5 min-w-[200px]">
+                            <Link :href="`/transactions/${asLedgerRow(row).id}`" class="hover:underline font-medium">
+                                {{ asLedgerRow(row).description }}
+                            </Link>
+                            <Badge v-if="asLedgerRow(row).is_transfer" variant="info" size="sm">
+                                Transfer
+                            </Badge>
+                        </div>
                     </template>
 
                     <template #cell-account="{ row }">

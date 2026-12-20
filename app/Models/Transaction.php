@@ -28,6 +28,8 @@ class Transaction extends Model
         'reference_no',
         'status',
         'source',
+        'transfer_group_id',
+        'transfer_pair_id',
         'void_reason',
         'voided_at',
         'created_by',
@@ -55,6 +57,16 @@ class Transaction extends Model
     public function isVoid(): bool
     {
         return $this->status === TransactionStatus::Void;
+    }
+
+    public function isTransfer(): bool
+    {
+        return $this->source === TransactionSource::Transfer || $this->transfer_group_id !== null;
+    }
+
+    public function transferPair(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'transfer_pair_id');
     }
 
     public function period(): string

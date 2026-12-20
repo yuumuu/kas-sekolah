@@ -63,7 +63,12 @@ class ReportService
         // BR-11: Template hanya mengatur visibilitas baris void; angka total tetap tanpa void (BR-02).
         $visibleTransactions = $config['show_void_transactions'] ? $allRows : $postedRows;
 
-        $categoryRecap = $this->buildCategoryRecap($postedRows);
+        // Pada laporan gabungan ($accountId === null), transfer antar akun tidak dimasukkan ke rekap arus kas (A2).
+        $recapRows = $accountId === null
+            ? array_values(array_filter($postedRows, fn (array $row): bool => empty($row['is_transfer'])))
+            : $postedRows;
+
+        $categoryRecap = $this->buildCategoryRecap($recapRows);
         $accountRecap = $this->ledgerService->getAccountBalancesForPeriod($resolvedPeriod);
         if ($accountId !== null) {
             $accountRecap = array_values(array_filter(
@@ -73,7 +78,7 @@ class ReportService
         }
 
         // BR-10: Rekap per sumber dana hanya memuat arus masuk dan keluar periode (tanpa saldo berjalan terpisah).
-        $fundSourceRecap = $this->buildFundSourceRecap($postedRows);
+        $fundSourceRecap = $this->buildFundSourceRecap($recapRows);
         $attachmentList = $this->buildAttachmentList($postedRows);
 
         $periodLabel = CarbonImmutable::createFromFormat('Y-m-d', $resolvedPeriod.'-01', 'Asia/Jakarta')

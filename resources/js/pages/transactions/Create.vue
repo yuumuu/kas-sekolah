@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, CategoryOption, FundSourceOption, TransactionType } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
-import { ScanLine } from 'lucide-vue-next';
+import { ArrowLeftRight, ScanLine } from 'lucide-vue-next';
 
 defineProps<{
     defaultType: TransactionType;
@@ -20,6 +20,14 @@ defineProps<{
 
     <AppLayout title="Tambah Transaksi" icon="plus-circle">
         <template #header-actions>
+            <Link href="/transfers/create">
+                <Button variant="secondary" size="sm">
+                    <template #icon-left>
+                        <ArrowLeftRight class="w-3.5 h-3.5" aria-hidden="true" />
+                    </template>
+                    Transfer Antar Akun
+                </Button>
+            </Link>
             <Link href="/scans/create">
                 <Button variant="secondary" size="sm">
                     <template #icon-left>

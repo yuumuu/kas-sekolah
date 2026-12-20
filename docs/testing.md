@@ -1,6 +1,6 @@
 # Strategi & Panduan Pengujian — Buku Kas Sekolah
 
-Status: **Milestone 4** (diperbarui setiap milestone).
+Status: **Fase 2 — F2-M1** (diperbarui setiap milestone; M5 ditunda sementara).
 
 ## 1. Lapisan Pengujian Otomatis
 
@@ -79,3 +79,11 @@ Isi `DemoSeeder`:
 4. **Reset Centang Verifikasi (`FR-OCR-08`)**: Di layar verifikasi `/scans/{id}`, centang kotak konfirmasi → tombol **Simpan ke Buku Kas** aktif. Ubah salah satu field (tanggal/nominal/toko/keterangan/jenis kuitansi) → centang otomatis tereset dan tombol kembali nonaktif.
 5. **Konfirmasi Atomik & Deteksi Duplikat (`FR-OCR-09`, `FR-TRX-07`)**: Simpan draf → pastikan dialihkan ke detail transaksi bersumber `ocr` dengan semua foto terlampir dan saldo Buku Kas berubah. Unggah foto identik kembali → peringatan duplikat hash SHA-256 harus muncul.
 6. **Perintah CLI (`FR-OCR-14`, `FR-OCR-17`)**: Jalankan `php artisan ocr:prune-drafts --dry-run` dan `php artisan ocr:evaluate --csv=storage/app/ocr-eval.csv` untuk memeriksa keluaran ringkasan terminal dan berkas CSV.
+
+## 7. Skenario Uji Manual F2-M1 (Transfer Antar Akun & Filter Lanjutan)
+
+1. **Transfer Antar Akun (`FR-TRX-08`)**: Login sebagai bendahara, klik **Transfer Antar Akun** di Buku Kas (`/transfers/create`), pindahkan Rp500.000 dari `Rekening Sekolah` ke `Kas Tunai` dengan sumber dana `BOS`. Pastikan:
+   - Di `/buku-kas` (Semua Akun), kedua baris tampil dengan badge **Transfer** dan catatan *(netral di total gabungan)*; total Masuk/Keluar dan Saldo Akhir gabungan **tidak berubah**.
+   - Saat filter akun diubah ke `Rekening Sekolah`, saldo berkurang Rp500.000; saat diubah ke `Kas Tunai`, saldo bertambah Rp500.000.
+2. **Larangan Edit Satu Sisi & Void Kedua Sisi**: Buka salah satu sisi transfer → tombol **Ubah Transaksi** tidak tampil, tampil banner tautan ke transaksi pasangan. Lakukan **Void** dengan alasan → kedua sisi otomatis berstatus `BATAL` dan saldo kedua akun kembali seperti semula.
+3. **Pencarian & Filter Lanjutan (`FR-LED-07`)**: Di `/buku-kas`, coba kata kunci toko/no. bukti/`#ID`, buka panel **Filter Lanjutan**, filter berdasarkan kategori, sumber dana, status (`Void`), rentang nominal, atau **Hanya Transfer**. Pastikan chip filter bisa dihapus satu per satu, filter terbawa saat pindah tab **Kas Masuk / Kas Keluar**, dan kolom **Saldo Berjalan** tetap akurat.

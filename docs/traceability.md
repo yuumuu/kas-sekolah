@@ -1,6 +1,6 @@
 # Matriks Keterlacakan (Traceability Matrix) — Buku Kas Sekolah
 
-Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md v0.3](artifacts/SRS.md) ke implementasi kode, pengujian otomatis, dan status per **Milestone 4**.
+Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md v0.3](artifacts/SRS.md) ke implementasi kode, pengujian otomatis, dan status per **Fase 2 — F2-M1** (M5 ditunda sementara).
 
 ## Kebutuhan Fungsional
 
@@ -27,7 +27,7 @@ Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md
 | FR-TRX-05 | Lampiran bukti gambar/PDF (banyak per transaksi) | `AttachmentService.php`, `AttachmentController.php` | `AttachmentSecurityTest.php` | Selesai (M2) |
 | FR-TRX-06 | Bukti wajib untuk pengeluaran ≥ ambang (`BR-13`) | `TransactionService.php`, `AttachmentService::delete()`, `transactionRules.ts` | `TransactionManagementTest.php`, `AttachmentSecurityTest.php`, `transactionRules.test.ts` | Selesai (M2) |
 | FR-TRX-07 | Peringatan duplikat non-blocking (hash & kombinasi) | `TransactionService::checkWarnings()`, `TransactionForm.vue` | `TransactionManagementTest.php` | Selesai (M2) |
-| FR-TRX-08 | Transfer antar akun (Fase 2) | — | — | **Ditunda (Fase 2)** |
+| FR-TRX-08 | Transfer antar akun (berpasangan, netral di total gabungan, void kedua sisi) | `TransferService.php`, `TransferController.php`, `StoreTransferRequest.php`, `TransactionService.php`, `LedgerService.php`, `ReportService.php`, `transactions/Transfer.vue` | `TransferTest.php` | **Selesai (F2-M1)** |
 | FR-TRX-09 | Peringatan/blokir saldo Kas Tunai negatif (`BR-06`) | `LedgerService::evaluateCashNegativeRisk()`, `TransactionService.php`, `TransactionForm.vue` | `TransactionManagementTest.php` | Selesai (M2) |
 | FR-LED-01 | Saldo awal periode dari akun + transaksi aktif sebelumnya | `LedgerService::getOpeningBalanceForPeriod()` | `LedgerServiceTest.php` | Selesai (M2) |
 | FR-LED-02 | Saldo berjalan urut `(trx_date, id)` | `LedgerService::getLedger()` | `LedgerServiceTest.php` | Selesai (M2) |
@@ -35,7 +35,7 @@ Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md
 | FR-LED-04 | Filter periode & akun | `PeriodAccountFilterBar.vue`, `DashboardController.php`, `LedgerController.php` | `LedgerServiceTest.php` | Selesai (M2) |
 | FR-LED-05 | Kas Masuk & Kas Keluar dengan saldo berjalan benar | `LedgerController.php`, `LedgerService::getLedger()`, `ledger/Index.vue` | `LedgerServiceTest.php` | Selesai (M2) |
 | FR-LED-06 | Detail transaksi, bukti, pelaku, riwayat perubahan | `TransactionController::show()`, `transactions/Show.vue` | `TransactionManagementTest.php` | Selesai (M2) |
-| FR-LED-07 | Pencarian & filter lanjutan (Fase 2) | — | — | **Ditunda (Fase 2)** |
+| FR-LED-07 | Pencarian & filter lanjutan buku kas (kata kunci, kategori, sumber dana, status, nominal, transfer) | `LedgerService::getLedger()`, `LedgerController.php`, `ledger/Index.vue` | `AdvancedFilterTest.php` | **Selesai (F2-M1)** |
 | FR-OCR-01 | Unggah 1–5 foto JPG/PNG/WebP (kamera/galeri, maks. 10 MB) | `StoreOcrScanRequest.php`, `AttachmentService::storeForOcrScan()`, `scans/Create.vue` | `OcrScanWorkflowTest.php` | Selesai (M4) |
 | FR-OCR-02 | Kompresi gambar di klien (1600 px, JPEG 0,82) | `resources/js/utils/imageCompressor.ts`, `scans/Create.vue` | `imageCompressor.test.ts` | Selesai (M4) |
 | FR-OCR-03 | Proses asinkron `queue` atau langsung `sync` + polling UI | `ProcessOcrScanJob.php`, `OcrScanService.php`, `scans/Show.vue` (`usePoll`) | `OcrScanWorkflowTest.php` | Selesai (M4) |

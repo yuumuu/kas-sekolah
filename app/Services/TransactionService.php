@@ -401,6 +401,12 @@ class TransactionService
                 ]);
             }
 
+            if ($lockedTransaction->isTransfer()) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'Transaksi transfer antar akun tidak dapat diubah satu sisi. Batalkan (void) transfer lalu buat transfer baru (FR-TRX-08).',
+                ]);
+            }
+
             $oldPeriod = $lockedTransaction->period();
             $newTrxDate = (string) $data['trx_date'];
             $newPeriod = substr($newTrxDate, 0, 7);
@@ -522,6 +528,10 @@ class TransactionService
         $setting = AppSetting::query()->firstOrFail();
 
         return DB::transaction(function () use ($transaction, $trimmedReason, $setting, $actor, $ip, $confirmNegativeCash): Transaction {
+            if ($transaction->isTransfer()) {
+                return $this->voidTransferGroup($transaction, $trimmedReason, $setting, $actor, $ip, $confirmNegativeCash);
+            }
+
             $account = Account::query()->whereKey($transaction->account_id)->lockForUpdate()->firstOrFail();
             $lockedTransaction = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
@@ -529,6 +539,10 @@ class TransactionService
                 throw ValidationException::withMessages([
                     'void_reason' => 'Transaksi ini sudah dibatalkan (void) sebelumnya.',
                 ]);
+            }
+
+            if ($lockedTransaction->isTransfer()) {
+                return $this->voidTransferGroup($lockedTransaction, $trimmedReason, $setting, $actor, $ip, $confirmNegativeCash);
             }
 
             $this->assertPeriodOpen($lockedTransaction->period(), 'void_reason');
@@ -564,6 +578,103 @@ class TransactionService
 
             return $lockedTransaction;
         });
+    }
+
+    private function voidTransferGroup(
+        Transaction $transaction,
+        string $trimmedReason,
+        AppSetting $setting,
+        User $actor,
+        ?string $ip,
+        bool $confirmNegativeCash,
+    ): Transaction {
+        $pairIds = $transaction->transfer_group_id !== null
+            ? Transaction::query()
+                ->where('transfer_group_id', $transaction->transfer_group_id)
+                ->pluck('id')
+                ->all()
+            : array_values(array_unique(array_filter([$transaction->id, $transaction->transfer_pair_id])));
+
+        if (! in_array($transaction->id, $pairIds, true)) {
+            $pairIds[] = $transaction->id;
+        }
+        sort($pairIds);
+
+        $accountIds = Transaction::query()
+            ->whereIn('id', $pairIds)
+            ->pluck('account_id')
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        // Lock akun dan pasangan transaksi berurutan berdasarkan ID untuk menghindari deadlock (NFR-08).
+        $lockedAccounts = Account::query()
+            ->whereIn('id', $accountIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $lockedTransactions = Transaction::query()
+            ->whereIn('id', $pairIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $primary = $lockedTransactions->get($transaction->id);
+        if ($primary === null || $primary->isVoid()) {
+            throw ValidationException::withMessages([
+                'void_reason' => 'Transaksi transfer ini sudah dibatalkan (void) sebelumnya.',
+            ]);
+        }
+
+        foreach ($lockedTransactions as $lockedTrx) {
+            if ($lockedTrx->isVoid()) {
+                continue;
+            }
+            $this->assertPeriodOpen($lockedTrx->period(), 'void_reason');
+
+            $account = $lockedAccounts->get($lockedTrx->account_id);
+            if ($account !== null && $lockedTrx->type === TransactionType::In && $account->type === AccountType::Cash) {
+                $this->assertCashNegativePolicy(
+                    account: $account,
+                    setting: $setting,
+                    excluding: $lockedTrx,
+                    candidate: null,
+                    confirmed: $confirmNegativeCash,
+                );
+            }
+        }
+
+        $voidedAt = now();
+        foreach ($lockedTransactions as $lockedTrx) {
+            if ($lockedTrx->isVoid()) {
+                continue;
+            }
+
+            $oldValues = $this->snapshot($lockedTrx);
+
+            $lockedTrx->update([
+                'status' => TransactionStatus::Void,
+                'void_reason' => $trimmedReason,
+                'voided_at' => $voidedAt,
+                'voided_by' => $actor->id,
+                'updated_by' => $actor->id,
+            ]);
+
+            $this->auditService->record(
+                actor: $actor,
+                entity: $lockedTrx,
+                action: 'transaction.voided',
+                oldValues: $oldValues,
+                newValues: $this->snapshot($lockedTrx),
+                ip: $ip,
+            );
+        }
+
+        return $primary->fresh();
     }
 
     private function assertMasterEntitiesValid(
@@ -684,6 +795,8 @@ class TransactionService
             'reference_no' => $transaction->reference_no,
             'status' => $transaction->status->value,
             'source' => $transaction->source->value,
+            'transfer_group_id' => $transaction->transfer_group_id,
+            'transfer_pair_id' => $transaction->transfer_pair_id,
             'void_reason' => $transaction->void_reason,
         ];
     }

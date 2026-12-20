@@ -117,6 +117,7 @@ class DatabaseSeeder extends Seeder
             'Sumbangan Komite',
             'Donasi',
             'Penerimaan Lain-lain',
+            'Transfer Masuk',
         ];
         foreach ($incomeCategories as $name) {
             Category::query()->firstOrCreate(
@@ -132,6 +133,7 @@ class DatabaseSeeder extends Seeder
             'Pemeliharaan Sarana',
             'Kegiatan Siswa',
             'Pengeluaran Lain-lain',
+            'Transfer Keluar',
         ];
         foreach ($expenseCategories as $name) {
             Category::query()->firstOrCreate(

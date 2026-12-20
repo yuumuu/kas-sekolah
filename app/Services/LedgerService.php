@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\AccountType;
+use App\Enums\TransactionSource;
 use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
 use App\Models\Account;
@@ -62,10 +63,12 @@ class LedgerService
             ->sum('opening_balance');
 
         // Hindari pengurangan langsung di kolom UNSIGNED BIGINT agar aman di MySQL 8 & MariaDB.
+        // Transfer antar akun bersifat netral pada tampilan gabungan ($accountId === null).
         $prior = Transaction::query()
             ->where('status', TransactionStatus::Posted->value)
             ->whereDate('trx_date', '<', $bounds['start'])
             ->when($accountId !== null, fn ($query) => $query->where('account_id', $accountId))
+            ->when($accountId === null, fn ($query) => $query->where('source', '!=', TransactionSource::Transfer->value))
             ->selectRaw("COALESCE(SUM(CASE WHEN type = 'in' THEN amount ELSE 0 END), 0) AS total_in")
             ->selectRaw("COALESCE(SUM(CASE WHEN type = 'out' THEN amount ELSE 0 END), 0) AS total_out")
             ->first();
@@ -76,14 +79,26 @@ class LedgerService
     }
 
     /**
-     * FR-LED-01..05 & Lampiran B:
+     * FR-LED-01..05, FR-LED-07 & Lampiran B:
      * Saldo berjalan selalu dihitung atas seluruh transaksi aktif urut (trx_date ASC, id ASC).
-     * Penyaringan jenis (Kas Masuk / Kas Keluar) dilakukan SETELAH saldo berjalan dihitung.
+     * Pada tampilan gabungan ($accountId === null), transfer antar akun bersifat netral (tidak memengaruhi
+     * total_in, total_out, maupun saldo berjalan) agar arus kas sekolah tidak terinflasi.
+     * Penyaringan jenis & filter lanjutan (FR-LED-07) dilakukan SETELAH saldo berjalan dihitung.
      *
+     * @param  array{
+     *     q?: string|null,
+     *     category_id?: int|null,
+     *     fund_source_id?: int|null,
+     *     status?: string|null,
+     *     min_amount?: int|null,
+     *     max_amount?: int|null,
+     *     transfer?: string|null
+     * }  $filters
      * @return array{
      *     period: string,
      *     account_id: int|null,
      *     is_period_closed: bool,
+     *     has_active_filters: bool,
      *     opening_balance: int,
      *     total_in: int,
      *     total_out: int,
@@ -96,8 +111,12 @@ class LedgerService
      *     rows: array<int, array<string, mixed>>
      * }
      */
-    public function getLedger(string $period, ?int $accountId = null, ?TransactionType $filterType = null): array
-    {
+    public function getLedger(
+        string $period,
+        ?int $accountId = null,
+        ?TransactionType $filterType = null,
+        array $filters = [],
+    ): array {
         $resolvedPeriod = $this->resolvePeriod($period);
         $bounds = $this->getPeriodBounds($resolvedPeriod);
         $openingBalance = $this->getOpeningBalanceForPeriod($resolvedPeriod, $accountId);
@@ -109,6 +128,8 @@ class LedgerService
                 'category:id,name,type',
                 'fundSource:id,name',
                 'creator:id,name',
+                'transferPair:id,account_id,type',
+                'transferPair.account:id,name',
             ])
             ->withCount('attachments')
             ->whereBetween('trx_date', [$bounds['start'], $bounds['end']])
@@ -126,15 +147,19 @@ class LedgerService
 
         foreach ($transactions as $transaction) {
             $isPosted = $transaction->isPosted();
+            $isTransfer = $transaction->isTransfer();
+            $affectsTotals = $accountId !== null || ! $isTransfer;
             $rowRunning = null;
 
             if ($isPosted) {
-                if ($transaction->type === TransactionType::In) {
-                    $running += $transaction->amount;
-                    $totalIn += $transaction->amount;
-                } else {
-                    $running -= $transaction->amount;
-                    $totalOut += $transaction->amount;
+                if ($affectsTotals) {
+                    if ($transaction->type === TransactionType::In) {
+                        $running += $transaction->amount;
+                        $totalIn += $transaction->amount;
+                    } else {
+                        $running -= $transaction->amount;
+                        $totalOut += $transaction->amount;
+                    }
                 }
                 $postedCount++;
                 $rowRunning = $running;
@@ -148,6 +173,11 @@ class LedgerService
                 'type' => $transaction->type->value,
                 'status' => $transaction->status->value,
                 'source' => $transaction->source->value,
+                'is_transfer' => $isTransfer,
+                'transfer_group_id' => $transaction->transfer_group_id,
+                'transfer_pair_id' => $transaction->transfer_pair_id,
+                'transfer_pair_account_name' => $transaction->transferPair?->account?->name,
+                'affects_totals' => $affectsTotals,
                 'amount' => $transaction->amount,
                 'description' => $transaction->description,
                 'counterparty' => $transaction->counterparty,
@@ -173,16 +203,103 @@ class LedgerService
             ];
         }
 
-        $rows = $filterType === null
-            ? $allRows
-            : array_values(array_filter($allRows, fn (array $row): bool => $row['type'] === $filterType->value));
+        $q = isset($filters['q']) ? mb_strtolower(trim((string) $filters['q'])) : '';
+        $categoryId = isset($filters['category_id']) && is_numeric($filters['category_id']) && (int) $filters['category_id'] > 0
+            ? (int) $filters['category_id']
+            : null;
+        $fundSourceId = isset($filters['fund_source_id']) && is_numeric($filters['fund_source_id']) && (int) $filters['fund_source_id'] > 0
+            ? (int) $filters['fund_source_id']
+            : null;
+        $statusFilter = in_array($filters['status'] ?? null, ['posted', 'void'], true)
+            ? (string) $filters['status']
+            : null;
+        $minAmount = isset($filters['min_amount']) && is_numeric($filters['min_amount']) && (int) $filters['min_amount'] >= 0
+            ? (int) $filters['min_amount']
+            : null;
+        $maxAmount = isset($filters['max_amount']) && is_numeric($filters['max_amount']) && (int) $filters['max_amount'] >= 0
+            ? (int) $filters['max_amount']
+            : null;
+        $transferFilter = in_array($filters['transfer'] ?? null, ['only', 'exclude'], true)
+            ? (string) $filters['transfer']
+            : null;
+
+        $hasActiveFilters = $q !== ''
+            || $categoryId !== null
+            || $fundSourceId !== null
+            || $statusFilter !== null
+            || $minAmount !== null
+            || $maxAmount !== null
+            || $transferFilter !== null;
+
+        $rows = array_values(array_filter(
+            $allRows,
+            function (array $row) use ($filterType, $q, $categoryId, $fundSourceId, $statusFilter, $minAmount, $maxAmount, $transferFilter): bool {
+                if ($filterType !== null && $row['type'] !== $filterType->value) {
+                    return false;
+                }
+
+                if ($categoryId !== null && ($row['category']['id'] ?? null) !== $categoryId) {
+                    return false;
+                }
+
+                if ($fundSourceId !== null && ($row['fund_source']['id'] ?? null) !== $fundSourceId) {
+                    return false;
+                }
+
+                if ($statusFilter !== null && $row['status'] !== $statusFilter) {
+                    return false;
+                }
+
+                if ($minAmount !== null && (int) $row['amount'] < $minAmount) {
+                    return false;
+                }
+
+                if ($maxAmount !== null && (int) $row['amount'] > $maxAmount) {
+                    return false;
+                }
+
+                if ($transferFilter === 'only' && ! $row['is_transfer']) {
+                    return false;
+                }
+
+                if ($transferFilter === 'exclude' && $row['is_transfer']) {
+                    return false;
+                }
+
+                if ($q !== '') {
+                    $haystacks = [
+                        (string) $row['description'],
+                        (string) ($row['counterparty'] ?? ''),
+                        (string) ($row['reference_no'] ?? ''),
+                        '#'.$row['id'],
+                        (string) $row['id'],
+                    ];
+
+                    $matched = false;
+                    foreach ($haystacks as $value) {
+                        if ($value !== '' && str_contains(mb_strtolower($value), $q)) {
+                            $matched = true;
+                            break;
+                        }
+                    }
+
+                    if (! $matched) {
+                        return false;
+                    }
+                }
+
+                return true;
+            },
+        ));
 
         $filteredPostedTotal = 0;
         $filteredPostedCount = 0;
         $filteredVoidCount = 0;
         foreach ($rows as $row) {
             if ($row['status'] === TransactionStatus::Posted->value) {
-                $filteredPostedTotal += (int) $row['amount'];
+                if ($transferFilter === 'only' || $row['affects_totals']) {
+                    $filteredPostedTotal += (int) $row['amount'];
+                }
                 $filteredPostedCount++;
             } else {
                 $filteredVoidCount++;
@@ -193,6 +310,7 @@ class LedgerService
             'period' => $resolvedPeriod,
             'account_id' => $accountId,
             'is_period_closed' => $isClosed,
+            'has_active_filters' => $hasActiveFilters,
             'opening_balance' => $openingBalance,
             'total_in' => $totalIn,
             'total_out' => $totalOut,
@@ -301,6 +419,9 @@ class LedgerService
 
         foreach ($ledger['rows'] as $row) {
             if ($row['status'] !== TransactionStatus::Posted->value) {
+                continue;
+            }
+            if ($accountId === null && ! empty($row['is_transfer'])) {
                 continue;
             }
             $day = (int) substr((string) $row['trx_date'], 8, 2);
@@ -436,6 +557,7 @@ class LedgerService
             ->where('status', TransactionStatus::Posted->value)
             ->whereBetween('trx_date', [$start->format('Y-m-d'), $end->format('Y-m-d')])
             ->when($accountId !== null, fn ($query) => $query->where('account_id', $accountId))
+            ->when($accountId === null, fn ($query) => $query->where('source', '!=', TransactionSource::Transfer->value))
             ->get(['trx_date', 'type', 'amount']);
 
         foreach ($rows as $row) {

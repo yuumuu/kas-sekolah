@@ -7,6 +7,7 @@ use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\OcrScanController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -30,6 +31,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('transactions/{transaction}/edit', [TransactionController::class, 'edit'])->name('transactions.edit');
     Route::put('transactions/{transaction}', [TransactionController::class, 'update'])->name('transactions.update');
     Route::post('transactions/{transaction}/void', [TransactionController::class, 'void'])->name('transactions.void');
+
+    Route::get('transfers/create', [TransferController::class, 'create'])->name('transfers.create');
+    Route::post('transfers/check-warnings', [TransferController::class, 'checkWarnings'])->name('transfers.check-warnings');
+    Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
 
     Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
     Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');

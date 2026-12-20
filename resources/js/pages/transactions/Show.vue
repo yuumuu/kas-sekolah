@@ -17,7 +17,7 @@ import type { AttachmentItem, SharedData, TransactionSource, TransactionStatus, 
 import { formatDateId } from '@/utils/format';
 import { formatFileSize, getFundSourcePillClass } from '@/utils/transactionRules';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, Download, ExternalLink, Lock, Pencil, Trash2 } from 'lucide-vue-next';
+import { ArrowLeft, ArrowLeftRight, Download, ExternalLink, Lock, Pencil, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface AuditEntry {
@@ -35,6 +35,16 @@ const props = defineProps<{
         type: TransactionType;
         status: TransactionStatus;
         source: TransactionSource;
+        is_transfer?: boolean;
+        transfer_group_id?: string | null;
+        transfer_pair_id?: number | null;
+        transfer_pair?: {
+            id: number;
+            type: TransactionType;
+            status: TransactionStatus;
+            reference_no: string | null;
+            account_name: string | null;
+        } | null;
         trx_date: string;
         amount: number;
         description: string;
@@ -103,6 +113,7 @@ function formatDateTimeWib(iso: string | null): string {
 
 function actionLabel(action: string): string {
     if (action === 'transaction.created') return 'Dibuat';
+    if (action === 'transaction.transfer_created') return 'Transfer Dibuat';
     if (action === 'transaction.updated') return 'Diubah';
     if (action === 'transaction.voided') return 'Dibatalkan (Void)';
     return action;
@@ -144,6 +155,28 @@ function actionLabel(action: string): string {
                 </div>
             </UiAlert>
 
+            <UiAlert
+                v-if="transaction.is_transfer && transaction.transfer_pair"
+                variant="info"
+                title="Transaksi Transfer Antar Akun (FR-TRX-08)"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5">
+                        <ArrowLeftRight class="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>
+                            Pasangan {{ transaction.transfer_pair.type === 'in' ? 'Kas Masuk di' : 'Kas Keluar dari' }}
+                            <strong>{{ transaction.transfer_pair.account_name || 'Akun pasangan' }}</strong>
+                            ({{ transaction.transfer_pair.reference_no || `#${transaction.transfer_pair.id}` }}).
+                        </span>
+                    </span>
+                    <Link :href="`/transactions/${transaction.transfer_pair.id}`">
+                        <Button variant="secondary" size="xs">
+                            Lihat Pasangan
+                        </Button>
+                    </Link>
+                </div>
+            </UiAlert>
+
             <!-- Kartu Ringkasan Utama -->
             <Card class="overflow-hidden">
                 <template #header>
@@ -163,7 +196,11 @@ function actionLabel(action: string): string {
                                     />
                                 </span>
                                 <Badge variant="neutral" size="sm">
-                                    Sumber: {{ transaction.source === 'ocr' ? 'OCR' : 'Manual' }}
+                                    Sumber: {{ transaction.source === 'ocr' ? 'OCR' : transaction.source === 'transfer' ? 'Transfer' : 'Manual' }}
+                                </Badge>
+                                <Badge v-if="transaction.is_transfer" variant="info" size="sm">
+                                    <ArrowLeftRight class="w-3 h-3 shrink-0" aria-hidden="true" />
+                                    <span>Transfer</span>
                                 </Badge>
                             </div>
                             <h2
@@ -239,7 +276,7 @@ function actionLabel(action: string): string {
 
                 <template v-if="canModify" #footer>
                     <div class="w-full flex flex-wrap items-center justify-end gap-2">
-                        <Link :href="`/transactions/${transaction.id}/edit`">
+                        <Link v-if="!transaction.is_transfer" :href="`/transactions/${transaction.id}/edit`">
                             <Button variant="secondary" size="sm">
                                 <template #icon-left>
                                     <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
@@ -251,7 +288,7 @@ function actionLabel(action: string): string {
                             <template #icon-left>
                                 <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
                             </template>
-                            Batalkan (Void)
+                            {{ transaction.is_transfer ? 'Batalkan Transfer (Void Kedua Sisi)' : 'Batalkan (Void)' }}
                         </Button>
                     </div>
                 </template>
@@ -361,6 +398,9 @@ function actionLabel(action: string): string {
             @close="showVoidModal = false"
         >
             <form id="void-transaction-form" class="space-y-4" @submit.prevent="submitVoid">
+                <UiAlert v-if="transaction.is_transfer" variant="warning">
+                    Transaksi ini bagian dari transfer antar akun. Membatalkan transaksi ini akan membatalkan (void) <strong>kedua sisi</strong> (akun asal dan akun tujuan) secara bersamaan.
+                </UiAlert>
                 <Textarea
                     id="void-reason"
                     v-model="voidForm.void_reason"

@@ -1,6 +1,6 @@
 # Dokumentasi Basis Data — Buku Kas Sekolah
 
-Status: Milestone 1 (Skema 13 tabel domain sudah dibuat) · Mesin: InnoDB · Charset/Collation: `utf8mb4` / `utf8mb4_unicode_ci`
+Status: **Fase 2 — F2-M1** (Transfer Antar Akun + Filter Lanjutan Buku Kas; M5 ditunda sementara) · Mesin: InnoDB · Charset/Collation: `utf8mb4` / `utf8mb4_unicode_ci`
 
 ---
 
@@ -73,8 +73,9 @@ Indeks: `(role, is_active)`.
 - Integritas: **`BR-07`** — tidak boleh dihapus / diubah tipenya bila sudah dipakai transaksi atau punya sub-kategori.
 
 ### 2.7 `transactions`
-`id`, `account_id FK (restrict)`, `category_id FK (restrict)`, `fund_source_id FK NOT NULL (restrict, BR-10)`, `type VARCHAR(10)` (`in` \| `out`), `trx_date DATE`, `amount BIGINT UNSIGNED (BR-01)`, `description VARCHAR(500)`, `counterparty VARCHAR(150) NULL`, `reference_no VARCHAR(100) NULL`, `status VARCHAR(15)` (`posted` \| `void`), `source VARCHAR(15)` (`manual` \| `ocr`), `void_reason TEXT NULL`, `voided_at TIMESTAMP NULL`, `created_by FK`, `updated_by FK NULL`, `voided_by FK NULL`, `timestamps`.
-- Indeks: `(trx_date, id)`, `(account_id, trx_date, id)`, `(fund_source_id, trx_date)`, `(status, trx_date)`.
+`id`, `account_id FK (restrict)`, `category_id FK (restrict)`, `fund_source_id FK NOT NULL (restrict, BR-10)`, `type VARCHAR(10)` (`in` \| `out`), `trx_date DATE`, `amount BIGINT UNSIGNED (BR-01)`, `description VARCHAR(500)`, `counterparty VARCHAR(150) NULL`, `reference_no VARCHAR(100) NULL`, `status VARCHAR(15)` (`posted` \| `void`), `source VARCHAR(15)` (`manual` \| `ocr` \| `transfer`), `transfer_group_id CHAR(36) NULL` (UUID pasangan transfer, F2-M1), `transfer_pair_id FK NULL` (self-reference `transactions.id`, `nullOnDelete`, F2-M1), `void_reason TEXT NULL`, `voided_at TIMESTAMP NULL`, `created_by FK`, `updated_by FK NULL`, `voided_by FK NULL`, `timestamps`.
+- Indeks: `(trx_date, id)`, `(account_id, trx_date, id)`, `(fund_source_id, trx_date)`, `(status, trx_date)`, `(transfer_group_id)`.
+- Integritas: **`FR-TRX-08`** — kedua sisi transfer memakai `transfer_group_id` sama, `transfer_pair_id` saling menunjuk, tidak bisa diubah satu sisi, dan `void` membatalkan keduanya sekaligus dalam 1 `DB::transaction()`.
 
 ### 2.8 `ocr_scans`
 `id`, `user_id FK`, `status VARCHAR(20)` (`uploaded` \| `queued` \| `processing` \| `needs_review` \| `confirmed` \| `discarded` \| `failed`), `engine VARCHAR(50) NULL`, `engine_version VARCHAR(50) NULL`, `receipt_type VARCHAR(30) NULL` (`struk` \| `nota_cetak` \| `tulis_tangan` \| `bukti_transfer` \| `lainnya`), `is_handwritten BOOLEAN default false`, `raw_text LONGTEXT NULL`, `result_json JSON NULL`, `confidence_json JSON NULL`, `processing_ms INT UNSIGNED NULL`, `error TEXT NULL`, `confirmed_transaction_id FK NULL`, `timestamps`.

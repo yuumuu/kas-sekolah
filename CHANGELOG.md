@@ -2,6 +2,27 @@
 
 Seluruh perubahan penting pada repositori ini dicatat berdasarkan milestone implementasi.
 
+## [0.5.0-f2m1] — 2026-12-26 (Fase 2 — F2-M1: Transfer Antar Akun & Filter Lanjutan Buku Kas)
+
+> Catatan: Milestone M5 (deploy shared hosting, runbook, panduan pengguna) ditunda sementara sesuai keputusan pemilik proyek.
+
+### Ditambahkan
+- **Skema, Enum & Model Transfer (`FR-TRX-08`)**:
+  - Migrasi `2026_12_26_000001_add_transfer_fields_to_transactions_table` menambahkan `transfer_group_id` (`char(36)`, berindeks) dan `transfer_pair_id` (self-FK `nullOnDelete`).
+  - `TransactionSource::Transfer`, helper `Transaction::isTransfer()`, relasi `transferPair()`, serta kategori bawaan `Transfer Keluar` & `Transfer Masuk` di `DatabaseSeeder`.
+- **Layanan Bisnis & Aturan A2**:
+  - `TransferService`: `checkWarnings()` (`BR-06`) dan `create()` atomik dengan `DB::transaction()` + `lockForUpdate()` berurutan ID (`NFR-08`), validasi `BR-01`, `BR-04`, `BR-06`, `BR-08` terhadap kedua akun, `BR-10`, lampiran opsional, dan audit log `transaction.transfer_created` untuk kedua sisi.
+  - `TransactionService`: menolak edit satu sisi transaksi transfer dan membatalkan kedua sisi secara atomik saat `void()` (termasuk cek `BR-06` untuk sisi `in` pada akun Kas Tunai).
+  - `LedgerService` & `ReportService`: menerapkan aturan A2 (transfer **netral** pada total Masuk/Keluar, grafik, dan rekap gabungan agar arus kas tidak terinflasi, namun **tetap dihitung** pada saldo per akun dan tampilan akun tunggal).
+- **Pencarian & Filter Lanjutan Buku Kas (`FR-LED-07`)**:
+  - `LedgerService::getLedger()` mendukung `q` (uraian, penerima/penyetor, no. bukti, `#ID`), `category_id`, `fund_source_id`, `status`, `min_amount`, `max_amount`, dan `transfer` (`only`/`exclude`) yang disaring **setelah** saldo berjalan dihitung.
+- **Controller, Request & Rute**: `TransferController`, `StoreTransferRequest`, rute `/transfers/create`, `/transfers/check-warnings`, `/transfers`, pembaruan `TransactionController` dan `LedgerController`.
+- **Antarmuka Vue 3 + TS (`@/components/ui/kit`, tanpa `<select>`/`date` bawaan)**:
+  - Halaman baru `pages/transactions/Transfer.vue`.
+  - Pembaruan `pages/ledger/Index.vue` (tombol Transfer, bar pencarian, panel Filter Lanjutan, chip `<Tag removable>`, badge transfer, info filter aktif), `pages/transactions/Show.vue` (tautan pasangan, sembunyikan edit, peringatan void dua sisi), `pages/Dashboard.vue`, dan `pages/transactions/Create.vue`.
+- **Pengujian Otomatis**: `tests/Feature/Transactions/TransferTest.php` dan `tests/Feature/Ledger/AdvancedFilterTest.php`.
+- **Dokumentasi**: pembaruan `docs/README.md`, `docs/database.md`, `docs/architecture.md`, `docs/traceability.md`, dan `docs/testing.md`.
+
 ## [0.4.0-m4] — 2026-12-26 (Milestone 4: Pindai Kuitansi OCR, Verifikasi Multi-Foto, & Evaluasi Akurasi)
 
 ### Ditambahkan

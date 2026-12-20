@@ -73,7 +73,7 @@ export interface SharedData {
 
 export type TransactionType = 'in' | 'out';
 export type TransactionStatus = 'posted' | 'void';
-export type TransactionSource = 'manual' | 'ocr';
+export type TransactionSource = 'manual' | 'ocr' | 'transfer';
 
 export interface AccountOption {
     id: number;
@@ -102,6 +102,11 @@ export interface LedgerRow {
     type: TransactionType;
     status: TransactionStatus;
     source: TransactionSource;
+    is_transfer?: boolean;
+    transfer_group_id?: string | null;
+    transfer_pair_id?: number | null;
+    transfer_pair_account_name?: string | null;
+    affects_totals?: boolean;
     amount: number;
     description: string;
     counterparty: string | null;

@@ -70,6 +70,8 @@ class TransactionController extends Controller
             'updater:id,name',
             'voider:id,name',
             'attachments',
+            'transferPair:id,account_id,type,reference_no,status',
+            'transferPair.account:id,name,type',
         ]);
 
         $auditLogs = AuditLog::query()
@@ -94,6 +96,16 @@ class TransactionController extends Controller
                 'type' => $transaction->type->value,
                 'status' => $transaction->status->value,
                 'source' => $transaction->source->value,
+                'is_transfer' => $transaction->isTransfer(),
+                'transfer_group_id' => $transaction->transfer_group_id,
+                'transfer_pair_id' => $transaction->transfer_pair_id,
+                'transfer_pair' => $transaction->transferPair ? [
+                    'id' => $transaction->transferPair->id,
+                    'type' => $transaction->transferPair->type->value,
+                    'status' => $transaction->transferPair->status->value,
+                    'reference_no' => $transaction->transferPair->reference_no,
+                    'account_name' => $transaction->transferPair->account?->name,
+                ] : null,
                 'trx_date' => $transaction->trx_date->format('Y-m-d'),
                 'amount' => $transaction->amount,
                 'description' => $transaction->description,
@@ -135,9 +147,15 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function edit(Transaction $transaction, LedgerService $ledgerService): Response
+    public function edit(Transaction $transaction, LedgerService $ledgerService): Response|RedirectResponse
     {
         Gate::authorize('update', $transaction);
+
+        if ($transaction->isTransfer()) {
+            return redirect()
+                ->route('transactions.show', ['transaction' => $transaction->id])
+                ->with('error', 'Transaksi transfer antar akun tidak dapat diubah satu sisi. Batalkan (void) transfer lalu buat transfer baru (FR-TRX-08).');
+        }
 
         $transaction->load('attachments');
 

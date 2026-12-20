@@ -19,10 +19,15 @@ Indeks seluruh dokumentasi teknis, desain, keputusan arsitektur, dan spesifikasi
 - [ocr.md](ocr.md) — Penyedia OCR, prompt & skema JSON ketat, ambang keyakinan, `ocr:prune-drafts`, `ocr:evaluate`, dan prosedur golden set.
 - [testing.md](testing.md) — Strategi pengujian Pest & Vitest, `DemoSeeder`, dan skenario uji manual desktop & mobile (`390px`).
 
-## Dokumen yang Menyusul pada Milestone Berikutnya
-- `docs/deployment.md` *(M5)* — Persyaratan hosting, struktur folder luar `public_html`, cron, migrasi tanpa SSH, rollback.
-- `docs/runbook.md` *(M5)* — Backup/pemulihan, tutup periode, penanganan OCR gagal, pergantian bendahara.
-- `docs/user-guide.md` *(M5)* — Panduan bendahara dan pembaca Bahasa Indonesia dengan tangkapan layar.
+## Dokumen yang Menyusul pada Milestone Berikutnya (M5 Ditunda Sementara)
+- `docs/deployment.md` *(M5 — Ditunda Sementara)* — Persyaratan hosting, struktur folder luar `public_html`, cron, migrasi tanpa SSH, rollback.
+- `docs/runbook.md` *(M5 — Ditunda Sementara)* — Backup/pemulihan, tutup periode, penanganan OCR gagal, pergantian bendahara.
+- `docs/user-guide.md` *(M5 — Ditunda Sementara)* — Panduan bendahara dan pembaca Bahasa Indonesia dengan tangkapan layar.
+
+## Status Fase 2
+- **F2-M1 (Selesai)**: Transfer Antar Akun (`FR-TRX-08`) + Pencarian & Filter Lanjutan Buku Kas (`FR-LED-07`).
+- **F2-M2 (Berikutnya)**: OCR Item Rinci/Pajak/Diskon (`FR-OCR-12`) + Saran Kategori Berbasis Kata Kunci (`FR-OCR-13`).
+- **F2-M3 (Terencana)**: Anggaran vs Realisasi + Notifikasi Sistem (in-app).
 
 ## Catatan Keputusan Arsitektur (ADR)
 1. [ADR-001: Arsitektur Single-Tenant Satu Sekolah](adr/001-single-tenant-satu-sekolah.md)
