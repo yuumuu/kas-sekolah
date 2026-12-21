@@ -13,8 +13,8 @@ import {
     UiAlert,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { AttachmentItem, SharedData, TransactionSource, TransactionStatus, TransactionType } from '@/types';
-import { formatDateId } from '@/utils/format';
+import type { AttachmentItem, OcrBreakdown, SharedData, TransactionSource, TransactionStatus, TransactionType } from '@/types';
+import { formatDateId, formatRupiah } from '@/utils/format';
 import { formatFileSize, getFundSourcePillClass } from '@/utils/transactionRules';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowLeftRight, Download, ExternalLink, Lock, Pencil, Trash2 } from 'lucide-vue-next';
@@ -64,6 +64,7 @@ const props = defineProps<{
     };
     isPeriodClosed: boolean;
     auditLogs: AuditEntry[];
+    ocrBreakdown?: OcrBreakdown | null;
 }>();
 
 const page = usePage<SharedData>();
@@ -290,6 +291,64 @@ function actionLabel(action: string): string {
                             </template>
                             {{ transaction.is_transfer ? 'Batalkan Transfer (Void Kedua Sisi)' : 'Batalkan (Void)' }}
                         </Button>
+                    </div>
+                </template>
+            </Card>
+
+            <!-- Rincian Item Kuitansi (OCR — FR-OCR-12) -->
+            <Card v-if="ocrBreakdown" data-testid="transaction-ocr-breakdown">
+                <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-[13.5px] font-semibold">Rincian Item Kuitansi (OCR — FR-OCR-12)</h3>
+                        <Badge v-if="ocrBreakdown.receipt_type" variant="neutral" size="sm">
+                            {{ ocrBreakdown.receipt_type }}
+                        </Badge>
+                    </div>
+                </template>
+
+                <template #body>
+                    <div class="space-y-3">
+                        <div v-if="ocrBreakdown.items.length > 0" class="overflow-x-auto border border-[var(--border-default)] rounded-[var(--radius-sm)]">
+                            <table class="w-full text-[12.5px]">
+                                <thead class="text-[11.5px] text-[var(--text-muted)] border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60">
+                                    <tr>
+                                        <th class="text-left font-medium px-3 py-2">Nama Item</th>
+                                        <th class="text-right font-medium px-2 py-2 w-[72px]">Qty</th>
+                                        <th class="text-right font-medium px-2 py-2 w-[124px]">Harga Satuan</th>
+                                        <th class="text-right font-medium px-3 py-2 w-[128px]">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-[var(--border-subtle)]">
+                                    <tr v-for="(item, idx) in ocrBreakdown.items" :key="`${item.name}-${idx}`">
+                                        <td class="px-3 py-2 text-[var(--text-primary)]">{{ item.name }}</td>
+                                        <td class="px-2 py-2 text-right font-sans tabular-nums text-[var(--text-secondary)]">{{ item.qty }}</td>
+                                        <td class="px-2 py-2 text-right whitespace-nowrap">
+                                            <AccountingNumber v-if="item.unit_price !== null" :value="item.unit_price" class="w-full" />
+                                            <span v-else class="text-[var(--text-muted)]">—</span>
+                                        </td>
+                                        <td class="px-3 py-2 text-right whitespace-nowrap">
+                                            <AccountingNumber v-if="item.subtotal !== null" :value="item.subtotal" bold class="w-full" />
+                                            <span v-else class="text-[var(--text-muted)]">—</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="max-w-xs ml-auto space-y-1 text-[12.5px]">
+                            <div v-if="ocrBreakdown.subtotal !== null" class="flex items-center justify-between gap-4 text-[var(--text-secondary)]">
+                                <span>Subtotal</span>
+                                <AccountingNumber :value="ocrBreakdown.subtotal" />
+                            </div>
+                            <div v-if="ocrBreakdown.discount !== null && ocrBreakdown.discount > 0" class="flex items-center justify-between gap-4 text-[var(--in-fg)]">
+                                <span>Diskon</span>
+                                <AccountingNumber :value="-ocrBreakdown.discount" negative-format="minus" color-mode="income" />
+                            </div>
+                            <div v-if="ocrBreakdown.tax !== null && ocrBreakdown.tax > 0" class="flex items-center justify-between gap-4 text-[var(--text-secondary)]">
+                                <span>Pajak / PPN</span>
+                                <span class="font-sans tabular-nums">+{{ formatRupiah(ocrBreakdown.tax) }}</span>
+                            </div>
+                        </div>
                     </div>
                 </template>
             </Card>

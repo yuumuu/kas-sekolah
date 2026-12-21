@@ -2,6 +2,27 @@
 
 Seluruh perubahan penting pada repositori ini dicatat berdasarkan milestone implementasi.
 
+## [0.6.0-f2m2] — 2026-12-26 (Fase 2 — F2-M2: Item/Pajak/Diskon OCR & Saran Kategori)
+
+### Ditambahkan
+- **Skema & Pengaturan Kata Kunci Kategori (`FR-OCR-13`)**:
+  - Migrasi `2026_12_26_000002_add_keywords_to_categories_table` menambahkan kolom `keywords TEXT NULL` pada tabel `categories`.
+  - Helper `Category::keywordList()`, normalisasi & audit kata kunci pada `CategoryService`, validasi pada `CategoryController`, serta kata kunci bawaan untuk 6 kategori pengeluaran standar di `DatabaseSeeder` (tidak menimpa kata kunci kustom).
+  - UI `pages/settings/Categories.vue` dilengkapi kolom `Kata Kunci OCR` dan input kata kunci dipisah koma.
+- **Ekstraksi Item Rinci, Pajak & Diskon (`FR-OCR-12`)**:
+  - `OcrResult` diperluas dengan `subtotal`, `discount`, `tax` (kompatibel mundur).
+  - `OcrNormalizer`: menambah `normalizeNonNegativeRupiah()` (mendukung `0` dan diskon bertanda minus) dan `normalizeItems()` (maks 50 item, hitung subtotal otomatis, turunkan subtotal kuitansi) tanpa mengubah perilaku ketat `normalizeRupiah()`.
+  - `GeminiOcrProvider` diperluas prompt dan `responseSchema`-nya untuk `items`, `subtotal`, `discount`, `tax`.
+  - `FakeOcrProvider` diperkaya dengan item & diskon pada struk default, item pada nota tulis tangan, serta fixture `pajak`/`tax` (`CV Nusantara Elektronik`).
+- **Layanan Saran Kategori & Integrasi Controller (`FR-OCR-13`, `FR-OCR-12`)**:
+  - `CategorySuggestionService` (server) dan `resources/js/utils/categorySuggester.ts` (klien) menggunakan bobot deterministik (vendor `3`, item `2`, uraian `2`, teks mentah `1`) dengan batas kata Unicode untuk kata pendek (`<= 3` huruf).
+  - `OcrScanController::show()` mengirim `categorySuggestions` & `categories.*.keywords`; `TransactionController::show()` mengirim `ocrBreakdown` untuk transaksi hasil OCR.
+- **Antarmuka Vue 3 + TS (`@/components/ui/kit`)**:
+  - `OcrVerificationForm.vue` menampilkan strip saran kategori (pre-select teratas, kata kunci cocok, tombol pilih/alternatif), tabel item/subtotal/diskon/pajak + lencana selisih, serta tombol **Isi Keterangan dari Item** (semua perubahan tetap mereset centang `FR-OCR-08`).
+  - `pages/scans/Show.vue` menyertakan `categorySuggestions` pada `usePoll`; `pages/transactions/Show.vue` menampilkan kartu baca-saja rincian item kuitansi.
+- **Pengujian Otomatis**: `tests/Feature/Ocr/OcrItemsAndCategorySuggestionTest.php`, `resources/js/utils/__tests__/categorySuggester.test.ts`, dan perluasan `resources/js/components/scans/__tests__/OcrVerificationForm.test.ts`.
+- **Dokumentasi**: pembaruan `docs/README.md`, `docs/database.md`, `docs/ocr.md`, `docs/traceability.md`, dan `docs/testing.md`.
+
 ## [0.5.0-f2m1] — 2026-12-26 (Fase 2 — F2-M1: Transfer Antar Akun & Filter Lanjutan Buku Kas)
 
 > Catatan: Milestone M5 (deploy shared hosting, runbook, panduan pengguna) ditunda sementara sesuai keputusan pemilik proyek.

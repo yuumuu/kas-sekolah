@@ -11,6 +11,7 @@ use App\Models\Account;
 use App\Models\Category;
 use App\Models\FundSource;
 use App\Models\OcrScan;
+use App\Services\Ocr\CategorySuggestionService;
 use App\Services\OcrScanService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -76,8 +77,12 @@ class OcrScanController extends Controller
         return redirect()->route('scans.show', ['ocrScan' => $scan->id]);
     }
 
-    public function show(Request $request, OcrScan $ocrScan, OcrScanService $service): Response|JsonResponse
-    {
+    public function show(
+        Request $request,
+        OcrScan $ocrScan,
+        OcrScanService $service,
+        CategorySuggestionService $suggestionService,
+    ): Response|JsonResponse {
         Gate::authorize('view', $ocrScan);
 
         $ocrScan->load([
@@ -95,6 +100,16 @@ class OcrScanController extends Controller
             ? $service->checkWarningsForScan($ocrScan, [])['duplicates']
             : [];
 
+        $categorySuggestions = [];
+        if ($ocrScan->isReviewable() && $ocrScan->engine !== 'manual') {
+            $resultData = is_array($ocrScan->result_json) ? $ocrScan->result_json : [];
+            $categorySuggestions = $suggestionService->suggestAll(
+                vendor: isset($resultData['vendor']) && is_string($resultData['vendor']) ? $resultData['vendor'] : null,
+                items: is_array($resultData['items'] ?? null) ? $resultData['items'] : [],
+                rawText: $ocrScan->raw_text,
+            );
+        }
+
         return Inertia::render('scans/Show', [
             'scan' => $scanPayload,
             'accounts' => $this->accountOptions(),
@@ -106,6 +121,7 @@ class OcrScanController extends Controller
             ], ReceiptType::cases()),
             'confidenceThreshold' => (float) config('ocr.confidence_threshold', 0.75),
             'initialHashDuplicates' => $initialHashDuplicates,
+            'categorySuggestions' => $categorySuggestions,
             'defaultDate' => CarbonImmutable::now('Asia/Jakarta')->format('Y-m-d'),
         ]);
     }
@@ -217,6 +233,7 @@ class OcrScanController extends Controller
                 'id' => $category->id,
                 'name' => $category->name,
                 'type' => $category->type->value,
+                'keywords' => $category->keywords,
                 'is_active' => $category->is_active,
             ])
             ->all();

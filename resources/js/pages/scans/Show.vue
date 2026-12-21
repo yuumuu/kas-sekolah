@@ -16,6 +16,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type {
     AccountOption,
     CategoryOption,
+    CategorySuggestion,
     DuplicateWarning,
     FundSourceOption,
     OcrScanPayload,
@@ -25,16 +26,22 @@ import { Head, Link, router, usePoll } from '@inertiajs/vue3';
 import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-vue-next';
 import { computed, onMounted, ref, watch } from 'vue';
 
-const props = defineProps<{
-    scan: OcrScanPayload;
-    accounts: AccountOption[];
-    categories: CategoryOption[];
-    fundSources: FundSourceOption[];
-    receiptTypes: ReceiptTypeOption[];
-    confidenceThreshold: number;
-    initialHashDuplicates: DuplicateWarning[];
-    defaultDate: string;
-}>();
+const props = withDefaults(
+    defineProps<{
+        scan: OcrScanPayload;
+        accounts: AccountOption[];
+        categories: CategoryOption[];
+        fundSources: FundSourceOption[];
+        receiptTypes: ReceiptTypeOption[];
+        confidenceThreshold: number;
+        initialHashDuplicates: DuplicateWarning[];
+        categorySuggestions?: CategorySuggestion[];
+        defaultDate: string;
+    }>(),
+    {
+        categorySuggestions: () => [],
+    },
+);
 
 const isPending = computed(() =>
     props.scan.status === 'uploaded'
@@ -52,7 +59,7 @@ const discardDialogOpen = ref(false);
 // FR-OCR-03: Polling status otomatis sampai selesai diproses.
 const { start, stop } = usePoll(
     2500,
-    { only: ['scan', 'initialHashDuplicates'] },
+    { only: ['scan', 'initialHashDuplicates', 'categorySuggestions'] },
     { autoStart: false },
 );
 
@@ -180,6 +187,7 @@ function handleDiscardConfirmed() {
                                     :receipt-types="receiptTypes"
                                     :confidence-threshold="confidenceThreshold"
                                     :initial-hash-duplicates="initialHashDuplicates"
+                                    :category-suggestions="categorySuggestions"
                                     :default-date="defaultDate"
                                     @discard="discardScan"
                                 />
@@ -199,6 +207,7 @@ function handleDiscardConfirmed() {
                         :receipt-types="receiptTypes"
                         :confidence-threshold="confidenceThreshold"
                         :initial-hash-duplicates="initialHashDuplicates"
+                        :category-suggestions="categorySuggestions"
                         :default-date="defaultDate"
                         @discard="discardScan"
                     />

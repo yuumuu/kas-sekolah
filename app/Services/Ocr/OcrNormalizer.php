@@ -93,6 +93,25 @@ class OcrNormalizer
             || count($lowConfidenceFields) >= 2
             || $keywordWarning;
 
+        $items = $this->normalizeItems($raw->items);
+        $subtotal = $this->normalizeNonNegativeRupiah($raw->rawSubtotal ?? $raw->subtotal);
+        $discount = $this->normalizeNonNegativeRupiah($raw->rawDiscount ?? $raw->discount, allowLeadingMinus: true);
+        $tax = $this->normalizeNonNegativeRupiah($raw->rawTax ?? $raw->tax);
+
+        if ($subtotal === null && $items !== []) {
+            $sum = 0;
+            $hasAnySubtotal = false;
+            foreach ($items as $item) {
+                if ($item['subtotal'] !== null) {
+                    $sum += $item['subtotal'];
+                    $hasAnySubtotal = true;
+                }
+            }
+            if ($hasAnySubtotal && $sum > 0) {
+                $subtotal = $sum;
+            }
+        }
+
         return new OcrResult(
             date: $date,
             total: $total,
@@ -104,14 +123,133 @@ class OcrNormalizer
             confidence: $confidence,
             engine: $raw->engine,
             engineVersion: $raw->engineVersion,
-            items: $raw->items,
+            items: $items,
             rawDate: $raw->rawDate ?? $raw->date,
             rawTotal: $raw->rawTotal ?? $raw->total,
             notes: $raw->notes !== null ? trim($raw->notes) : null,
             lowConfidenceFields: $lowConfidenceFields,
             keywordWarning: $keywordWarning,
             suggestManual: $suggestManual,
+            subtotal: $subtotal,
+            discount: $discount,
+            tax: $tax,
+            rawSubtotal: $raw->rawSubtotal ?? $raw->subtotal,
+            rawDiscount: $raw->rawDiscount ?? $raw->discount,
+            rawTax: $raw->rawTax ?? $raw->tax,
         );
+    }
+
+    /**
+     * FR-OCR-12: Normalisasi nominal Rupiah non-negatif (>= 0) untuk subtotal, diskon, pajak, dan harga item.
+     */
+    public function normalizeNonNegativeRupiah(int|float|string|null $value, bool $allowLeadingMinus = false): ?int
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_int($value)) {
+            if ($value < 0) {
+                return $allowLeadingMinus ? abs($value) : null;
+            }
+
+            return $value;
+        }
+
+        if (is_float($value)) {
+            if (! is_finite($value)) {
+                return null;
+            }
+            $rounded = (int) round($value);
+            if ($rounded < 0) {
+                return $allowLeadingMinus ? abs($rounded) : null;
+            }
+
+            return $rounded;
+        }
+
+        $text = trim($value);
+        if ($text === '') {
+            return null;
+        }
+
+        $hasMinus = str_starts_with($text, '-');
+        if ($hasMinus) {
+            if (! $allowLeadingMinus) {
+                return null;
+            }
+            $text = ltrim($text, "-\t ");
+        }
+
+        $cleaned = preg_replace('/^(?:rp\.?|idr)\s*/iu', '', $text) ?? $text;
+        $cleaned = preg_replace('/,\s*-$/u', '', $cleaned) ?? $cleaned;
+        $cleaned = preg_replace('/\s+/u', '', $cleaned) ?? $cleaned;
+
+        if (preg_match('/^(.+)[.,](\d{2})$/', $cleaned, $matches) === 1) {
+            $integerPart = $matches[1];
+            $digitsOnly = preg_replace('/\D/', '', $integerPart) ?? '';
+            if ($digitsOnly !== '') {
+                return (int) $digitsOnly;
+            }
+        }
+
+        $digits = preg_replace('/\D/', '', $cleaned) ?? '';
+        if ($digits === '') {
+            return null;
+        }
+
+        return (int) $digits;
+    }
+
+    /**
+     * FR-OCR-12: Normalisasi daftar item rinci kuitansi (maks 50 item).
+     *
+     * @param  array<int, mixed>  $rawItems
+     * @return array<int, array{name: string, qty: int|float, unit_price: int|null, subtotal: int|null}>
+     */
+    public function normalizeItems(array $rawItems): array
+    {
+        $normalized = [];
+
+        foreach ($rawItems as $rawItem) {
+            if (count($normalized) >= 50) {
+                break;
+            }
+
+            if (! is_array($rawItem)) {
+                continue;
+            }
+
+            $rawName = isset($rawItem['name']) && is_string($rawItem['name']) ? $rawItem['name'] : '';
+            $name = Str::limit(trim((string) preg_replace('/\s+/u', ' ', $rawName)), 160, '');
+            if ($name === '') {
+                continue;
+            }
+
+            $qty = 1;
+            if (isset($rawItem['qty']) && is_numeric($rawItem['qty'])) {
+                $numericQty = (float) $rawItem['qty'];
+                if (is_finite($numericQty) && $numericQty > 0) {
+                    $qty = fmod($numericQty, 1.0) === 0.0 ? (int) $numericQty : round($numericQty, 2);
+                }
+            }
+
+            $unitPrice = $this->normalizeNonNegativeRupiah($rawItem['unit_price'] ?? null);
+            $subtotal = $this->normalizeNonNegativeRupiah($rawItem['subtotal'] ?? null);
+
+            if ($subtotal === null && $unitPrice !== null) {
+                $subtotal = (int) round($qty * $unitPrice);
+            }
+
+            $normalized[] = [
+                'name' => $name,
+                'qty' => $qty,
+                'unit_price' => $unitPrice,
+                'subtotal' => $subtotal,
+            ];
+        }
+
+        return $normalized;
     }
 
     /**

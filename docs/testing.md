@@ -1,6 +1,6 @@
 # Strategi & Panduan Pengujian — Buku Kas Sekolah
 
-Status: **Fase 2 — F2-M1** (diperbarui setiap milestone; M5 ditunda sementara).
+Status: **Fase 2 — F2-M2** (diperbarui setiap milestone; M5 ditunda sementara).
 
 ## 1. Lapisan Pengujian Otomatis
 
@@ -87,3 +87,11 @@ Isi `DemoSeeder`:
    - Saat filter akun diubah ke `Rekening Sekolah`, saldo berkurang Rp500.000; saat diubah ke `Kas Tunai`, saldo bertambah Rp500.000.
 2. **Larangan Edit Satu Sisi & Void Kedua Sisi**: Buka salah satu sisi transfer → tombol **Ubah Transaksi** tidak tampil, tampil banner tautan ke transaksi pasangan. Lakukan **Void** dengan alasan → kedua sisi otomatis berstatus `BATAL` dan saldo kedua akun kembali seperti semula.
 3. **Pencarian & Filter Lanjutan (`FR-LED-07`)**: Di `/buku-kas`, coba kata kunci toko/no. bukti/`#ID`, buka panel **Filter Lanjutan**, filter berdasarkan kategori, sumber dana, status (`Void`), rentang nominal, atau **Hanya Transfer**. Pastikan chip filter bisa dihapus satu per satu, filter terbawa saat pindah tab **Kas Masuk / Kas Keluar**, dan kolom **Saldo Berjalan** tetap akurat.
+
+## 8. Skenario Uji Manual F2-M2 (Item/Pajak/Diskon OCR & Saran Kategori)
+
+1. **Kata Kunci Kategori (`FR-OCR-13`)**: Login sebagai bendahara, buka `/pengaturan/kategori`, ubah salah satu kategori pengeluaran, pastikan kata kunci tersimpan rapi (huruf kecil, unik, dipisah koma) dan tampil di kolom **Kata Kunci OCR**.
+2. **Rincian Item, Diskon & Pajak (`FR-OCR-12`)**: Dengan `OCR_DRIVER=fake`, unggah foto bernama `nota_pajak.png` di `/scans/create`. Di `/scans/{id}`, pastikan tabel item (`Mouse Wireless`, `Kabel HDMI 2m`), subtotal `Rp200.000`, diskon `-Rp10.000`, pajak `+Rp20.900`, dan total hitungan `Rp210.900` tampil rapi.
+3. **Isi Keterangan & Reset Centang (`FR-OCR-08`)**: Centang konfirmasi → klik **Isi Keterangan dari Item** → pastikan uraian terisi ringkas dan centang konfirmasi otomatis tereset.
+4. **Saran Kategori & Reset Centang (`FR-OCR-13`, `FR-OCR-08`)**: Unggah `nota_atk.png` → pastikan banner saran kategori menyoroti **ATK & Perlengkapan** dengan kata kunci cocok dan sudah terpilih. Centang konfirmasi → klik tombol saran alternatif atau ubah toko ke `Warung Bu Sari` → pastikan saran berubah secara *live* dan centang tereset saat kategori dipilih.
+5. **Rincian di Detail Transaksi**: Konfirmasi scan menjadi transaksi → buka `/transactions/{id}` dan pastikan kartu baca-saja **Rincian Item Kuitansi (OCR — FR-OCR-12)** tampil sebelum lampiran bukti.

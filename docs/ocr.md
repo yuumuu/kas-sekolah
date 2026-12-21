@@ -1,6 +1,6 @@
 # Panduan & Spesifikasi OCR — Buku Kas Sekolah
 
-Status: **Milestone 4** · Referensi: [PRD.md](artifacts/PRD.md) (Bagian 4, 9.3, 10), [SRS.md](artifacts/SRS.md) (Bagian 3.2–3.3, 4.5, 7.3), [ADR-003](adr/003-antrean-database-dan-mode-sinkron-ocr.md), [ADR-005](adr/005-gemini-ocr-provider-dan-sakelar-manual.md)
+Status: **Fase 2 — F2-M2** (termasuk `FR-OCR-12` item/pajak/diskon & `FR-OCR-13` saran kategori) · Referensi: [PRD.md](artifacts/PRD.md) (Bagian 4, 9.3, 10), [SRS.md](artifacts/SRS.md) (Bagian 3.2–3.3, 4.5, 7.3), [ADR-003](adr/003-antrean-database-dan-mode-sinkron-ocr.md), [ADR-005](adr/005-gemini-ocr-provider-dan-sakelar-manual.md)
 
 ---
 
@@ -43,6 +43,8 @@ Seluruh gambar (1 sampai 5 foto berurutan dari kuitansi panjang) dikirim dalam *
   - `date` (`YYYY-MM-DD` atau `null`)
   - `total` (bilangan bulat Rupiah tanpa desimal atau `null`)
   - `vendor` (nama toko/penerima atau `null`)
+  - `subtotal`, `discount`, `tax` (opsional, bilangan bulat Rupiah non-negatif atau `null` — `FR-OCR-12`)
+  - `items` (opsional, array objek `{ name, qty, unit_price, subtotal }`, maks 50 item — `FR-OCR-12`)
   - `receipt_type` (`struk` | `nota_cetak` | `tulis_tangan` | `bukti_transfer` | `lainnya`)
   - `is_handwritten` (`boolean`)
   - `has_receipt_keywords` (`boolean`)
@@ -67,6 +69,17 @@ Seluruh gambar (1 sampai 5 foto berurutan dari kuitansi panjang) dikirim dalam *
 4. **Ambang Keyakinan (`FR-OCR-05`)**: bawaan **`0.75`** (`OCR_CONFIDENCE_THRESHOLD`). Field bernilai `null` atau berkeyakinan `< 0.75` masuk `low_confidence_fields` dan disorot kuning di layar verifikasi.
 5. **Validasi Kata Kunci (`FR-OCR-06`)**: memeriksa kata kunci bukti pembayaran (`total`, `tunai`, `jumlah`, `bayar`, `subtotal`, `grand total`, `kembali`, `rp`, `nominal`, `transfer`, `berhasil`, `lunas`, `nota`, `kuitansi`, `kwitansi`, `struk`). **Tidak diberlakukan** pada kuitansi `tulis_tangan` atau mode `manual`.
 6. **Saran Isi Manual (`FR-OCR-16`)**: `suggest_manual = true` bila mode `manual`, `is_handwritten`, terdapat ≥ 2 field berkeyakinan rendah, atau `keyword_warning = true`.
+7. **Item Rinci, Pajak & Diskon (`FR-OCR-12`)**: `OcrNormalizer::normalizeNonNegativeRupiah()` menerima nilai `0` dan mengonversi diskon bertanda minus (mis. `"-Rp 10.000"`) menjadi besaran positif. `normalizeItems()` membatasi maks 50 item, membersihkan nama, menghitung `subtotal` item hilang dari `qty × unit_price`, serta menurunkan `subtotal` kuitansi dari jumlah item jika kosong. Perilaku `normalizeRupiah()` lama (wajib `> 0`) tetap tidak berubah.
+
+---
+
+## 4b. Saran Kategori Berbasis Kata Kunci (`FR-OCR-13`)
+
+`App\Services\Ocr\CategorySuggestionService` (server) dan `resources/js/utils/categorySuggester.ts` (klien) menggunakan aturan bobot deterministik yang identik untuk menyarankan maksimal 3 kategori pengeluaran aktif:
+- **Sumber & bobot**: nama toko/vendor (`3`), gabungan nama item (`2`), uraian transaksi (`2`), dan `raw_text` (`1`).
+- **Kata kunci**: berasal dari kolom `categories.keywords` (dipisah koma, dikelola di `/pengaturan/kategori`), ditambah token cadangan dari nama kategori (bobot `1`, mengecualikan stopword seperti `dan`, `lainnya`, `untuk`, `biaya`).
+- **Batas kata pendek**: kata kunci ≤ 3 karakter (`atk`, `pln`, `hvs`, `ac`, `bbm`) dicocokkan dengan batas kata Unicode agar tidak memicu positif palsu (mis. `atk` tidak cocok dengan `catatan`).
+- **Integrasi `FR-OCR-08`**: menekan tombol **"Pilih"** saran kategori atau **"Isi Keterangan dari Item"** akan mengubah field form dan otomatis mereset centang konfirmasi bendahara.
 
 ---
 

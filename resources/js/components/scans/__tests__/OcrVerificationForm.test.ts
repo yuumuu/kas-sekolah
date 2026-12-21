@@ -1,5 +1,5 @@
 import OcrVerificationForm from '@/components/scans/OcrVerificationForm.vue';
-import type { OcrScanPayload } from '@/types';
+import type { CategorySuggestion, OcrScanPayload } from '@/types';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
@@ -135,5 +135,98 @@ describe('OcrVerificationForm (FR-OCR-05, FR-OCR-08, FR-OCR-10)', () => {
         expect(wrapper.text()).toContain('Koneksi ke layanan Gemini OCR terputus.');
         expect(wrapper.find('#ocr-amount').exists()).toBe(true);
         expect(wrapper.find('#ocr-description').exists()).toBe(true);
+    });
+
+    it('menampilkan tabel item/diskon/pajak, lencana selisih, dan tombol isi keterangan yang mereset centang (FR-OCR-12 & FR-OCR-08)', async () => {
+        const wrapper = mount(OcrVerificationForm, {
+            props: {
+                scan: buildScan({
+                    result_json: {
+                        date: '2026-12-20',
+                        total: 155000, // sengaja beda dari 160000 - 10000 + 0 = 150000
+                        vendor: 'Toko ATK Harapan',
+                        subtotal: 160000,
+                        discount: 10000,
+                        tax: 5000,
+                        receipt_type: 'struk',
+                        is_handwritten: false,
+                        has_receipt_keywords: true,
+                        low_confidence_fields: [],
+                        keyword_warning: false,
+                        suggest_manual: false,
+                        notes: null,
+                        items: [
+                            { name: 'Kertas HVS A4 70gr', qty: 2, unit_price: 55000, subtotal: 110000 },
+                            { name: 'Spidol Papan Tulis', qty: 4, unit_price: 12500, subtotal: 50000 },
+                        ],
+                    },
+                }),
+                ...baseProps,
+            },
+        });
+
+        // Ubah amount agar memicu selisih
+        const amountInput = wrapper.find('#ocr-amount');
+        await amountInput.setValue('Rp 170.000');
+        await nextTick();
+
+        expect(wrapper.find('[data-testid="ocr-breakdown"]').exists()).toBe(true);
+        expect(wrapper.text()).toContain('Kertas HVS A4 70gr');
+        expect(wrapper.text()).toContain('Spidol Papan Tulis');
+        expect(wrapper.text()).toContain('Diskon');
+        expect(wrapper.text()).toContain('Pajak / PPN');
+        expect(wrapper.text()).toContain('Selisih dengan total form');
+
+        // Centang konfirmasi lalu klik "Isi Keterangan dari Item" → isi uraian & reset centang
+        const checkbox = wrapper.find('input#ocr-verified-checkbox');
+        await checkbox.setValue(true);
+        await nextTick();
+        expect((checkbox.element as HTMLInputElement).checked).toBe(true);
+
+        const fillBtn = wrapper.findAll('button').find((b) => b.text().includes('Isi Keterangan dari Item'));
+        expect(fillBtn).toBeDefined();
+        await fillBtn!.trigger('click');
+        await nextTick();
+
+        expect((wrapper.find('#ocr-description').element as HTMLInputElement).value).toContain('Kertas HVS A4 70gr (2)');
+        expect((checkbox.element as HTMLInputElement).checked).toBe(false);
+    });
+
+    it('menampilkan saran kategori dan klik saran alternatif mengganti kategori sambil mereset centang (FR-OCR-13 & FR-OCR-08)', async () => {
+        const suggestions: CategorySuggestion[] = [
+            { category_id: 2, category_name: 'Konsumsi Rapat', score: 5, matched_keywords: ['snack', 'warung'], confidence: 'high' },
+            { category_id: 1, category_name: 'ATK & Perlengkapan', score: 2, matched_keywords: ['kertas'], confidence: 'medium' },
+        ];
+
+        const wrapper = mount(OcrVerificationForm, {
+            props: {
+                scan: buildScan(),
+                ...baseProps,
+                categories: [
+                    { id: 1, name: 'ATK & Perlengkapan', type: 'out' as const, keywords: 'atk, kertas', is_active: true },
+                    { id: 2, name: 'Konsumsi Rapat', type: 'out' as const, keywords: 'snack, warung', is_active: true },
+                ],
+                categorySuggestions: suggestions,
+            },
+        });
+
+        const strip = wrapper.find('[data-testid="category-suggestions"]');
+        expect(strip.exists()).toBe(true);
+        expect(strip.text()).toContain('Konsumsi Rapat');
+        expect(strip.text()).toContain('snack');
+        expect(strip.text()).toContain('Sudah dipilih');
+
+        const checkbox = wrapper.find('input#ocr-verified-checkbox');
+        await checkbox.setValue(true);
+        await nextTick();
+        expect((checkbox.element as HTMLInputElement).checked).toBe(true);
+
+        const altBtn = strip.findAll('button').find((b) => b.text().includes('ATK & Perlengkapan'));
+        expect(altBtn).toBeDefined();
+        await altBtn!.trigger('click');
+        await nextTick();
+
+        expect((checkbox.element as HTMLInputElement).checked).toBe(false);
+        expect(wrapper.text()).toContain('centang konfirmasi telah direset');
     });
 });

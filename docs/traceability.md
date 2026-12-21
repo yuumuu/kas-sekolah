@@ -1,6 +1,6 @@
 # Matriks Keterlacakan (Traceability Matrix) — Buku Kas Sekolah
 
-Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md v0.3](artifacts/SRS.md) ke implementasi kode, pengujian otomatis, dan status per **Fase 2 — F2-M1** (M5 ditunda sementara).
+Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md v0.3](artifacts/SRS.md) ke implementasi kode, pengujian otomatis, dan status per **Fase 2 — F2-M2** (M5 ditunda sementara).
 
 ## Kebutuhan Fungsional
 
@@ -47,8 +47,8 @@ Pemetaan kebutuhan fungsional (`FR-*`) dan non-fungsional (`NFR-*`) dari [SRS.md
 | FR-OCR-09 | Konfirmasi atomik (transaksi + lampiran + koreksi + audit log) | `OcrScanService::confirm()`, `TransactionService::createFromOcrScan()` | `OcrScanWorkflowTest.php` | Selesai (M4) |
 | FR-OCR-10 | Fallback manual saat OCR gagal/timeout dengan foto tetap tampil | `ProcessOcrScanJob.php`, `OcrVerificationForm.vue` | `OcrScanWorkflowTest.php`, `OcrVerificationForm.test.ts` | Selesai (M4) |
 | FR-OCR-11 | Simpan koreksi OCR vs nilai final (`ocr_corrections`) | `OcrScanService::confirm()`, model `OcrCorrection` | `OcrScanWorkflowTest.php` | Selesai (M4) |
-| FR-OCR-12 | Ekstraksi item rinci, pajak, dan diskon (C) | — | — | Di luar MVP (Fase 2) |
-| FR-OCR-13 | Saran kategori berbasis kata kunci (C) | — | — | Di luar MVP (Fase 2) |
+| FR-OCR-12 | Ekstraksi item rinci, pajak, dan diskon | `OcrResult.php`, `OcrNormalizer.php`, `GeminiOcrProvider.php`, `FakeOcrProvider.php`, `TransactionController.php`, `OcrVerificationForm.vue`, `transactions/Show.vue` | `OcrItemsAndCategorySuggestionTest.php`, `OcrVerificationForm.test.ts` | **Selesai (F2-M2)** |
+| FR-OCR-13 | Saran kategori berbasis kata kunci | `Category.php`, `CategoryService.php`, `CategoryController.php`, `CategorySuggestionService.php`, `categorySuggester.ts`, `settings/Categories.vue`, `OcrScanController.php`, `OcrVerificationForm.vue` | `OcrItemsAndCategorySuggestionTest.php`, `categorySuggester.test.ts`, `OcrVerificationForm.test.ts` | **Selesai (F2-M2)** |
 | FR-OCR-14 | Pembersihan harian draf kedaluwarsa & berkas fisik | `PruneOcrDraftsCommand.php`, `routes/console.php` | `OcrCommandsTest.php` | Selesai (M4) |
 | FR-OCR-15 | Mode tanpa OCR (`ocr_enabled = false`) manual penuh | `OcrProviderManager.php`, `ManualOcrProvider.php`, `OcrScanService.php` | `OcrScanWorkflowTest.php` | Selesai (M4) |
 | FR-OCR-16 | Penanda `is_handwritten` / `receipt_type` & saran isi manual | `OcrNormalizer.php`, `OcrScanService.php`, `OcrVerificationForm.vue` | `OcrNormalizerAndProvidersTest.php`, `OcrScanWorkflowTest.php` | Selesai (M4) |

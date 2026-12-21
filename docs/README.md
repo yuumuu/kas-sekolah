@@ -26,8 +26,8 @@ Indeks seluruh dokumentasi teknis, desain, keputusan arsitektur, dan spesifikasi
 
 ## Status Fase 2
 - **F2-M1 (Selesai)**: Transfer Antar Akun (`FR-TRX-08`) + Pencarian & Filter Lanjutan Buku Kas (`FR-LED-07`).
-- **F2-M2 (Berikutnya)**: OCR Item Rinci/Pajak/Diskon (`FR-OCR-12`) + Saran Kategori Berbasis Kata Kunci (`FR-OCR-13`).
-- **F2-M3 (Terencana)**: Anggaran vs Realisasi + Notifikasi Sistem (in-app).
+- **F2-M2 (Selesai)**: OCR Item Rinci/Pajak/Diskon (`FR-OCR-12`) + Saran Kategori Berbasis Kata Kunci (`FR-OCR-13`).
+- **F2-M3 (Berikutnya)**: Anggaran vs Realisasi + Notifikasi Sistem (in-app).
 
 ## Catatan Keputusan Arsitektur (ADR)
 1. [ADR-001: Arsitektur Single-Tenant Satu Sekolah](adr/001-single-tenant-satu-sekolah.md)

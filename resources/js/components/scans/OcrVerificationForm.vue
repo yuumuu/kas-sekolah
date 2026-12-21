@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    AccountingNumber,
     AlertDialog,
     Badge,
     Button,
@@ -16,27 +17,36 @@ import type {
     AccountOption,
     CashNegativeWarning,
     CategoryOption,
+    CategorySuggestion,
     DuplicateWarning,
     FundSourceOption,
+    OcrLineItem,
     OcrScanPayload,
     ReceiptTypeOption,
     ReceiptTypeValue,
 } from '@/types';
+import { suggestCategoriesFromText } from '@/utils/categorySuggester';
 import { formatDateId, formatRupiah } from '@/utils/format';
 import { useForm } from '@inertiajs/vue3';
-import { AlertTriangle, CheckCircle2, FileWarning, Sparkles, Trash2 } from 'lucide-vue-next';
+import { AlertTriangle, CheckCircle2, FileWarning, ListChecks, Sparkles, Trash2 } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
-const props = defineProps<{
-    scan: OcrScanPayload;
-    accounts: AccountOption[];
-    categories: CategoryOption[];
-    fundSources: FundSourceOption[];
-    receiptTypes: ReceiptTypeOption[];
-    confidenceThreshold: number;
-    initialHashDuplicates: DuplicateWarning[];
-    defaultDate: string;
-}>();
+const props = withDefaults(
+    defineProps<{
+        scan: OcrScanPayload;
+        accounts: AccountOption[];
+        categories: CategoryOption[];
+        fundSources: FundSourceOption[];
+        receiptTypes: ReceiptTypeOption[];
+        confidenceThreshold: number;
+        initialHashDuplicates: DuplicateWarning[];
+        categorySuggestions?: CategorySuggestion[];
+        defaultDate: string;
+    }>(),
+    {
+        categorySuggestions: () => [],
+    },
+);
 
 const emit = defineEmits<{
     (e: 'discard'): void;
@@ -51,13 +61,14 @@ const isFailed = computed(() => props.scan.status === 'failed');
 
 const initialVendor = result.value?.vendor ?? '';
 const initialDescription = initialVendor ? `Pembelian di ${initialVendor}` : '';
+const initialSuggestedCategoryId = props.categorySuggestions[0]?.category_id ?? props.categories[0]?.id ?? '';
 
 const form = useForm({
     verified_checkbox: false as boolean,
     receipt_type: (props.scan.receipt_type ?? result.value?.receipt_type ?? 'struk') as ReceiptTypeValue,
     trx_date: result.value?.date ?? props.defaultDate,
     account_id: (props.accounts[0]?.id ?? '') as number | '',
-    category_id: (props.categories[0]?.id ?? '') as number | '',
+    category_id: initialSuggestedCategoryId as number | '',
     fund_source_id: (props.fundSources[0]?.id ?? '') as number | '',
     amount: result.value?.total ?? 0,
     description: initialDescription,
@@ -65,6 +76,81 @@ const form = useForm({
     reference_no: '',
     confirm_negative_cash: false as boolean,
 });
+
+// FR-OCR-12: Rincian item, subtotal, diskon, dan pajak hasil OCR.
+const ocrItems = computed<OcrLineItem[]>(() =>
+    Array.isArray(result.value?.items) ? result.value!.items! : [],
+);
+const ocrSubtotal = computed<number | null>(() =>
+    typeof result.value?.subtotal === 'number' ? result.value.subtotal : null,
+);
+const ocrDiscount = computed<number | null>(() =>
+    typeof result.value?.discount === 'number' ? result.value.discount : null,
+);
+const ocrTax = computed<number | null>(() =>
+    typeof result.value?.tax === 'number' ? result.value.tax : null,
+);
+const hasBreakdown = computed(
+    () =>
+        ocrItems.value.length > 0
+        || ocrSubtotal.value !== null
+        || ocrDiscount.value !== null
+        || ocrTax.value !== null,
+);
+const calculatedTotal = computed<number | null>(() => {
+    if (ocrSubtotal.value === null && ocrDiscount.value === null && ocrTax.value === null) {
+        return null;
+    }
+    return (ocrSubtotal.value ?? 0) - (ocrDiscount.value ?? 0) + (ocrTax.value ?? 0);
+});
+const hasTotalMismatch = computed(
+    () => calculatedTotal.value !== null && form.amount > 0 && calculatedTotal.value !== form.amount,
+);
+
+function buildDescriptionFromItems(): string {
+    const vendor = form.counterparty.trim() || initialVendor;
+    const itemSummaries = ocrItems.value.slice(0, 4).map((item) => {
+        const qtySuffix = item.qty > 0 ? ` (${item.qty})` : '';
+        return `${item.name}${qtySuffix}`;
+    });
+    const extraCount = Math.max(0, ocrItems.value.length - 4);
+    const itemsPart = itemSummaries.join(', ') + (extraCount > 0 ? `, +${extraCount} item` : '');
+    const text = vendor ? `Pembelian di ${vendor}: ${itemsPart}` : itemsPart;
+    return text.slice(0, 500);
+}
+
+function applyDescriptionFromItems() {
+    if (ocrItems.value.length === 0) return;
+    form.description = buildDescriptionFromItems();
+}
+
+// FR-OCR-13: Saran kategori dinamis dari toko, item, uraian, dan teks mentah OCR.
+const hasEditedSuggestionInputs = computed(
+    () => form.counterparty !== initialVendor || form.description !== initialDescription,
+);
+
+const liveSuggestions = computed<CategorySuggestion[]>(() => {
+    if (!hasEditedSuggestionInputs.value && props.categorySuggestions.length > 0) {
+        return props.categorySuggestions;
+    }
+
+    const computedList = suggestCategoriesFromText(props.categories, {
+        vendor: form.counterparty,
+        items: ocrItems.value,
+        rawText: props.scan.raw_text,
+        description: form.description,
+    });
+
+    if (computedList.length > 0) {
+        return computedList;
+    }
+
+    return hasEditedSuggestionInputs.value ? [] : props.categorySuggestions;
+});
+
+function applySuggestedCategory(categoryId: number) {
+    form.category_id = categoryId;
+}
 
 const resetNotice = ref(false);
 const checkingWarnings = ref(false);
@@ -419,6 +505,135 @@ function handleDiscardConfirmed() {
                         :error="form.errors.fund_source_id"
                         @update:model-value="(val) => (form.fund_source_id = val === '' ? '' : Number(val))"
                     />
+                </div>
+
+                <!-- Saran Kategori Otomatis (FR-OCR-13) -->
+                <div
+                    v-if="liveSuggestions.length > 0"
+                    data-testid="category-suggestions"
+                    class="rounded-[var(--radius-sm)] border border-[var(--info-border)] bg-[var(--info-bg)]/50 px-3 py-2.5 space-y-2"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5 text-[12px]">
+                            <Sparkles class="w-3.5 h-3.5 text-[var(--brand-accent)] shrink-0" aria-hidden="true" />
+                            <span class="font-medium text-[var(--text-primary)]">Saran kategori:</span>
+                            <span class="font-semibold text-[var(--text-primary)]">{{ liveSuggestions[0].category_name }}</span>
+                            <Badge
+                                v-for="kw in liveSuggestions[0].matched_keywords.slice(0, 4)"
+                                :key="kw"
+                                variant="neutral"
+                                size="sm"
+                            >
+                                {{ kw }}
+                            </Badge>
+                        </div>
+
+                        <Badge
+                            v-if="Number(form.category_id) === liveSuggestions[0].category_id"
+                            variant="success"
+                            size="sm"
+                        >
+                            Sudah dipilih
+                        </Badge>
+                        <Button
+                            v-else
+                            type="button"
+                            size="xs"
+                            variant="secondary"
+                            @click="applySuggestedCategory(liveSuggestions[0].category_id)"
+                        >
+                            Pilih
+                        </Button>
+                    </div>
+
+                    <div v-if="liveSuggestions.length > 1" class="flex flex-wrap items-center gap-1.5 text-[11.5px] text-[var(--text-secondary)]">
+                        <span>Alternatif:</span>
+                        <Button
+                            v-for="alt in liveSuggestions.slice(1)"
+                            :key="alt.category_id"
+                            type="button"
+                            size="xs"
+                            :variant="Number(form.category_id) === alt.category_id ? 'primary' : 'outline'"
+                            @click="applySuggestedCategory(alt.category_id)"
+                        >
+                            {{ alt.category_name }}
+                        </Button>
+                    </div>
+                </div>
+
+                <!-- Rincian Item, Diskon & Pajak (FR-OCR-12) -->
+                <div
+                    v-if="hasBreakdown"
+                    data-testid="ocr-breakdown"
+                    class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)]/50 overflow-hidden"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-sidebar)]">
+                        <div class="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--text-primary)]">
+                            <ListChecks class="w-3.5 h-3.5 text-[var(--brand-accent)]" aria-hidden="true" />
+                            <span>Rincian Item, Diskon &amp; Pajak (FR-OCR-12)</span>
+                            <Badge v-if="hasTotalMismatch" variant="warning" size="sm">
+                                Selisih dengan total form
+                            </Badge>
+                        </div>
+                        <Button
+                            v-if="ocrItems.length > 0"
+                            type="button"
+                            size="xs"
+                            variant="secondary"
+                            @click="applyDescriptionFromItems"
+                        >
+                            Isi Keterangan dari Item
+                        </Button>
+                    </div>
+
+                    <div v-if="ocrItems.length > 0" class="overflow-x-auto">
+                        <table class="w-full text-[12px]">
+                            <thead class="text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60">
+                                <tr>
+                                    <th class="text-left font-medium px-3 py-1.5">Nama Item</th>
+                                    <th class="text-right font-medium px-2 py-1.5 w-[64px]">Qty</th>
+                                    <th class="text-right font-medium px-2 py-1.5 w-[112px]">Harga Satuan</th>
+                                    <th class="text-right font-medium px-3 py-1.5 w-[116px]">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[var(--border-subtle)]">
+                                <tr v-for="(item, idx) in ocrItems" :key="`${item.name}-${idx}`">
+                                    <td class="px-3 py-1.5 text-[var(--text-primary)]">{{ item.name }}</td>
+                                    <td class="px-2 py-1.5 text-right font-sans tabular-nums text-[var(--text-secondary)]">{{ item.qty }}</td>
+                                    <td class="px-2 py-1.5 text-right whitespace-nowrap">
+                                        <AccountingNumber v-if="item.unit_price !== null" :value="item.unit_price" class="w-full" />
+                                        <span v-else class="text-[var(--text-muted)]">—</span>
+                                    </td>
+                                    <td class="px-3 py-1.5 text-right whitespace-nowrap">
+                                        <AccountingNumber v-if="item.subtotal !== null" :value="item.subtotal" bold class="w-full" />
+                                        <span v-else class="text-[var(--text-muted)]">—</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="px-3 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 space-y-1 text-[12px]">
+                        <div v-if="ocrSubtotal !== null" class="flex items-center justify-between gap-2 text-[var(--text-secondary)]">
+                            <span>Subtotal</span>
+                            <AccountingNumber :value="ocrSubtotal" />
+                        </div>
+                        <div v-if="ocrDiscount !== null && ocrDiscount > 0" class="flex items-center justify-between gap-2 text-[var(--in-fg)]">
+                            <span>Diskon</span>
+                            <AccountingNumber :value="-ocrDiscount" negative-format="minus" color-mode="income" />
+                        </div>
+                        <div v-if="ocrTax !== null && ocrTax > 0" class="flex items-center justify-between gap-2 text-[var(--text-secondary)]">
+                            <span>Pajak / PPN</span>
+                            <span class="font-sans tabular-nums">+{{ formatRupiah(ocrTax) }}</span>
+                        </div>
+                        <div
+                            v-if="calculatedTotal !== null"
+                            class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)] font-semibold text-[var(--text-primary)]"
+                        >
+                            <span>Total Hitungan</span>
+                            <AccountingNumber :value="calculatedTotal" bold />
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Keterangan & Nomor Referensi -->

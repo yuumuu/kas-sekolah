@@ -18,18 +18,20 @@ class CategoryService
     ) {}
 
     /**
-     * @param  array{name: string, type: string, parent_id?: int|null, is_active?: bool}  $data
+     * @param  array{name: string, type: string, parent_id?: int|null, keywords?: string|null, is_active?: bool}  $data
      */
     public function create(array $data, User $actor, ?string $ip = null): Category
     {
         $type = CategoryType::from($data['type']);
         $this->ensureValidParent($data['parent_id'] ?? null, $type, null);
+        $keywords = $this->normalizeKeywords($data['keywords'] ?? null);
 
-        return DB::transaction(function () use ($data, $type, $actor, $ip): Category {
+        return DB::transaction(function () use ($data, $type, $keywords, $actor, $ip): Category {
             $category = Category::query()->create([
                 'name' => $data['name'],
                 'type' => $type,
                 'parent_id' => $data['parent_id'] ?? null,
+                'keywords' => $keywords,
                 'is_active' => (bool) ($data['is_active'] ?? true),
             ]);
 
@@ -41,6 +43,7 @@ class CategoryService
                     'name' => $category->name,
                     'type' => $category->type->value,
                     'parent_id' => $category->parent_id,
+                    'keywords' => $category->keywords,
                     'is_active' => $category->is_active,
                 ],
                 ip: $ip,
@@ -51,7 +54,7 @@ class CategoryService
     }
 
     /**
-     * @param  array{name: string, type: string, parent_id?: int|null, is_active: bool}  $data
+     * @param  array{name: string, type: string, parent_id?: int|null, keywords?: string|null, is_active: bool}  $data
      */
     public function update(Category $category, array $data, User $actor, ?string $ip = null): Category
     {
@@ -64,12 +67,16 @@ class CategoryService
         }
 
         $this->ensureValidParent($data['parent_id'] ?? null, $newType, $category->id);
+        $keywords = array_key_exists('keywords', $data)
+            ? $this->normalizeKeywords($data['keywords'])
+            : $category->keywords;
 
-        return DB::transaction(function () use ($category, $data, $newType, $actor, $ip): Category {
+        return DB::transaction(function () use ($category, $data, $newType, $keywords, $actor, $ip): Category {
             $oldValues = [
                 'name' => $category->name,
                 'type' => $category->type->value,
                 'parent_id' => $category->parent_id,
+                'keywords' => $category->keywords,
                 'is_active' => $category->is_active,
             ];
 
@@ -77,6 +84,7 @@ class CategoryService
                 'name' => $data['name'],
                 'type' => $newType,
                 'parent_id' => $data['parent_id'] ?? null,
+                'keywords' => $keywords,
                 'is_active' => (bool) $data['is_active'],
             ]);
 
@@ -89,6 +97,7 @@ class CategoryService
                     'name' => $category->name,
                     'type' => $category->type->value,
                     'parent_id' => $category->parent_id,
+                    'keywords' => $category->keywords,
                     'is_active' => $category->is_active,
                 ],
                 ip: $ip,
@@ -119,6 +128,26 @@ class CategoryService
         );
 
         $category->delete();
+    }
+
+    private function normalizeKeywords(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        $tokens = preg_split('/[,\r\n]+/u', $raw) ?: [];
+        $unique = [];
+
+        foreach ($tokens as $token) {
+            $cleaned = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $token)));
+            if ($cleaned === '' || in_array($cleaned, $unique, true)) {
+                continue;
+            }
+            $unique[] = $cleaned;
+        }
+
+        return $unique === [] ? null : implode(', ', $unique);
     }
 
     private function ensureValidParent(?int $parentId, CategoryType $type, ?int $selfId): void

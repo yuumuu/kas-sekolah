@@ -11,7 +11,7 @@ readonly class OcrResult
 {
     /**
      * @param  array{date: float, total: float, vendor: float}  $confidence
-     * @param  array<int, array<string, mixed>>  $items
+     * @param  array<int, array{name: string, qty: int|float, unit_price: int|null, subtotal: int|null}|array<string, mixed>>  $items
      * @param  array<int, string>  $lowConfidenceFields
      */
     public function __construct(
@@ -32,6 +32,12 @@ readonly class OcrResult
         public array $lowConfidenceFields = [],
         public bool $keywordWarning = false,
         public bool $suggestManual = false,
+        public ?int $subtotal = null,
+        public ?int $discount = null,
+        public ?int $tax = null,
+        public int|float|string|null $rawSubtotal = null,
+        public int|float|string|null $rawDiscount = null,
+        public int|float|string|null $rawTax = null,
     ) {}
 
     /**
@@ -45,6 +51,9 @@ readonly class OcrResult
             'date' => $this->date,
             'total' => $this->total,
             'vendor' => $this->vendor,
+            'subtotal' => $this->subtotal,
+            'discount' => $this->discount,
+            'tax' => $this->tax,
             'receipt_type' => $this->receiptType?->value,
             'is_handwritten' => $this->isHandwritten,
             'has_receipt_keywords' => $this->hasReceiptKeywords,

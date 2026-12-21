@@ -28,6 +28,32 @@ class FakeOcrProvider implements OcrProvider
             throw new OcrProviderException('Simulasi kegagalan layanan OCR (FakeOcrProvider). Anda tetap dapat mengisi transaksi secara manual.');
         }
 
+        if (str_contains($firstName, 'pajak') || str_contains($firstName, 'tax')) {
+            return new OcrResult(
+                date: $today,
+                total: 210900,
+                vendor: 'CV Nusantara Elektronik',
+                receiptType: ReceiptType::NotaCetak,
+                isHandwritten: false,
+                hasReceiptKeywords: true,
+                rawText: "CV NUSANTARA ELEKTRONIK\nMouse Wireless 2x75000\nKabel HDMI 2m 1x50000\nSubtotal Rp 200.000\nDiskon Rp 10.000\nPPN Rp 20.900\nTOTAL Rp 210.900",
+                confidence: [
+                    'date' => 0.93,
+                    'total' => 0.95,
+                    'vendor' => 0.91,
+                ],
+                engine: 'fake',
+                engineVersion: '1.0',
+                items: [
+                    ['name' => 'Mouse Wireless', 'qty' => 2, 'unit_price' => 75000, 'subtotal' => 150000],
+                    ['name' => 'Kabel HDMI 2m', 'qty' => 1, 'unit_price' => 50000, 'subtotal' => 50000],
+                ],
+                subtotal: 200000,
+                discount: 10000,
+                tax: 20900,
+            );
+        }
+
         if (str_contains($firstName, 'tulis') || str_contains($firstName, 'handwritten')) {
             return new OcrResult(
                 date: $today,
@@ -44,7 +70,11 @@ class FakeOcrProvider implements OcrProvider
                 ],
                 engine: 'fake',
                 engineVersion: '1.0',
+                items: [
+                    ['name' => 'Snack Kotak Rapat', 'qty' => 5, 'unit_price' => 17000, 'subtotal' => 85000],
+                ],
                 notes: 'Kuitansi terdeteksi tulis tangan. Periksa kembali angka dengan teliti.',
+                subtotal: 85000,
             );
         }
 
@@ -105,6 +135,13 @@ class FakeOcrProvider implements OcrProvider
             ],
             engine: 'fake',
             engineVersion: '1.0',
+            items: [
+                ['name' => 'Kertas HVS A4 70gr', 'qty' => 2, 'unit_price' => 55000, 'subtotal' => 110000],
+                ['name' => 'Spidol Papan Tulis', 'qty' => 4, 'unit_price' => 12500, 'subtotal' => 50000],
+            ],
+            subtotal: 160000,
+            discount: 10000,
+            tax: 0,
         );
     }
 

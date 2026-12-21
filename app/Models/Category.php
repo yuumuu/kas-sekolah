@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CategoryType;
+use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,13 +11,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    /** @use HasFactory<\Database\Factories\CategoryFactory> */
+    /** @use HasFactory<CategoryFactory> */
     use HasFactory;
 
     protected $fillable = [
         'name',
         'type',
         'parent_id',
+        'keywords',
         'is_active',
     ];
 
@@ -41,6 +43,30 @@ class Category extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    /**
+     * FR-OCR-13: Daftar kata kunci lowercase unik untuk saran kategori otomatis.
+     *
+     * @return array<int, string>
+     */
+    public function keywordList(): array
+    {
+        if (! is_string($this->keywords) || trim($this->keywords) === '') {
+            return [];
+        }
+
+        $tokens = preg_split('/[,\r\n]+/u', $this->keywords) ?: [];
+        $result = [];
+
+        foreach ($tokens as $token) {
+            $normalized = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $token)));
+            if (mb_strlen($normalized) >= 2 && ! in_array($normalized, $result, true)) {
+                $result[] = $normalized;
+            }
+        }
+
+        return $result;
     }
 
     /**

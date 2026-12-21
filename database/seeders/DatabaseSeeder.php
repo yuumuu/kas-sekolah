@@ -127,19 +127,23 @@ class DatabaseSeeder extends Seeder
         }
 
         $expenseCategories = [
-            'ATK & Perlengkapan',
-            'Konsumsi Rapat',
-            'Listrik & Internet',
-            'Pemeliharaan Sarana',
-            'Kegiatan Siswa',
-            'Pengeluaran Lain-lain',
-            'Transfer Keluar',
+            'ATK & Perlengkapan' => 'atk, kertas, hvs, spidol, pulpen, tinta, printer, fotokopi, fotocopy, buku, map, amplop, alat tulis, gramedia',
+            'Konsumsi Rapat' => 'konsumsi, snack, makan, minum, katering, catering, kue, nasi, kotak, warung, restoran, kafe, kopi, teh, air mineral',
+            'Listrik & Internet' => 'listrik, pln, token, internet, wifi, indihome, telkom, pulsa, kuota, pdam, air',
+            'Pemeliharaan Sarana' => 'servis, service, perbaikan, cat, semen, kayu, paku, bangunan, material, lampu, bohlam, ac, tukang, kebersihan, sapu, pel',
+            'Kegiatan Siswa' => 'lomba, ekskul, ekstrakurikuler, pramuka, olahraga, piala, sertifikat, spanduk, banner, transport, sewa, studi, karya wisata',
+            'Pengeluaran Lain-lain' => 'meterai, materai, parkir, bensin, bbm, administrasi, biaya',
+            'Transfer Keluar' => null,
         ];
-        foreach ($expenseCategories as $name) {
-            Category::query()->firstOrCreate(
+        foreach ($expenseCategories as $name => $defaultKeywords) {
+            $category = Category::query()->firstOrCreate(
                 ['name' => $name, 'type' => CategoryType::Out],
-                ['parent_id' => null, 'is_active' => true],
+                ['parent_id' => null, 'keywords' => $defaultKeywords, 'is_active' => true],
             );
+
+            if ($category->keywords === null && $defaultKeywords !== null) {
+                $category->update(['keywords' => $defaultKeywords]);
+            }
         }
 
         ReportTemplate::query()->firstOrCreate(

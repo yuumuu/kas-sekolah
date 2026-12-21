@@ -20,6 +20,7 @@ interface CategoryItem {
     name: string;
     type: 'in' | 'out';
     parent_id: number | null;
+    keywords: string | null;
     is_active: boolean;
     is_used: boolean;
 }
@@ -35,6 +36,7 @@ const sortDir = ref<'asc' | 'desc'>('asc');
 const columns: DataTableColumn[] = [
     { key: 'name', label: 'Nama Kategori', sortable: true },
     { key: 'type', label: 'Tipe', sortable: true },
+    { key: 'keywords', label: 'Kata Kunci OCR' },
     { key: 'is_active', label: 'Status' },
     { key: 'actions', label: 'Aksi', align: 'right' },
 ];
@@ -55,14 +57,28 @@ const form = useForm({
     name: '',
     type: 'out' as 'in' | 'out',
     parent_id: null as number | null,
+    keywords: '' as string,
     is_active: true as boolean,
 });
+
+function keywordPreview(raw: string | null): { shown: string[]; extra: number } {
+    if (!raw || raw.trim() === '') return { shown: [], extra: 0 };
+    const list = raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+    return {
+        shown: list.slice(0, 3),
+        extra: Math.max(0, list.length - 3),
+    };
+}
 
 function openCreate() {
     editing.value = null;
     form.reset();
     form.clearErrors();
     form.type = 'out';
+    form.keywords = '';
     form.is_active = true;
     showModal.value = true;
 }
@@ -73,6 +89,7 @@ function openEdit(item: CategoryItem) {
     form.name = item.name;
     form.type = item.type;
     form.parent_id = item.parent_id;
+    form.keywords = item.keywords ?? '';
     form.is_active = item.is_active;
     showModal.value = true;
 }
@@ -145,6 +162,29 @@ function confirmDestroy() {
                     </Badge>
                 </template>
 
+                <template #cell-keywords="{ row }">
+                    <div
+                        v-if="keywordPreview(asCategory(row).keywords).shown.length > 0"
+                        class="flex flex-wrap items-center gap-1"
+                    >
+                        <Badge
+                            v-for="kw in keywordPreview(asCategory(row).keywords).shown"
+                            :key="kw"
+                            variant="neutral"
+                            size="sm"
+                        >
+                            {{ kw }}
+                        </Badge>
+                        <span
+                            v-if="keywordPreview(asCategory(row).keywords).extra > 0"
+                            class="text-[11px] text-[var(--text-muted)] font-sans tabular-nums"
+                        >
+                            +{{ keywordPreview(asCategory(row).keywords).extra }}
+                        </span>
+                    </div>
+                    <span v-else class="text-[var(--text-muted)]">—</span>
+                </template>
+
                 <template #cell-is_active="{ row }">
                     <Badge :variant="asCategory(row).is_active ? 'success' : 'neutral'" size="sm" dot>
                         {{ asCategory(row).is_active ? 'Aktif' : 'Nonaktif' }}
@@ -189,6 +229,15 @@ function confirmDestroy() {
                         :disabled="Boolean(editing?.is_used)"
                         :error="form.errors.type"
                         @update:model-value="(val) => (form.type = val as 'in' | 'out')"
+                    />
+                    <Input
+                        id="cat-keywords"
+                        v-model="form.keywords"
+                        label="Kata Kunci Saran OCR (Opsional)"
+                        :maxlength="500"
+                        placeholder="atk, kertas, hvs, spidol"
+                        hint="Pisahkan dengan koma. Digunakan untuk menyarankan kategori otomatis saat verifikasi hasil pindai kuitansi (FR-OCR-13)."
+                        :error="form.errors.keywords"
                     />
                     <Switch id="cat-active" v-model="form.is_active" label="Kategori aktif" />
                 </form>

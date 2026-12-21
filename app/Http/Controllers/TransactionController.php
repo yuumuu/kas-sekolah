@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TransactionSource;
 use App\Http\Requests\Transactions\StoreTransactionRequest;
 use App\Http\Requests\Transactions\UpdateTransactionRequest;
 use App\Http\Requests\Transactions\VoidTransactionRequest;
@@ -9,6 +10,7 @@ use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\FundSource;
+use App\Models\OcrScan;
 use App\Models\Transaction;
 use App\Services\LedgerService;
 use App\Services\TransactionService;
@@ -90,6 +92,30 @@ class TransactionController extends Controller
                 'created_at' => $log->created_at?->setTimezone('Asia/Jakarta')->toIso8601String(),
             ]);
 
+        $ocrBreakdown = null;
+        if ($transaction->source === TransactionSource::Ocr) {
+            $linkedScan = OcrScan::query()
+                ->where('confirmed_transaction_id', $transaction->id)
+                ->first(['id', 'receipt_type', 'result_json']);
+
+            if ($linkedScan !== null && is_array($linkedScan->result_json)) {
+                $items = is_array($linkedScan->result_json['items'] ?? null) ? $linkedScan->result_json['items'] : [];
+                $subtotal = $linkedScan->result_json['subtotal'] ?? null;
+                $discount = $linkedScan->result_json['discount'] ?? null;
+                $tax = $linkedScan->result_json['tax'] ?? null;
+
+                if ($items !== [] || $subtotal !== null || $discount !== null || $tax !== null) {
+                    $ocrBreakdown = [
+                        'items' => $items,
+                        'subtotal' => $subtotal,
+                        'discount' => $discount,
+                        'tax' => $tax,
+                        'receipt_type' => $linkedScan->receipt_type?->value,
+                    ];
+                }
+            }
+        }
+
         return Inertia::render('transactions/Show', [
             'transaction' => [
                 'id' => $transaction->id,
@@ -144,6 +170,7 @@ class TransactionController extends Controller
             ],
             'isPeriodClosed' => $ledgerService->isPeriodClosed($transaction->period()),
             'auditLogs' => $auditLogs,
+            'ocrBreakdown' => $ocrBreakdown,
         ]);
     }
 

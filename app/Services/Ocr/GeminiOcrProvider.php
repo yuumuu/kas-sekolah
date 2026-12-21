@@ -26,7 +26,9 @@ Aturan ketat:
 6. Set `is_handwritten` bernilai true jika kuitansi ditulis tangan (sebagian besar nominal/uraian tulisan tangan).
 7. Set `has_receipt_keywords` bernilai true jika dokumen memuat kata kunci bukti pembayaran seperti total, tunai, jumlah, subtotal, bayar, nominal, transfer, lunas, nota, kuitansi, atau struk.
 8. Berikan skor keyakinan 0.0 sampai 1.0 untuk `confidence.date`, `confidence.total`, dan `confidence.vendor`.
-9. Sertakan transkripsi singkat yang relevan pada `raw_text` dan catatan kehati-hatian (bila buram/terpotong/ambigu) pada `notes`.
+9. Ekstrak `items` berupa daftar objek `{name, qty, unit_price, subtotal}` dalam Rupiah bulat (kosong `[]` bila tidak terbaca; jangan menggandakan item yang tumpang tindih antar foto sambungan).
+10. Ekstrak `subtotal` (jumlah harga sebelum diskon/pajak), `discount` (angka positif besaran diskon/potongan, atau null), dan `tax` (PPN/PB1/pajak, atau null) dalam Rupiah bulat.
+11. Sertakan transkripsi singkat yang relevan pada `raw_text` dan catatan kehati-hatian (bila buram/terpotong/ambigu) pada `notes`.
 Kembalikan HANYA objek JSON sesuai skema.
 PROMPT;
 
@@ -137,6 +139,7 @@ PROMPT;
         }
 
         $rawConfidence = is_array($decoded['confidence'] ?? null) ? $decoded['confidence'] : [];
+        $rawItems = is_array($decoded['items'] ?? null) ? $decoded['items'] : [];
 
         return new OcrResult(
             date: isset($decoded['date']) && is_string($decoded['date']) ? $decoded['date'] : null,
@@ -153,9 +156,16 @@ PROMPT;
             ],
             engine: 'gemini',
             engineVersion: $model,
+            items: $rawItems,
             rawDate: isset($decoded['date']) && is_string($decoded['date']) ? $decoded['date'] : null,
             rawTotal: $decoded['total'] ?? null,
             notes: isset($decoded['notes']) && is_string($decoded['notes']) ? $decoded['notes'] : null,
+            subtotal: isset($decoded['subtotal']) && is_numeric($decoded['subtotal']) ? (int) round((float) $decoded['subtotal']) : null,
+            discount: isset($decoded['discount']) && is_numeric($decoded['discount']) ? (int) round((float) $decoded['discount']) : null,
+            tax: isset($decoded['tax']) && is_numeric($decoded['tax']) ? (int) round((float) $decoded['tax']) : null,
+            rawSubtotal: $decoded['subtotal'] ?? null,
+            rawDiscount: $decoded['discount'] ?? null,
+            rawTax: $decoded['tax'] ?? null,
         );
     }
 
@@ -177,6 +187,22 @@ PROMPT;
                 'date' => ['type' => 'STRING', 'nullable' => true],
                 'total' => ['type' => 'INTEGER', 'nullable' => true],
                 'vendor' => ['type' => 'STRING', 'nullable' => true],
+                'subtotal' => ['type' => 'INTEGER', 'nullable' => true],
+                'discount' => ['type' => 'INTEGER', 'nullable' => true],
+                'tax' => ['type' => 'INTEGER', 'nullable' => true],
+                'items' => [
+                    'type' => 'ARRAY',
+                    'items' => [
+                        'type' => 'OBJECT',
+                        'properties' => [
+                            'name' => ['type' => 'STRING'],
+                            'qty' => ['type' => 'NUMBER', 'nullable' => true],
+                            'unit_price' => ['type' => 'INTEGER', 'nullable' => true],
+                            'subtotal' => ['type' => 'INTEGER', 'nullable' => true],
+                        ],
+                        'required' => ['name'],
+                    ],
+                ],
                 'receipt_type' => [
                     'type' => 'STRING',
                     'enum' => ['struk', 'nota_cetak', 'tulis_tangan', 'bukti_transfer', 'lainnya'],

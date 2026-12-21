@@ -30,6 +30,7 @@ class CategoryController extends Controller
                 'name' => $c->name,
                 'type' => $c->type->value,
                 'parent_id' => $c->parent_id,
+                'keywords' => $c->keywords,
                 'is_active' => $c->is_active,
                 'is_used' => ($c->transactions_count + $c->children_count) > 0,
             ]);
@@ -47,6 +48,7 @@ class CategoryController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'type' => ['required', Rule::enum(CategoryType::class)],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'keywords' => ['nullable', 'string', 'max:500'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
 
@@ -63,6 +65,7 @@ class CategoryController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'type' => ['required', Rule::enum(CategoryType::class)],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'keywords' => ['nullable', 'string', 'max:500'],
             'is_active' => ['required', 'boolean'],
         ]);
 

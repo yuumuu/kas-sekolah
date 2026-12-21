@@ -87,6 +87,7 @@ export interface CategoryOption {
     id: number;
     name: string;
     type: TransactionType;
+    keywords?: string | null;
     is_active: boolean;
 }
 
@@ -152,10 +153,36 @@ export interface ReceiptTypeOption {
     label: string;
 }
 
+export interface OcrLineItem {
+    name: string;
+    qty: number;
+    unit_price: number | null;
+    subtotal: number | null;
+}
+
+export interface CategorySuggestion {
+    category_id: number;
+    category_name: string;
+    score: number;
+    matched_keywords: string[];
+    confidence: 'high' | 'medium' | 'low';
+}
+
+export interface OcrBreakdown {
+    items: OcrLineItem[];
+    subtotal: number | null;
+    discount: number | null;
+    tax: number | null;
+    receipt_type: ReceiptTypeValue | null;
+}
+
 export interface OcrResultData {
     date: string | null;
     total: number | null;
     vendor: string | null;
+    subtotal?: number | null;
+    discount?: number | null;
+    tax?: number | null;
     receipt_type: ReceiptTypeValue | null;
     is_handwritten: boolean;
     has_receipt_keywords: boolean;
@@ -163,7 +190,7 @@ export interface OcrResultData {
     keyword_warning: boolean;
     suggest_manual: boolean;
     notes: string | null;
-    items?: Array<Record<string, unknown>>;
+    items?: OcrLineItem[];
 }
 
 export interface OcrConfidenceData {

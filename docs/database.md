@@ -1,6 +1,6 @@
 # Dokumentasi Basis Data — Buku Kas Sekolah
 
-Status: **Fase 2 — F2-M1** (Transfer Antar Akun + Filter Lanjutan Buku Kas; M5 ditunda sementara) · Mesin: InnoDB · Charset/Collation: `utf8mb4` / `utf8mb4_unicode_ci`
+Status: **Fase 2 — F2-M2** (Ekstraksi Item/Pajak/Diskon OCR + Kata Kunci Kategori; M5 ditunda sementara) · Mesin: InnoDB · Charset/Collation: `utf8mb4` / `utf8mb4_unicode_ci`
 
 ---
 
@@ -68,7 +68,7 @@ Indeks: `(role, is_active)`.
 - Integritas: **`BR-07`** — tidak boleh dihapus bila sudah dipakai transaksi.
 
 ### 2.6 `categories`
-`id`, `name VARCHAR(120)`, `type VARCHAR(10)` (`in` \| `out`), `parent_id FK NULL` (self, `nullOnDelete`), `is_active BOOLEAN`, `timestamps`.
+`id`, `name VARCHAR(120)`, `type VARCHAR(10)` (`in` \| `out`), `parent_id FK NULL` (self, `nullOnDelete`), `keywords TEXT NULL` (daftar kata kunci dipisah koma, lowercase & unik, untuk saran kategori OCR `FR-OCR-13`, F2-M2), `is_active BOOLEAN`, `timestamps`.
 - Indeks: `(type, is_active)`.
 - Integritas: **`BR-07`** — tidak boleh dihapus / diubah tipenya bila sudah dipakai transaksi atau punya sub-kategori.
 
