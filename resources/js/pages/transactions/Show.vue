@@ -8,9 +8,13 @@ import {
     Card,
     Checkbox,
     CopyButton,
+    DocumentStamp,
     Modal,
     Textarea,
+    Timeline,
     UiAlert,
+    type TimelineItem,
+    type TimelineTone,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AttachmentItem, OcrBreakdown, SharedData, TransactionSource, TransactionStatus, TransactionType } from '@/types';
@@ -119,24 +123,64 @@ function actionLabel(action: string): string {
     if (action === 'transaction.voided') return 'Dibatalkan (Void)';
     return action;
 }
+
+function actionTone(action: string): TimelineTone {
+    if (action === 'transaction.voided') return 'danger';
+    if (action === 'transaction.updated') return 'warning';
+    if (action === 'transaction.transfer_created') return 'info';
+    return 'success';
+}
+
+const auditMap = computed(() => {
+    const map = new Map<number, AuditEntry>();
+    for (const entry of props.auditLogs) {
+        map.set(entry.id, entry);
+    }
+    return map;
+});
+
+const timelineItems = computed<TimelineItem[]>(() =>
+    props.auditLogs.map((entry) => ({
+        id: entry.id,
+        title: actionLabel(entry.action),
+        timestamp: formatDateTimeWib(entry.created_at),
+        actor: entry.actor_name,
+        tone: actionTone(entry.action),
+    })),
+);
 </script>
 
 <template>
     <Head :title="`Detail Transaksi #${transaction.id} — Buku Kas Sekolah`" />
 
-    <AppLayout :title="`Detail Transaksi ${transaction.reference_no || `#${transaction.id}`}`" icon="ledger">
-        <template #header-actions>
-            <Link href="/buku-kas">
-                <Button variant="secondary" size="sm">
-                    <template #icon-left>
-                        <ArrowLeft class="w-3.5 h-3.5" aria-hidden="true" />
-                    </template>
-                    Buku Kas
-                </Button>
-            </Link>
-        </template>
-
-        <div class="max-w-4xl mx-auto p-4 md:p-6 space-y-5">
+    <AppLayout
+        :title="`Detail Transaksi ${transaction.reference_no || `#${transaction.id}`}`"
+        icon="ledger"
+        :breadcrumbs="[
+            { label: 'Buku Kas', href: '/buku-kas' },
+            { label: transaction.reference_no || `#${transaction.id}` },
+        ]"
+    >
+        <div class="max-w-4xl mx-auto p-4 md:p-6 space-y-5 w-full">
+            <!-- Page Header & Action Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-base font-semibold text-[var(--text-primary)]">
+                        Detail Transaksi {{ transaction.reference_no || `#${transaction.id}` }}
+                    </h1>
+                    <p class="text-[12.5px] text-[var(--text-secondary)]">
+                        Rincian lengkap transaksi, bukti lampiran privat, dan jejak perubahan.
+                    </p>
+                </div>
+                <Link href="/buku-kas">
+                    <Button variant="secondary" size="sm">
+                        <template #icon-left>
+                            <ArrowLeft class="w-3.5 h-3.5" aria-hidden="true" />
+                        </template>
+                        Kembali ke Buku Kas
+                    </Button>
+                </Link>
+            </div>
             <!-- Status Banner bila void atau periode tertutup -->
             <UiAlert
                 v-if="transaction.status === 'void'"
@@ -179,7 +223,15 @@ function actionLabel(action: string): string {
             </UiAlert>
 
             <!-- Kartu Ringkasan Utama -->
-            <Card class="overflow-hidden">
+            <Card class="relative overflow-hidden">
+                <DocumentStamp
+                    v-if="transaction.status === 'void'"
+                    status="void"
+                    label="BATAL"
+                    position="top-right"
+                    size="sm"
+                    class="opacity-85"
+                />
                 <template #header>
                     <div class="flex flex-wrap items-start justify-between gap-4">
                         <div class="space-y-1 min-w-0">
@@ -428,23 +480,16 @@ function actionLabel(action: string): string {
                     Belum ada riwayat perubahan tercatat untuk transaksi ini.
                 </div>
 
-                <div v-else class="divide-y divide-[var(--border-subtle)] -my-1">
-                    <div v-for="entry in auditLogs" :key="entry.id" class="py-3.5 text-[12.5px] space-y-2.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-semibold text-[var(--text-primary)]">{{ actionLabel(entry.action) }}</span>
-                            <span class="text-[11.5px] text-[var(--text-muted)] font-sans tabular-nums">
-                                {{ entry.actor_name }} · {{ formatDateTimeWib(entry.created_at) }}
-                            </span>
-                        </div>
-
+                <Timeline v-else :items="timelineItems">
+                    <template #footer="{ item }">
                         <AuditDiffViewer
-                            v-if="entry.old_values || entry.new_values"
-                            :before="entry.old_values"
-                            :after="entry.new_values"
+                            v-if="auditMap.get(Number(item.id))?.old_values || auditMap.get(Number(item.id))?.new_values"
+                            :before="auditMap.get(Number(item.id))?.old_values ?? null"
+                            :after="auditMap.get(Number(item.id))?.new_values ?? null"
                             :only-changed="false"
                         />
-                    </div>
-                </div>
+                    </template>
+                </Timeline>
             </Card>
         </div>
 

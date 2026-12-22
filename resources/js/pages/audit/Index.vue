@@ -3,13 +3,15 @@ import {
     AuditDiffViewer,
     Badge,
     Button,
-    DatePicker,
+    DateRangePicker,
     ExpandableDataTable,
+    UiPagination,
     UiSelect,
+    type DateRangeValue,
     type ExpandableColumn,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { RotateCcw } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
@@ -37,6 +39,8 @@ const props = defineProps<{
     logs: {
         data: AuditRow[];
         links: PaginationLink[];
+        current_page: number;
+        last_page: number;
         total: number;
         from: number | null;
         to: number | null;
@@ -56,8 +60,10 @@ const props = defineProps<{
 const userId = ref<string>(props.filters.user_id ? String(props.filters.user_id) : '');
 const entityType = ref(props.filters.entity_type);
 const action = ref(props.filters.action);
-const dateFrom = ref(props.filters.date_from);
-const dateTo = ref(props.filters.date_to);
+const dateRange = ref<DateRangeValue>({
+    start: props.filters.date_from || null,
+    end: props.filters.date_to || null,
+});
 const expandedKeys = ref<Array<string | number>>([]);
 
 const columns: ExpandableColumn[] = [
@@ -90,22 +96,30 @@ const actionOptions = computed(() => [
     ...props.actions.map((act) => ({ value: act, label: act })),
 ]);
 
-function applyFilter() {
-    const query: Record<string, string> = {};
+function buildFilterQuery(pageNumber?: number): Record<string, string | number> {
+    const query: Record<string, string | number> = {};
     if (userId.value) query.user_id = userId.value;
     if (entityType.value) query.entity_type = entityType.value;
     if (action.value) query.action = action.value;
-    if (dateFrom.value) query.date_from = dateFrom.value;
-    if (dateTo.value) query.date_to = dateTo.value;
-    router.get('/audit-log', query, { preserveState: true, preserveScroll: true });
+    if (dateRange.value.start) query.date_from = dateRange.value.start;
+    if (dateRange.value.end) query.date_to = dateRange.value.end;
+    if (pageNumber && pageNumber > 1) query.page = pageNumber;
+    return query;
+}
+
+function applyFilter() {
+    router.get('/audit-log', buildFilterQuery(), { preserveState: true, preserveScroll: true });
+}
+
+function goToPage(pageNumber: number) {
+    router.get('/audit-log', buildFilterQuery(pageNumber), { preserveState: true, preserveScroll: false });
 }
 
 function resetFilter() {
     userId.value = '';
     entityType.value = '';
     action.value = '';
-    dateFrom.value = '';
-    dateTo.value = '';
+    dateRange.value = { start: null, end: null };
     router.get('/audit-log');
 }
 
@@ -129,7 +143,11 @@ function formatDateTimeWib(iso: string | null): string {
 <template>
     <Head title="Audit Log — Buku Kas Sekolah" />
 
-    <AppLayout title="Audit Log" icon="audit">
+    <AppLayout
+        title="Audit Log"
+        icon="audit"
+        :breadcrumbs="[{ label: 'Audit Log' }]"
+    >
         <!-- Strip Filter Attio (FR-AUD-04) -->
         <form
             class="flex flex-wrap items-end gap-2.5 px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-canvas)] text-[12px]"
@@ -144,25 +162,12 @@ function formatDateTimeWib(iso: string | null): string {
             <div class="min-w-[180px]">
                 <UiSelect id="audit-action" v-model="action" :options="actionOptions" label="Aksi" />
             </div>
-            <div class="min-w-[155px]">
-                <DatePicker
-                    id="audit-from"
-                    :model-value="dateFrom || null"
-                    label="Dari Tanggal"
+            <div class="min-w-[230px]">
+                <DateRangePicker
+                    id="audit-date-range"
+                    v-model="dateRange"
+                    label="Rentang Tanggal"
                     placeholder="Semua tanggal"
-                    clearable
-                    @update:model-value="(val) => (dateFrom = val ?? '')"
-                />
-            </div>
-            <div class="min-w-[155px]">
-                <DatePicker
-                    id="audit-to"
-                    :model-value="dateTo || null"
-                    label="Sampai Tanggal"
-                    placeholder="Semua tanggal"
-                    clearable
-                    :min-date="dateFrom || undefined"
-                    @update:model-value="(val) => (dateTo = val ?? '')"
                 />
             </div>
             <div class="flex items-center gap-1.5 pb-0.5">
@@ -243,30 +248,14 @@ function formatDateTimeWib(iso: string | null): string {
             </ExpandableDataTable>
         </div>
 
-        <!-- Paginasi -->
-        <footer class="sticky bottom-0 z-10 min-h-[40px] flex flex-wrap items-center justify-between gap-2 px-4 py-1.5 border-t border-[var(--border-strong)] bg-[var(--bg-sidebar)] text-[12px]">
-            <span class="text-[var(--text-secondary)] font-sans tabular-nums">
-                Menampilkan {{ logs.from ?? 0 }}–{{ logs.to ?? 0 }} dari {{ logs.total }} catatan
-            </span>
-            <div class="flex flex-wrap items-center gap-1">
-                <template v-for="(link, idx) in logs.links" :key="idx">
-                    <Link
-                        v-if="link.url"
-                        :href="link.url"
-                        class="px-2.5 py-1 rounded-[var(--radius-xs)] border text-[11.5px] font-sans tabular-nums transition"
-                        :class="link.active
-                            ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] text-[var(--link-fg)] font-semibold'
-                            : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'"
-                    >
-                        <span v-html="link.label" />
-                    </Link>
-                    <span
-                        v-else
-                        class="px-2.5 py-1 rounded-[var(--radius-xs)] border border-[var(--border-subtle)] text-[11.5px] font-sans tabular-nums text-[var(--text-muted)] opacity-60"
-                        v-html="link.label"
-                    />
-                </template>
-            </div>
+        <!-- Paginasi (UiPagination UI-Kit) -->
+        <footer class="sticky bottom-0 z-10 min-h-[44px] px-4 py-2 border-t border-[var(--border-strong)] bg-[var(--bg-sidebar)]">
+            <UiPagination
+                :current-page="logs.current_page"
+                :total-pages="logs.last_page"
+                :total-items="logs.total"
+                @update:current-page="goToPage"
+            />
         </footer>
     </AppLayout>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PeriodAccountFilterBar from '@/components/ledger/PeriodAccountFilterBar.vue';
-import { Button, UiSelect } from '@/components/ui/kit';
+import { Button, DocumentStamp, UiSelect } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, LedgerRow, SharedData } from '@/types';
 import { formatDateId, formatRupiah } from '@/utils/format';
@@ -127,7 +127,11 @@ function printReport() {
 <template>
     <Head :title="`Laporan Bulanan ${report.period_label} — Buku Kas Sekolah`" />
 
-    <AppLayout title="Laporan Bulanan" icon="report">
+    <AppLayout
+        title="Laporan Bulanan"
+        icon="report"
+        :breadcrumbs="[{ label: 'Laporan Bulanan' }]"
+    >
         <!-- Toolbar Aksi (Disembunyikan saat cetak — FR-RPT-04) -->
         <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-[var(--border-default)] bg-[var(--bg-canvas)] no-print">
             <div class="flex flex-wrap items-center gap-3">
@@ -145,6 +149,13 @@ function printReport() {
                     class="text-[12px] font-medium text-[var(--link-fg)] hover:underline"
                 >
                     Kelola Template
+                </Link>
+                <Link
+                    v-if="isBendahara"
+                    href="/pengaturan/periode"
+                    class="text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
+                >
+                    Kelola Tutup Periode
                 </Link>
             </div>
 
@@ -187,7 +198,15 @@ function printReport() {
 
         <!-- Pratinjau Kertas A4 (Otomatis forced-light saat cetak) -->
         <div class="p-4 md:p-6 bg-[var(--bg-subtle)] print:bg-white print:p-0 flex-1">
-            <article class="printable-sheet max-w-[900px] mx-auto bg-white text-[#1b1d21] border border-[#d0d5dd] shadow-sm print:border-0 print:shadow-none rounded-lg print:rounded-none p-6 md:p-10 space-y-6">
+            <article class="printable-sheet relative max-w-[900px] mx-auto bg-white text-[#1b1d21] border border-[#d0d5dd] shadow-sm print:border-0 print:shadow-none rounded-lg print:rounded-none p-6 md:p-10 space-y-6">
+                <DocumentStamp
+                    v-if="report.is_period_closed"
+                    status="approved"
+                    label="PERIODE TERTUTUP"
+                    position="top-right"
+                    size="sm"
+                    class="opacity-85"
+                />
                 <!-- Kop Sekolah -->
                 <header class="flex items-center gap-4 pb-4 border-b-2 border-[#1b1d21]">
                     <img

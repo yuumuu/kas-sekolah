@@ -2,6 +2,25 @@
 
 Seluruh perubahan penting pada repositori ini dicatat berdasarkan milestone implementasi.
 
+## [0.6.1-ui-hifi] — 2026-12-26 (Redesign UI/UX High-Fidelity: Shell, Kamera WebRTC, Profil Terpadu & UI-Kit)
+
+### Ditambahkan & Diperbaiki
+- **Fase A — Shell Global, Sidebar Independent Scroll, Toggle & Pemisahan Pengaturan**:
+  - `useSidebarState.ts` + tombol lipat/buka sidebar (`236px` ↔ `60px`, pintasan `Ctrl+B`, persisten di `localStorage`) dengan `<Tooltip>` otomatis saat terlipat.
+  - Sidebar desktop `sticky top-0 h-screen overflow-hidden` sehingga hanya area tengah daftar menu yang dapat di-scroll secara independen.
+  - Mengganti kotak pasif `Menu cepat [G][B]` dengan `<UiCommandTrigger>` + `<CommandPalette>` (`Ctrl+K`).
+  - Mengganti dropdown *Preferensi Ikon* di sidebar dengan `SidebarHelpfulBanner.vue` acak/kombinasi (status OCR, tips produktivitas, quote kas, info pembaca) dengan tombol acak ulang & tutup.
+  - Memasang `<Breadcrumb>` di top header dan `<Toast>` global yang tersambung otomatis ke `flash.success` / `flash.error`.
+  - Memisahkan **Data Master** (`Akun Kas`, `Kategori`, `Sumber Dana` — langsung 1 klik di sidebar, `Categories.vue` dilengkapi filter pill `Semua / Kas Masuk / Kas Keluar`) dari **Pengaturan Sekolah** (`SettingsLayout.vue` sub-sidebar vertikal 5 item administratif).
+- **Fase B — Halaman Profil & Preferensi Terpadu (`/profil`) + Kamera Live WebRTC**:
+  - Memperbaiki konflik `ProfileController` vs `SchoolProfileController` dengan halaman baru `pages/profile/Index.vue` (3 tab: **Profil Akun**, **Keamanan**, **Preferensi Sistem** dengan pratinjau langsung 4 paket ikon `@icons-d2/vue`, tema, kerapatan tabel, mode default sidebar, dan pintasan keyboard).
+  - Menambah `CameraCaptureModal.vue` berbasis WebRTC `getUserMedia` (`facingMode: 'environment'`, ganti kamera, bingkai panduan, multi-jepret, pembersihan stream otomatis, dan fallback ke pemilih berkas).
+  - Menambah `<Stepper>` 3 tahap pada `pages/scans/Create.vue` dan `pages/scans/Show.vue`.
+- **Fase C — Relokasi CTA & Adopsi Komponen UI-Kit**:
+  - Menghapus seluruh `<template #header-actions>` dari top header 44px; memindahkan seluruh CTA halaman ke **Page Action Bar** di dalam konten (`Dashboard`, `transactions/{Create,Edit,Show,Transfer}`, `scans/{Create,Show}`).
+  - Mengadopsi `<Breadcrumb>` di seluruh halaman utama, `<DocumentStamp>` (`BATAL` & `PERIODE TERTUTUP`), `<Timeline>` pada Riwayat Perubahan detail transaksi, `<DateRangePicker>` & `<UiPagination>` di Audit Log, serta tautan pintas kontekstual **Kelola Tutup Periode** di Laporan Bulanan.
+- **Pengujian Baru**: `useSidebarState.test.ts`, `CameraCaptureModal.test.ts`, dan `ProfilePreferencesPageTest.php`.
+
 ## [0.6.0-f2m2] — 2026-12-26 (Fase 2 — F2-M2: Item/Pajak/Diskon OCR & Saran Kategori)
 
 ### Ditambahkan

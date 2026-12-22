@@ -177,19 +177,29 @@ const formErrorList = computed(() => {
 <template>
     <Head title="Transfer Antar Akun — Buku Kas Sekolah" />
 
-    <AppLayout title="Transfer Antar Akun" icon="ledger">
-        <template #header-actions>
-            <Link href="/buku-kas">
-                <Button variant="secondary" size="sm">
-                    <template #icon-left>
-                        <ArrowLeft class="w-3.5 h-3.5" aria-hidden="true" />
-                    </template>
-                    Buku Kas
-                </Button>
-            </Link>
-        </template>
-
-        <div class="max-w-3xl mx-auto p-4 md:p-6 space-y-5">
+    <AppLayout
+        title="Transfer Antar Akun"
+        icon="ledger"
+        :breadcrumbs="[
+            { label: 'Buku Kas', href: '/buku-kas' },
+            { label: 'Transfer Antar Akun' },
+        ]"
+    >
+        <div class="max-w-3xl mx-auto p-4 md:p-6 space-y-5 w-full">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-base font-semibold text-[var(--text-primary)]">Transfer Antar Akun</h1>
+                    <p class="text-[12.5px] text-[var(--text-secondary)]">Pindahkan saldo antar rekening bank dan kas tunai secara berpasangan.</p>
+                </div>
+                <Link href="/buku-kas">
+                    <Button variant="secondary" size="sm">
+                        <template #icon-left>
+                            <ArrowLeft class="w-3.5 h-3.5" aria-hidden="true" />
+                        </template>
+                        Buku Kas
+                    </Button>
+                </Link>
+            </div>
             <UiAlert variant="info" title="Cara Kerja Transfer Antar Akun (FR-TRX-08)">
                 <div class="flex items-start gap-2">
                     <Info class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />

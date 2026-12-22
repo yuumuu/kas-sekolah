@@ -113,34 +113,11 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
 <template>
     <Head title="Dashboard — Buku Kas Sekolah" />
 
-    <AppLayout title="Dashboard" icon="dashboard">
-        <template #header-actions>
-            <Link v-if="isBendahara" href="/transfers/create">
-                <Button variant="secondary" size="sm">
-                    <template #icon-left>
-                        <ArrowLeftRight class="w-3.5 h-3.5" aria-hidden="true" />
-                    </template>
-                    Transfer
-                </Button>
-            </Link>
-            <Link v-if="isBendahara" href="/scans/create">
-                <Button variant="secondary" size="sm">
-                    <template #icon-left>
-                        <ScanLine class="w-3.5 h-3.5" aria-hidden="true" />
-                    </template>
-                    Pindai Kuitansi
-                </Button>
-            </Link>
-            <Link v-if="isBendahara" href="/transactions/create">
-                <Button variant="primary" size="sm">
-                    <template #icon-left>
-                        <Plus class="w-3.5 h-3.5" aria-hidden="true" />
-                    </template>
-                    Tambah Transaksi
-                </Button>
-            </Link>
-        </template>
-
+    <AppLayout
+        title="Dashboard"
+        icon="dashboard"
+        :breadcrumbs="[{ label: 'Dashboard' }]"
+    >
         <PeriodAccountFilterBar
             :period="filters.period"
             :account-id="filters.account_id"
@@ -151,24 +128,50 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
         />
 
         <div class="p-4 md:p-5 space-y-5">
-            <!-- Baris judul & info ringkas -->
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Page Header & Action Bar (CTA utama berada di dalam konten) -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-[15px] font-semibold text-[var(--text-primary)]">
+                    <h1 class="text-[16px] font-semibold text-[var(--text-primary)]">
                         Ringkasan Kas — {{ formatPeriodLabel(summary.period) }}
-                    </h2>
+                    </h1>
                     <p class="text-[12px] text-[var(--text-secondary)]">
                         Seluruh angka dihitung tunggal oleh LedgerService dan identik dengan Buku Kas ({{ summary.posted_count }} transaksi aktif<span v-if="summary.void_count > 0">, {{ summary.void_count }} batal</span>).
                     </p>
                 </div>
-                <Link :href="`/buku-kas?period=${summary.period}${summary.account_id ? `&account_id=${summary.account_id}` : ''}`">
-                    <Button variant="secondary" size="sm">
-                        Lihat Buku Kas
-                        <template #icon-right>
-                            <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
-                        </template>
-                    </Button>
-                </Link>
+                <div class="flex flex-wrap items-center gap-2">
+                    <Link :href="`/buku-kas?period=${summary.period}${summary.account_id ? `&account_id=${summary.account_id}` : ''}`">
+                        <Button variant="ghost" size="sm">
+                            Lihat Buku Kas
+                            <template #icon-right>
+                                <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
+                            </template>
+                        </Button>
+                    </Link>
+                    <Link v-if="isBendahara" href="/transfers/create">
+                        <Button variant="secondary" size="sm">
+                            <template #icon-left>
+                                <ArrowLeftRight class="w-3.5 h-3.5" aria-hidden="true" />
+                            </template>
+                            Transfer
+                        </Button>
+                    </Link>
+                    <Link v-if="isBendahara" href="/scans/create">
+                        <Button variant="secondary" size="sm">
+                            <template #icon-left>
+                                <ScanLine class="w-3.5 h-3.5" aria-hidden="true" />
+                            </template>
+                            Pindai Kuitansi
+                        </Button>
+                    </Link>
+                    <Link v-if="isBendahara" href="/transactions/create">
+                        <Button variant="primary" size="sm">
+                            <template #icon-left>
+                                <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+                            </template>
+                            Tambah Transaksi
+                        </Button>
+                    </Link>
+                </div>
             </div>
 
             <!-- 4 Kartu KPI dengan Dual-Icon Sticker (FR-LED-03) -->
