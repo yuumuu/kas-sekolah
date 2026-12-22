@@ -7,10 +7,11 @@ import {
     Input,
     Modal,
     Switch,
+    Tabs,
     UiSelect,
     type DataTableColumn,
 } from '@/components/ui/kit';
-import SettingsLayout from '@/layouts/SettingsLayout.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -30,8 +31,15 @@ const props = defineProps<{
 }>();
 
 const search = ref('');
+const typeFilter = ref<'all' | 'in' | 'out'>('all');
 const sortBy = ref<string | null>('name');
 const sortDir = ref<'asc' | 'desc'>('asc');
+
+const filterTabs = [
+    { key: 'all', label: 'Semua' },
+    { key: 'in', label: 'Kas Masuk' },
+    { key: 'out', label: 'Kas Keluar' },
+];
 
 const columns: DataTableColumn[] = [
     { key: 'name', label: 'Nama Kategori', sortable: true },
@@ -41,7 +49,10 @@ const columns: DataTableColumn[] = [
     { key: 'actions', label: 'Aksi', align: 'right' },
 ];
 
-const tableRows = computed(() => props.categories as unknown as Record<string, unknown>[]);
+const tableRows = computed(() =>
+    props.categories
+        .filter((cat) => typeFilter.value === 'all' || cat.type === typeFilter.value) as unknown as Record<string, unknown>[],
+);
 const asCategory = (row: Record<string, unknown>) => row as unknown as CategoryItem;
 
 const showModal = ref(false);
@@ -120,13 +131,17 @@ function confirmDestroy() {
 </script>
 
 <template>
-    <Head title="Kategori — Pengaturan" />
+    <Head title="Kategori — Data Master" />
 
-    <SettingsLayout title="Pengaturan · Kategori" active-tab="categories">
-        <div class="space-y-4">
+    <AppLayout
+        title="Kategori"
+        icon="empty-folder"
+        :breadcrumbs="[{ label: 'Data Master' }, { label: 'Kategori' }]"
+    >
+        <div class="p-4 md:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-semibold">Kategori Transaksi (FR-MST-02)</h2>
+                    <h1 class="text-base font-semibold">Kategori Transaksi (FR-MST-02)</h1>
                     <p class="text-[12.5px] text-[var(--text-secondary)]">
                         Kategori yang sudah terpakai tidak dapat dihapus, hanya dapat dinonaktifkan (BR-07).
                     </p>
@@ -138,6 +153,13 @@ function confirmDestroy() {
                     Tambah Kategori
                 </Button>
             </div>
+
+            <Tabs
+                :model-value="typeFilter"
+                variant="pills"
+                :items="filterTabs"
+                @update:model-value="(val) => (typeFilter = val as 'all' | 'in' | 'out')"
+            />
 
             <DataTable
                 v-model:search="search"
@@ -257,5 +279,5 @@ function confirmDestroy() {
                 @confirm="confirmDestroy"
             />
         </div>
-    </SettingsLayout>
+    </AppLayout>
 </template>

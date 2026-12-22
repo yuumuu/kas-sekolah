@@ -14,7 +14,7 @@ import {
     UiSelect,
     type DataTableColumn,
 } from '@/components/ui/kit';
-import SettingsLayout from '@/layouts/SettingsLayout.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateId } from '@/utils/format';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Lock, Plus } from 'lucide-vue-next';
@@ -116,13 +116,17 @@ function confirmDestroy() {
 </script>
 
 <template>
-    <Head title="Akun Kas — Pengaturan" />
+    <Head title="Akun Kas — Data Master" />
 
-    <SettingsLayout title="Pengaturan · Akun Kas" active-tab="accounts">
-        <div class="space-y-4">
+    <AppLayout
+        title="Akun Kas"
+        icon="wallet"
+        :breadcrumbs="[{ label: 'Data Master' }, { label: 'Akun Kas' }]"
+    >
+        <div class="p-4 md:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-semibold">Akun Kas &amp; Rekening (FR-MST-01)</h2>
+                    <h1 class="text-base font-semibold">Akun Kas &amp; Rekening (FR-MST-01)</h1>
                     <p class="text-[12.5px] text-[var(--text-secondary)]">
                         Saldo awal dan tanggal saldo awal otomatis terkunci setelah ada transaksi apa pun pada akun itu (BR-12).
                     </p>
@@ -271,5 +275,5 @@ function confirmDestroy() {
                 @confirm="confirmDestroy"
             />
         </div>
-    </SettingsLayout>
+    </AppLayout>
 </template>

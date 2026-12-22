@@ -9,7 +9,7 @@ import {
     Switch,
     type DataTableColumn,
 } from '@/components/ui/kit';
-import SettingsLayout from '@/layouts/SettingsLayout.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -89,13 +89,17 @@ function confirmDestroy() {
 </script>
 
 <template>
-    <Head title="Sumber Dana — Pengaturan" />
+    <Head title="Sumber Dana — Data Master" />
 
-    <SettingsLayout title="Pengaturan · Sumber Dana" active-tab="fund-sources">
-        <div class="space-y-4">
+    <AppLayout
+        title="Sumber Dana"
+        icon="safe"
+        :breadcrumbs="[{ label: 'Data Master' }, { label: 'Sumber Dana' }]"
+    >
+        <div class="p-4 md:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-semibold">Sumber Dana (FR-MST-05)</h2>
+                    <h1 class="text-base font-semibold">Sumber Dana (FR-MST-05)</h1>
                     <p class="text-[12.5px] text-[var(--text-secondary)]">
                         Wajib dipilih di setiap transaksi untuk rekap arus masuk dan keluar (BR-10). Sumber dana terpakai hanya dapat dinonaktifkan (BR-07).
                     </p>
@@ -179,5 +183,5 @@ function confirmDestroy() {
                 @confirm="confirmDestroy"
             />
         </div>
-    </SettingsLayout>
+    </AppLayout>
 </template>
