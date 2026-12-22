@@ -18,7 +18,8 @@ class PasswordController extends Controller
      */
     public function edit(Request $request): Response
     {
-        return Inertia::render('settings/Password', [
+        return Inertia::render('profile/Index', [
+            'initialTab' => 'security',
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
         ]);
@@ -38,6 +39,6 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        return back();
+        return back()->with('success', 'Kata sandi berhasil diperbarui.');
     }
 }

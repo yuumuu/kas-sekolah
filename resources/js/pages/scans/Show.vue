@@ -7,10 +7,12 @@ import {
     Button,
     Card,
     ResizableSplitPane,
+    Stepper,
     UiAlert,
     UiEmptyState,
     UiProgress,
     UiSkeleton,
+    type StepItem,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type {
@@ -56,6 +58,18 @@ const isDiscarded = computed(() => props.scan.status === 'discarded');
 
 const discardDialogOpen = ref(false);
 
+const scanSteps: StepItem[] = [
+    { key: 'upload', title: 'Ambil / Unggah Foto', description: 'Foto kuitansi tersimpan' },
+    { key: 'process', title: 'Proses OCR', description: 'Pembacaan otomatis / manual' },
+    { key: 'verify', title: 'Verifikasi & Simpan', description: 'Cocokkan dan konfirmasi' },
+];
+
+const currentStepIndex = computed(() => {
+    if (isPending.value) return 1;
+    if (isReviewable.value || isConfirmed.value) return 2;
+    return 0;
+});
+
 // FR-OCR-03: Polling status otomatis sampai selesai diproses.
 const { start, stop } = usePoll(
     2500,
@@ -90,19 +104,39 @@ function handleDiscardConfirmed() {
 <template>
     <Head :title="`Verifikasi Scan #${scan.id} — Buku Kas Sekolah`" />
 
-    <AppLayout :title="`Pindai Kuitansi #${scan.id}`" icon="scan">
-        <template #header-actions>
-            <Link href="/scans/create">
-                <Button variant="secondary" size="sm">
-                    <template #icon-left>
-                        <ArrowLeft class="w-3.5 h-3.5" aria-hidden="true" />
-                    </template>
-                    Scan Baru
-                </Button>
-            </Link>
-        </template>
-
+    <AppLayout
+        :title="`Pindai Kuitansi #${scan.id}`"
+        icon="scan"
+        :breadcrumbs="[
+            { label: 'Pindai Kuitansi', href: '/scans/create' },
+            { label: `Verifikasi #${scan.id}` },
+        ]"
+    >
         <div class="p-4 md:p-5 space-y-4">
+            <!-- Page Header & Action Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-base font-semibold text-[var(--text-primary)]">
+                        Pindai Kuitansi #{{ scan.id }}
+                    </h1>
+                    <p class="text-[12.5px] text-[var(--text-secondary)]">
+                        Bandingkan foto bukti asli dengan hasil pembacaan sebelum menyimpan ke Buku Kas.
+                    </p>
+                </div>
+                <Link href="/scans/create">
+                    <Button variant="secondary" size="sm">
+                        <template #icon-left>
+                            <ArrowLeft class="w-3.5 h-3.5" aria-hidden="true" />
+                        </template>
+                        Scan Baru
+                    </Button>
+                </Link>
+            </div>
+
+            <!-- Stepper Alur Scan -->
+            <Card v-if="!isDiscarded" variant="bordered" padding="md">
+                <Stepper :steps="scanSteps" :current-step="currentStepIndex" />
+            </Card>
             <!-- Status Pending (Queued / Processing) -->
             <div v-if="isPending" class="max-w-2xl mx-auto space-y-4">
                 <Card variant="bordered" padding="lg">

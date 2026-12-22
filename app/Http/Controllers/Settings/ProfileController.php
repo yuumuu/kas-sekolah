@@ -18,7 +18,13 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
-        return Inertia::render('settings/Profile', [
+        $requestedTab = (string) $request->query('tab', 'account');
+        $initialTab = in_array($requestedTab, ['account', 'security', 'preferences'], true)
+            ? $requestedTab
+            : 'account';
+
+        return Inertia::render('profile/Index', [
+            'initialTab' => $initialTab,
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
         ]);
@@ -37,7 +43,7 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
-        return to_route('profile.edit');
+        return to_route('profile.edit')->with('success', 'Profil akun berhasil diperbarui.');
     }
 
     /**

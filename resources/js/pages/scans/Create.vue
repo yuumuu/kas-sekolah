@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import CameraCaptureModal from '@/components/scans/CameraCaptureModal.vue';
 import {
     AlertDialog,
     Badge,
     Button,
     Card,
     DataTable,
+    Stepper,
     StickerIcon,
     UiAlert,
     type DataTableColumn,
+    type StepItem,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { OcrDraftSummary, SharedData } from '@/types';
@@ -59,10 +62,17 @@ const maxUploadMb = computed(() => Math.max(1, page.props.appSettings?.max_uploa
 
 const cameraInputRef = ref<HTMLInputElement | null>(null);
 const galleryInputRef = ref<HTMLInputElement | null>(null);
+const cameraModalOpen = ref(false);
 const stagedPhotos = ref<StagedPhoto[]>([]);
 const compressing = ref(false);
 const localErrors = ref<string[]>([]);
 const discardingDraft = ref<OcrDraftSummary | null>(null);
+
+const scanSteps: StepItem[] = [
+    { key: 'upload', title: 'Ambil / Unggah Foto', description: '1 sampai 5 foto berurutan' },
+    { key: 'process', title: 'Proses OCR', description: 'Pembacaan otomatis / manual' },
+    { key: 'verify', title: 'Verifikasi & Simpan', description: 'Cocokkan dan konfirmasi' },
+];
 
 const form = useForm({
     photos: [] as File[],
@@ -74,6 +84,14 @@ const canAddMore = computed(() => remainingSlots.value > 0 && !compressing.value
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 function triggerCamera() {
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+        cameraModalOpen.value = true;
+        return;
+    }
+    cameraInputRef.value?.click();
+}
+
+function triggerFallbackCameraInput() {
     cameraInputRef.value?.click();
 }
 
@@ -81,11 +99,7 @@ function triggerGallery() {
     galleryInputRef.value?.click();
 }
 
-async function handleSelectedFiles(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const files = input.files ? Array.from(input.files) : [];
-    input.value = '';
-
+async function processCandidateFiles(files: File[]) {
     if (files.length === 0) return;
 
     localErrors.value = [];
@@ -129,6 +143,17 @@ async function handleSelectedFiles(event: Event) {
     if (errors.length > 0) {
         localErrors.value = errors;
     }
+}
+
+async function handleSelectedFiles(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const files = input.files ? Array.from(input.files) : [];
+    input.value = '';
+    await processCandidateFiles(files);
+}
+
+async function handleCameraCaptured(file: File) {
+    await processCandidateFiles([file]);
 }
 
 function movePhoto(index: number, delta: number) {
@@ -180,14 +205,29 @@ onBeforeUnmount(() => {
 <template>
     <Head title="Pindai Kuitansi — Buku Kas Sekolah" />
 
-    <AppLayout title="Pindai Kuitansi" icon="scan">
-        <template #header-actions>
-            <Link href="/transactions/create?type=out">
-                <Button variant="secondary" size="sm">Input Manual Biasa</Button>
-            </Link>
-        </template>
-
+    <AppLayout
+        title="Pindai Kuitansi"
+        icon="scan"
+        :breadcrumbs="[{ label: 'Pindai Kuitansi' }]"
+    >
         <div class="p-4 md:p-5 max-w-4xl mx-auto w-full space-y-5">
+            <!-- Page Header & Action Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-base font-semibold text-[var(--text-primary)]">Pindai Kuitansi (OCR)</h1>
+                    <p class="text-[12.5px] text-[var(--text-secondary)]">
+                        Foto atau unggah bukti kuitansi pengeluaran, lalu verifikasi sebelum masuk ke Buku Kas.
+                    </p>
+                </div>
+                <Link href="/transactions/create?type=out">
+                    <Button variant="secondary" size="sm">Input Manual Biasa</Button>
+                </Link>
+            </div>
+
+            <!-- Stepper Alur Scan -->
+            <Card variant="bordered" padding="md">
+                <Stepper :steps="scanSteps" :current-step="0" />
+            </Card>
             <!-- Status OCR -->
             <UiAlert v-if="!ocrEnabled" variant="info" title="OCR Otomatis Sedang Nonaktif (FR-OCR-15)">
                 Anda tetap dapat mengambil atau mengunggah 1 sampai {{ maxPhotos }} foto kuitansi sebagai bukti transaksi, lalu mengisi rincian secara manual pada layar berikutnya.
@@ -427,6 +467,15 @@ onBeforeUnmount(() => {
                     </template>
                 </DataTable>
             </Card>
+
+            <CameraCaptureModal
+                :open="cameraModalOpen"
+                :captured-count="stagedPhotos.length"
+                :max-photos="maxPhotos"
+                @close="cameraModalOpen = false"
+                @captured="handleCameraCaptured"
+                @fallback="triggerFallbackCameraInput"
+            />
 
             <AlertDialog
                 :open="discardingDraft !== null"

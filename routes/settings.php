@@ -14,13 +14,18 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::middleware('auth')->group(function () {
-    // Rute profil & kata sandi pribadi (starter kit)
+    // Rute profil & preferensi pribadi (dapat diakses bendahara maupun pembaca)
+    Route::get('profil', [ProfileController::class, 'edit'])->name('profile.index');
     Route::redirect('settings', 'settings/profile');
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update');
-    Route::get('settings/appearance', fn () => Inertia::render('settings/Appearance'))->name('appearance');
+    Route::get('settings/appearance', fn () => Inertia::render('profile/Index', [
+        'initialTab' => 'preferences',
+        'mustVerifyEmail' => false,
+        'status' => session('status'),
+    ]))->name('appearance');
 
     // Rute Pengelolaan Sekolah (khusus bendahara, dijaga oleh Policy)
     Route::prefix('pengaturan')->name('settings.')->group(function () {
