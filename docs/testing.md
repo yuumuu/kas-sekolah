@@ -1,6 +1,6 @@
 # Strategi & Panduan Pengujian — Buku Kas Sekolah
 
-Status: **Fase 2 — F2-M2** (diperbarui setiap milestone; M5 ditunda sementara).
+Status: **Fase 2 — F2-M3 Lengkap** (diperbarui setiap milestone; M5 ditunda sementara).
 
 ## 1. Lapisan Pengujian Otomatis
 
@@ -95,3 +95,11 @@ Isi `DemoSeeder`:
 3. **Isi Keterangan & Reset Centang (`FR-OCR-08`)**: Centang konfirmasi → klik **Isi Keterangan dari Item** → pastikan uraian terisi ringkas dan centang konfirmasi otomatis tereset.
 4. **Saran Kategori & Reset Centang (`FR-OCR-13`, `FR-OCR-08`)**: Unggah `nota_atk.png` → pastikan banner saran kategori menyoroti **ATK & Perlengkapan** dengan kata kunci cocok dan sudah terpilih. Centang konfirmasi → klik tombol saran alternatif atau ubah toko ke `Warung Bu Sari` → pastikan saran berubah secara *live* dan centang tereset saat kategori dipilih.
 5. **Rincian di Detail Transaksi**: Konfirmasi scan menjadi transaksi → buka `/transactions/{id}` dan pastikan kartu baca-saja **Rincian Item Kuitansi (OCR — FR-OCR-12)** tampil sebelum lampiran bukti.
+
+## 9. Skenario Uji Manual F2-M3 (Anggaran vs Realisasi & Notifikasi *In-App*)
+
+1. **Anggaran Bulanan & Tahunan (`/anggaran`)**: Login sebagai bendahara, atur anggaran bulanan dan tahunan pada kategori `ATK & Perlengkapan`. Pastikan 4 KPI (`Total Anggaran`, `Realisasi`, `Sisa Anggaran`, `Serapan Total`), `<UiProgress>`, dan status (`Aman` / `Mendekati Batas` / `Melebihi Anggaran`) tampil akurat dan tidak menghitung transaksi `void` maupun `transfer`.
+2. **Kategori Tanpa Anggaran**: Catat pengeluaran pada kategori yang belum diberi pagu → pastikan muncul di kartu **Pengeluaran Tanpa Anggaran** dengan tombol cepat **Buat Anggaran**.
+3. **Notifikasi Ambang Anggaran & Lonceng Header**: Tambahkan pengeluaran hingga serapan mencapai ≥ 80% lalu ≥ 100% → pastikan badge merah pada ikon lonceng di top header bertambah tanpa duplikat, klik popover lonceng untuk membuka `/anggaran` atau `/notifikasi`, dan coba tombol **Tandai Semua Dibaca**.
+4. **Notifikasi Tutup Periode & OCR**: Tutup/buka periode di `/pengaturan/periode` atau proses scan OCR → pastikan notifikasi terkait muncul di lonceng dan `/notifikasi`.
+5. **Akses Pembaca**: Login sebagai `pembaca` → pastikan dapat melihat `/anggaran` & `/notifikasi`, tetapi tombol **Atur Anggaran / Ubah / Hapus** tidak muncul.

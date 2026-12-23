@@ -17,6 +17,7 @@ class AccountingPeriodService
 {
     public function __construct(
         private readonly AuditService $auditService,
+        private readonly AppNotificationService $notificationService,
     ) {}
 
     /**
@@ -83,7 +84,7 @@ class AccountingPeriodService
     {
         $this->assertValidPeriodFormat($period);
 
-        return DB::transaction(function () use ($period, $actor, $ip): AccountingPeriod {
+        $closedRecord = DB::transaction(function () use ($period, $actor, $ip): AccountingPeriod {
             $record = AccountingPeriod::query()
                 ->where('period', $period)
                 ->lockForUpdate()
@@ -130,6 +131,16 @@ class AccountingPeriodService
 
             return $record;
         });
+
+        $this->notificationService->notifyActiveUsers(
+            type: 'period_closed',
+            severity: 'info',
+            title: "Periode {$period} Ditutup",
+            message: "Periode buku kas {$period} telah ditutup oleh {$actor->name}. Transaksi pada periode ini dikunci.",
+            linkUrl: "/laporan/bulanan?period={$period}",
+        );
+
+        return $closedRecord;
     }
 
     public function reopen(string $period, string $reason, User $actor, ?string $ip = null): AccountingPeriod
@@ -143,7 +154,7 @@ class AccountingPeriodService
             ]);
         }
 
-        return DB::transaction(function () use ($period, $trimmedReason, $actor, $ip): AccountingPeriod {
+        $reopenedRecord = DB::transaction(function () use ($period, $trimmedReason, $actor, $ip): AccountingPeriod {
             $record = AccountingPeriod::query()
                 ->where('period', $period)
                 ->lockForUpdate()
@@ -184,6 +195,16 @@ class AccountingPeriodService
 
             return $record;
         });
+
+        $this->notificationService->notifyActiveUsers(
+            type: 'period_reopened',
+            severity: 'warning',
+            title: "Periode {$period} Dibuka Kembali",
+            message: "Periode {$period} dibuka kembali oleh {$actor->name}. Alasan: {$trimmedReason}",
+            linkUrl: "/laporan/bulanan?period={$period}",
+        );
+
+        return $reopenedRecord;
     }
 
     private function assertValidPeriodFormat(string $period): void

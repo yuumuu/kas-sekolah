@@ -60,6 +60,7 @@ export interface SharedData {
     auth: Auth;
     schoolProfile: SchoolProfile | null;
     appSettings: AppSettings | null;
+    notifications?: NotificationSummary;
     flash?: FlashMessages;
     ziggy: {
         location: string;
@@ -245,6 +246,58 @@ export interface CashNegativeWarning {
     projected_balance: number;
     min_balance: number;
     message: string | null;
+}
+
+export type BudgetPeriodType = 'monthly' | 'yearly';
+
+export interface BudgetRow {
+    id: number;
+    category_id: number;
+    category_name: string;
+    category_is_active: boolean;
+    budget_amount: number;
+    realized_amount: number;
+    remaining_amount: number;
+    usage_pct: number;
+    status: 'ok' | 'warning' | 'exceeded';
+    notes: string | null;
+}
+
+export interface UnbudgetedRow {
+    category_id: number;
+    category_name: string;
+    realized_amount: number;
+}
+
+export interface BudgetSummary {
+    period_type: BudgetPeriodType;
+    period_key: string;
+    period_label: string;
+    total_budget: number;
+    total_realized: number;
+    total_remaining: number;
+    overall_pct: number;
+    warning_count: number;
+    exceeded_count: number;
+    rows: BudgetRow[];
+    unbudgeted: UnbudgetedRow[];
+}
+
+export interface AppNotificationItem {
+    id: number;
+    type: string;
+    severity: 'info' | 'success' | 'warning' | 'danger';
+    title: string;
+    message: string;
+    link_url: string | null;
+    is_read: boolean;
+    read_at: string | null;
+    created_at: string | null;
+}
+
+export interface NotificationSummary {
+    unread_count: number;
+    recent: AppNotificationItem[];
 }
 
 export type BreadcrumbItemType = BreadcrumbItem;

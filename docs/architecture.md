@@ -1,6 +1,6 @@
 # Arsitektur Sistem — Buku Kas Sekolah
 
-Status: **Fase 2 — F2-M1** (Transfer Antar Akun & Filter Lanjutan Buku Kas; M5 ditunda sementara) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
+Status: **Fase 2 — F2-M3 Lengkap** (Anggaran vs Realisasi & Notifikasi *In-App*; M5 ditunda sementara) · Diperbarui setiap milestone · Referensi: [SRS.md](artifacts/SRS.md), [ADR-001..006](README.md)
 
 ---
 
@@ -18,7 +18,7 @@ flowchart LR
     subgraph App["Laravel 13 Monolith (PHP >= 8.3 Wajib)"]
         MW["Middleware<br/>SecurityHeaders · EnsureUserIsActive · HandleInertiaRequests"]
         Ctrl["Thin Controllers + Policies + FormRequests"]
-        SvcM1["Services M1–F2-M1 (Aktif)<br/>LedgerService (sumber tunggal saldo)<br/>TransactionService · TransferService<br/>AttachmentService · ReportService<br/>ReportTemplateService · AccountingPeriodService<br/>MonthlyReportExport · AuditService<br/>UserManagementService · AccountService<br/>CategoryService · FundSourceService<br/>SchoolProfileService · AppSettingService<br/>OcrScanService · OcrProviderManager<br/>OcrNormalizer · Gemini/Manual/Fake OcrProvider"]
+        SvcM1["Services M1–F2-M3 (Aktif)<br/>LedgerService (sumber tunggal saldo)<br/>TransactionService · TransferService<br/>BudgetService · AppNotificationService<br/>AttachmentService · ReportService<br/>ReportTemplateService · AccountingPeriodService<br/>MonthlyReportExport · AuditService<br/>UserManagementService · AccountService<br/>CategoryService · FundSourceService<br/>SchoolProfileService · AppSettingService<br/>OcrScanService · OcrProviderManager<br/>OcrNormalizer · CategorySuggestionService<br/>Gemini/Manual/Fake OcrProvider"]
         CmdM4["Job & Commands M4 (Aktif)<br/>ProcessOcrScanJob · ocr:prune-drafts<br/>ocr:evaluate"]
     end
 

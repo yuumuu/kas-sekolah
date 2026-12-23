@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LedgerController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OcrScanController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
@@ -48,6 +50,14 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('laporan/bulanan', [ReportController::class, 'monthly'])->name('reports.monthly');
     Route::get('laporan/bulanan/export', [ReportController::class, 'export'])->name('reports.monthly.export');
+
+    Route::get('anggaran', [BudgetController::class, 'index'])->name('budgets.index');
+    Route::post('anggaran', [BudgetController::class, 'store'])->name('budgets.store');
+    Route::delete('anggaran/{budget}', [BudgetController::class, 'destroy'])->name('budgets.destroy');
+
+    Route::get('notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifikasi/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::post('notifikasi/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
 
     Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit-logs.index');
 });

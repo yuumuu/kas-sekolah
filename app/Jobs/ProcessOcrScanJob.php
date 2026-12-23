@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\OcrScanStatus;
 use App\Models\OcrScan;
+use App\Services\AppNotificationService;
 use App\Services\Ocr\Exceptions\OcrProviderException;
 use App\Services\Ocr\OcrNormalizer;
 use App\Services\Ocr\OcrProviderManager;
@@ -27,8 +28,11 @@ class ProcessOcrScanJob implements ShouldQueue
 
     public function __construct(public readonly int $ocrScanId) {}
 
-    public function handle(OcrProviderManager $providerManager, OcrNormalizer $normalizer): void
-    {
+    public function handle(
+        OcrProviderManager $providerManager,
+        OcrNormalizer $normalizer,
+        AppNotificationService $notificationService,
+    ): void {
         $scan = OcrScan::query()->with('attachments')->find($this->ocrScanId);
         if ($scan === null || ($scan->status instanceof OcrScanStatus && $scan->status->isTerminal())) {
             return;
@@ -101,6 +105,18 @@ class ProcessOcrScanJob implements ShouldQueue
                 'processing_ms' => $elapsedMs,
                 'low_confidence_fields' => $normalized->lowConfidenceFields,
             ]);
+
+            if ($scan->user_id !== null) {
+                $notificationService->notifyUser(
+                    user: $scan->user_id,
+                    type: 'ocr_completed',
+                    severity: 'success',
+                    title: "Pindai Kuitansi #{$scan->id} Siap Diperiksa",
+                    message: 'Hasil ekstraksi OCR sudah siap diverifikasi sebelum dicatat ke Buku Kas.',
+                    linkUrl: "/scans/{$scan->id}",
+                    dedupeKey: "ocr:completed:{$scan->id}",
+                );
+            }
         } catch (Throwable $exception) {
             $elapsedMs = (int) round((hrtime(true) - $startNs) / 1_000_000);
             $friendlyMessage = $exception instanceof OcrProviderException
@@ -121,6 +137,18 @@ class ProcessOcrScanJob implements ShouldQueue
                 'exception' => $exception::class,
                 'message' => Str::limit($exception->getMessage(), 300),
             ]);
+
+            if ($scan->user_id !== null) {
+                $notificationService->notifyUser(
+                    user: $scan->user_id,
+                    type: 'ocr_failed',
+                    severity: 'danger',
+                    title: "Pindai Kuitansi #{$scan->id} Gagal Diproses",
+                    message: Str::limit($friendlyMessage, 240),
+                    linkUrl: "/scans/{$scan->id}",
+                    dedupeKey: "ocr:failed:{$scan->id}",
+                );
+            }
         }
     }
 

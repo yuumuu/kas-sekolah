@@ -2,6 +2,24 @@
 
 Seluruh perubahan penting pada repositori ini dicatat berdasarkan milestone implementasi.
 
+## [0.7.0-f2m3] — 2026-12-26 (Fase 2 — F2-M3: Anggaran vs Realisasi & Notifikasi In-App)
+
+### Ditambahkan
+- **Skema, Enum, Model & Policy**:
+  - Migrasi `2026_12_26_000003_create_budgets_and_notifications_tables` menambah tabel `budgets` (unik per `category_id, period_type, period_key`) dan `app_notifications` (dengan `dedupe_key`).
+  - `BudgetPeriodType` (`monthly` \| `yearly`), model `Budget` & `AppNotification`, serta `BudgetPolicy` (pembaca hanya lihat, bendahara CRUD).
+- **Layanan Domain & Pemicu Notifikasi**:
+  - `AppNotificationService`: kirim notifikasi per pengguna/pengguna aktif dengan deduplikasi, ringkasan header, tandai dibaca & tandai semua dibaca.
+  - `BudgetService`: ringkasan realisasi bulanan/tahunan dalam 1 query agregasi (tanpa `void` `BR-02` & tanpa `transfer` A2), daftar pengeluaran tanpa anggaran, upsert/delete dengan `AuditLog`, serta evaluasi peringatan ambang ≥ 80% (`budget_warning`) dan ≥ 100% (`budget_exceeded`).
+  - Pemicu otomatis terhubung di `TransactionService` (`create`, `createFromOcrScan`, `update`), `AccountingPeriodService` (`close`, `reopen`), dan `ProcessOcrScanJob` (`ocr_completed`, `ocr_failed`), serta ringkasan notifikasi dibagikan melalui `HandleInertiaRequests`.
+- **Request, Controller & Rute**: `StoreBudgetRequest`, `BudgetController` (`/anggaran`), dan `NotificationController` (`/notifikasi`).
+- **Antarmuka UI-Kit**:
+  - Lonceng notifikasi (`<Popover>`) dengan badge merah di top header & menu `Anggaran` (`G` lalu `N`) di `AppLayout.vue` dan `CommandPalette`.
+  - Halaman baru `pages/budgets/Index.vue` (KPI, mode Bulanan/Tahunan, `<DataTable>`, `<UiProgress>`, daftar pengeluaran tanpa anggaran, modal CRUD).
+  - Halaman baru `pages/notifications/Index.vue` (filter `Semua/Belum Dibaca`, tandai dibaca, `<UiPagination>`).
+- **Pengujian Otomatis**: `tests/Feature/Budgets/BudgetManagementTest.php` dan `tests/Feature/Notifications/NotificationCenterTest.php`.
+- **Dokumentasi**: pembaruan `docs/README.md`, `docs/database.md`, `docs/architecture.md`, dan `docs/testing.md`.
+
 ## [0.6.1-ui-hifi] — 2026-12-26 (Redesign UI/UX High-Fidelity: Shell, Kamera WebRTC, Profil Terpadu & UI-Kit)
 
 ### Ditambahkan & Diperbaiki

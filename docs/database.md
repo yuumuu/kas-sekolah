@@ -1,6 +1,6 @@
 # Dokumentasi Basis Data — Buku Kas Sekolah
 
-Status: **Fase 2 — F2-M2** (Ekstraksi Item/Pajak/Diskon OCR + Kata Kunci Kategori; M5 ditunda sementara) · Mesin: InnoDB · Charset/Collation: `utf8mb4` / `utf8mb4_unicode_ci`
+Status: **Fase 2 — F2-M3 Lengkap** (15 tabel domain: tambah `budgets` & `app_notifications`; M5 ditunda sementara) · Mesin: InnoDB · Charset/Collation: `utf8mb4` / `utf8mb4_unicode_ci`
 
 ---
 
@@ -101,5 +101,18 @@ Indeks: `(role, is_active)`.
 
 ---
 
-## 3. Tabel Pendukung Bawaan Laravel
+## 3. Tabel Tambahan Fase 2 (F2-M3)
+
+### 3.1 `budgets`
+`id`, `category_id FK (restrict)`, `period_type VARCHAR(10)` (`monthly` \| `yearly`), `period_key VARCHAR(7)` (`YYYY-MM` \| `YYYY`), `amount BIGINT UNSIGNED`, `notes VARCHAR(300) NULL`, `created_by FK`, `updated_by FK NULL`, `timestamps`.
+- Unik: `(category_id, period_type, period_key)`. Indeks: `(period_type, period_key)`.
+- Realisasi mengecualikan transaksi `void` (`BR-02`) dan transaksi `transfer` (A2).
+
+### 3.2 `app_notifications`
+`id`, `user_id FK (cascade)`, `type VARCHAR(40)`, `severity VARCHAR(15)` (`info` \| `success` \| `warning` \| `danger`), `title VARCHAR(150)`, `message VARCHAR(500)`, `link_url VARCHAR(255) NULL`, `dedupe_key VARCHAR(120) NULL`, `read_at TIMESTAMP NULL`, `created_at TIMESTAMP`.
+- Indeks: `(user_id, read_at, created_at)`, `(user_id, dedupe_key)`.
+
+---
+
+## 4. Tabel Pendukung Bawaan Laravel
 - `password_reset_tokens`, `sessions` (driver sesi `database`), `cache` & `cache_locks`, serta `jobs`, `job_batches`, `failed_jobs` (antrean `database` untuk OCR & pembersihan draf).

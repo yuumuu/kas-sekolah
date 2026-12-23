@@ -29,6 +29,7 @@ class TransactionService
         private readonly LedgerService $ledgerService,
         private readonly AttachmentService $attachmentService,
         private readonly AuditService $auditService,
+        private readonly BudgetService $budgetService,
     ) {}
 
     /**
@@ -205,7 +206,7 @@ class TransactionService
             $this->attachmentService->validateFile($file, $setting);
         }
 
-        return DB::transaction(function () use ($data, $files, $setting, $actor, $ip): Transaction {
+        $transaction = DB::transaction(function () use ($data, $files, $setting, $actor, $ip): Transaction {
             $account = Account::query()->whereKey((int) $data['account_id'])->lockForUpdate()->firstOrFail();
             $category = Category::query()->findOrFail((int) $data['category_id']);
             $fundSource = FundSource::query()->findOrFail((int) $data['fund_source_id']);
@@ -264,6 +265,10 @@ class TransactionService
 
             return $transaction;
         });
+
+        $this->budgetService->evaluateThresholdAlertsForTransaction($transaction);
+
+        return $transaction;
     }
 
     /**
@@ -285,7 +290,7 @@ class TransactionService
     {
         $setting = AppSetting::query()->firstOrFail();
 
-        return DB::transaction(function () use ($scan, $data, $setting, $actor, $ip): Transaction {
+        $transaction = DB::transaction(function () use ($scan, $data, $setting, $actor, $ip): Transaction {
             $account = Account::query()->whereKey((int) $data['account_id'])->lockForUpdate()->firstOrFail();
             $category = Category::query()->findOrFail((int) $data['category_id']);
             $fundSource = FundSource::query()->findOrFail((int) $data['fund_source_id']);
@@ -348,6 +353,10 @@ class TransactionService
 
             return $transaction;
         });
+
+        $this->budgetService->evaluateThresholdAlertsForTransaction($transaction);
+
+        return $transaction;
     }
 
     /**
@@ -380,7 +389,7 @@ class TransactionService
             $this->attachmentService->validateFile($file, $setting);
         }
 
-        return DB::transaction(function () use ($transaction, $data, $newFiles, $removeAttachmentIds, $setting, $actor, $ip): Transaction {
+        $updated = DB::transaction(function () use ($transaction, $data, $newFiles, $removeAttachmentIds, $setting, $actor, $ip): Transaction {
             $newAccountId = (int) $data['account_id'];
             $accountIdsToLock = array_values(array_unique([$transaction->account_id, $newAccountId]));
             sort($accountIdsToLock);
@@ -509,6 +518,10 @@ class TransactionService
 
             return $lockedTransaction;
         });
+
+        $this->budgetService->evaluateThresholdAlertsForTransaction($updated);
+
+        return $updated;
     }
 
     public function void(

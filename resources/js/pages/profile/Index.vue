@@ -386,7 +386,7 @@ function submitPassword() {
                             <Switch
                                 id="pref-sidebar-collapsed"
                                 :model-value="isCollapsed"
-                                label="Lipat sidebar secara bawaan (mode ikon ringkas 60px)"
+                                label="Lipat sidebar secara bawaan"
                                 description="Memberi ruang layar lebih lebar untuk tabel Buku Kas dan layar verifikasi OCR."
                                 @update:model-value="(val) => setCollapsed(val)"
                             />

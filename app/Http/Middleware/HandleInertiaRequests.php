@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\AppSetting;
 use App\Models\SchoolProfile;
+use App\Services\AppNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
@@ -61,6 +62,9 @@ class HandleInertiaRequests extends Middleware
             ],
             'schoolProfile' => $schoolProfile,
             'appSettings' => $appSettings,
+            'notifications' => fn () => $user
+                ? app(AppNotificationService::class)->getHeaderSummary($user)
+                : ['unread_count' => 0, 'recent' => []],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

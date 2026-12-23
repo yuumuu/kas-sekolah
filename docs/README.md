@@ -24,10 +24,10 @@ Indeks seluruh dokumentasi teknis, desain, keputusan arsitektur, dan spesifikasi
 - `docs/runbook.md` *(M5 — Ditunda Sementara)* — Backup/pemulihan, tutup periode, penanganan OCR gagal, pergantian bendahara.
 - `docs/user-guide.md` *(M5 — Ditunda Sementara)* — Panduan bendahara dan pembaca Bahasa Indonesia dengan tangkapan layar.
 
-## Status Fase 2
+## Status Fase 2 (Lengkap)
 - **F2-M1 (Selesai)**: Transfer Antar Akun (`FR-TRX-08`) + Pencarian & Filter Lanjutan Buku Kas (`FR-LED-07`).
 - **F2-M2 (Selesai)**: OCR Item Rinci/Pajak/Diskon (`FR-OCR-12`) + Saran Kategori Berbasis Kata Kunci (`FR-OCR-13`).
-- **F2-M3 (Berikutnya)**: Anggaran vs Realisasi + Notifikasi Sistem (in-app).
+- **F2-M3 (Selesai)**: Anggaran vs Realisasi (Bulanan & Tahunan) + Notifikasi Sistem *In-App*.
 
 ## Catatan Keputusan Arsitektur (ADR)
 1. [ADR-001: Arsitektur Single-Tenant Satu Sekolah](adr/001-single-tenant-satu-sekolah.md)

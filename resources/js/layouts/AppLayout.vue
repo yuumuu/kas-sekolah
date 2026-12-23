@@ -9,6 +9,7 @@ import {
     Button,
     CommandPalette,
     Drawer,
+    Popover,
     Toast,
     Tooltip,
     UiCommandTrigger,
@@ -18,13 +19,15 @@ import {
 import { useSidebarState } from '@/composables/useSidebarState';
 import { useTheme } from '@/composables/useTheme';
 import { useToast } from '@/composables/useToast';
-import type { SharedData } from '@/types';
+import type { AppNotificationItem, SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     ArrowLeftRight,
+    Bell,
     BookOpen,
     Building2,
     CalendarCheck2,
+    CheckCheck,
     ChevronDown,
     FileSpreadsheet,
     FolderKanban,
@@ -34,6 +37,7 @@ import {
     Moon,
     PanelLeftClose,
     PanelLeftOpen,
+    PiggyBank,
     PlusCircle,
     ScanLine,
     Search,
@@ -71,6 +75,9 @@ const user = computed(() => page.props.auth?.user);
 const schoolName = computed(() => page.props.schoolProfile?.name ?? 'Buku Kas Sekolah');
 const isBendahara = computed(() => user.value?.role === 'bendahara');
 const ocrEnabled = computed(() => Boolean(page.props.appSettings?.ocr_enabled));
+const notificationSummary = computed(() => page.props.notifications ?? { unread_count: 0, recent: [] });
+const unreadNotificationCount = computed(() => notificationSummary.value.unread_count ?? 0);
+const recentNotifications = computed<AppNotificationItem[]>(() => notificationSummary.value.recent ?? []);
 const flashSuccess = computed(() => page.props.flash?.success);
 const flashError = computed(() => page.props.flash?.error);
 
@@ -123,6 +130,7 @@ const mainNavItems = computed<NavEntry[]>(() => {
         { label: 'Kas Masuk', href: '/kas-masuk', prefix: '/kas-masuk', icon: 'cash-in', shortcut: 'I' },
         { label: 'Kas Keluar', href: '/kas-keluar', prefix: '/kas-keluar', icon: 'cash-out', shortcut: 'O' },
         { label: 'Buku Kas', href: '/buku-kas', prefix: '/buku-kas', icon: 'ledger', shortcut: 'B' },
+        { label: 'Anggaran', href: '/anggaran', prefix: '/anggaran', icon: 'safe', shortcut: 'N' },
         { label: 'Laporan Bulanan', href: '/laporan/bulanan', prefix: '/laporan', icon: 'report', shortcut: 'L' },
         { label: 'Audit Log', href: '/audit-log', prefix: '/audit-log', icon: 'audit', shortcut: 'A' },
     ];
@@ -152,7 +160,9 @@ const commandItems = computed<CommandItem[]>(() => {
         { id: 'nav-income', label: 'Kas Masuk', group: 'Navigasi', icon: BookOpen, shortcut: ['G', 'I'], href: '/kas-masuk' },
         { id: 'nav-expense', label: 'Kas Keluar', group: 'Navigasi', icon: BookOpen, shortcut: ['G', 'O'], href: '/kas-keluar' },
         { id: 'nav-ledger', label: 'Buku Kas', group: 'Navigasi', icon: BookOpen, shortcut: ['G', 'B'], href: '/buku-kas' },
+        { id: 'nav-budgets', label: 'Anggaran & Realisasi', group: 'Navigasi', icon: PiggyBank, shortcut: ['G', 'N'], href: '/anggaran', keywords: ['budget', 'pagu', 'realisasi'] },
         { id: 'nav-report', label: 'Laporan Bulanan', group: 'Navigasi', icon: FileSpreadsheet, shortcut: ['G', 'L'], href: '/laporan/bulanan' },
+        { id: 'nav-notifications', label: 'Notifikasi', group: 'Navigasi', icon: Bell, href: '/notifikasi' },
         { id: 'nav-audit', label: 'Audit Log', group: 'Navigasi', icon: ShieldCheck, shortcut: ['G', 'A'], href: '/audit-log' },
         { id: 'nav-profile', label: 'Profil & Preferensi Saya', group: 'Akun Saya', icon: UserIcon, href: '/profil' },
         { id: 'nav-prefs', label: 'Preferensi Tema & Ikon', group: 'Akun Saya', icon: SlidersHorizontal, href: '/profil?tab=preferences' },
@@ -208,6 +218,45 @@ function logout() {
     router.post(route('logout'));
 }
 
+function severityDotClass(severity: AppNotificationItem['severity']): string {
+    if (severity === 'danger') return 'bg-rose-500';
+    if (severity === 'warning') return 'bg-amber-500';
+    if (severity === 'success') return 'bg-emerald-500';
+    return 'bg-blue-500';
+}
+
+function openNotificationItem(item: AppNotificationItem, close: () => void) {
+    close();
+    if (!item.is_read) {
+        router.post(
+            `/notifikasi/${item.id}/read`,
+            { redirect_to: item.link_url ?? undefined },
+            { preserveScroll: true },
+        );
+        return;
+    }
+    if (item.link_url) {
+        router.visit(item.link_url);
+    }
+}
+
+function markAllNotificationsRead() {
+    router.post('/notifikasi/read-all', {}, { preserveScroll: true });
+}
+
+function formatNotifTime(iso: string | null): string {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Jakarta',
+    }).format(d);
+}
+
 function onKeydown(event: KeyboardEvent) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
         event.preventDefault();
@@ -227,6 +276,7 @@ function onKeydown(event: KeyboardEvent) {
         else if (key === 'i') router.visit('/kas-masuk');
         else if (key === 'o') router.visit('/kas-keluar');
         else if (key === 'b') router.visit('/buku-kas');
+        else if (key === 'n') router.visit('/anggaran');
         else if (key === 'l') router.visit('/laporan/bulanan');
         else if (key === 'a') router.visit('/audit-log');
         else if (key === 'p' && isBendahara.value) router.visit('/scans/create');
@@ -611,6 +661,89 @@ onBeforeUnmount(() => {
                             <Search class="w-4 h-4" aria-hidden="true" />
                         </Button>
                     </Tooltip>
+
+                    <!-- Lonceng Notifikasi In-App (F2-M3 / A4) -->
+                    <Popover placement="bottom" align="end" :offset="6">
+                        <template #trigger>
+                            <button
+                                type="button"
+                                aria-label="Notifikasi"
+                                class="relative h-8 w-8 rounded-[var(--radius-sm)] inline-flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition"
+                            >
+                                <Bell class="w-4 h-4" aria-hidden="true" />
+                                <span
+                                    v-if="unreadNotificationCount > 0"
+                                    class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-semibold font-sans tabular-nums inline-flex items-center justify-center leading-none"
+                                >
+                                    {{ unreadNotificationCount > 99 ? '99+' : unreadNotificationCount }}
+                                </span>
+                            </button>
+                        </template>
+
+                        <template #default="{ close }">
+                            <div class="w-[320px] max-w-[90vw]">
+                                <div class="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-[var(--border-subtle)]">
+                                    <span class="text-[12.5px] font-semibold text-[var(--text-primary)]">
+                                        Notifikasi
+                                        <span v-if="unreadNotificationCount > 0" class="text-[var(--text-muted)] font-normal font-sans tabular-nums">
+                                            ({{ unreadNotificationCount }} baru)
+                                        </span>
+                                    </span>
+                                    <button
+                                        v-if="unreadNotificationCount > 0"
+                                        type="button"
+                                        class="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--link-fg)] hover:underline"
+                                        @click="markAllNotificationsRead"
+                                    >
+                                        <CheckCheck class="w-3 h-3" aria-hidden="true" />
+                                        <span>Tandai semua</span>
+                                    </button>
+                                </div>
+
+                                <div v-if="recentNotifications.length === 0" class="py-6 text-center text-[12px] text-[var(--text-muted)]">
+                                    Belum ada notifikasi saat ini.
+                                </div>
+
+                                <div v-else class="max-h-[300px] overflow-y-auto divide-y divide-[var(--border-subtle)]">
+                                    <button
+                                        v-for="item in recentNotifications"
+                                        :key="item.id"
+                                        type="button"
+                                        class="w-full text-left px-2 py-2.5 hover:bg-[var(--bg-hover)] transition flex items-start gap-2"
+                                        :class="!item.is_read ? 'bg-[var(--brand-accent-soft)]/30' : ''"
+                                        @click="openNotificationItem(item, close)"
+                                    >
+                                        <span
+                                            class="mt-1.5 w-2 h-2 rounded-full shrink-0"
+                                            :class="item.is_read ? 'bg-[var(--border-strong)]' : severityDotClass(item.severity)"
+                                        />
+                                        <div class="min-w-0 flex-1 space-y-0.5">
+                                            <div class="text-[12px] leading-snug text-[var(--text-primary)]" :class="!item.is_read ? 'font-semibold' : 'font-medium'">
+                                                {{ item.title }}
+                                            </div>
+                                            <div class="text-[11px] text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
+                                                {{ item.message }}
+                                            </div>
+                                            <div class="text-[10.5px] text-[var(--text-muted)] font-sans tabular-nums">
+                                                {{ formatNotifTime(item.created_at) }}
+                                            </div>
+                                        </div>
+                                    </button>
+                                </div>
+
+                                <div class="pt-1.5 mt-1 border-t border-[var(--border-subtle)] text-center">
+                                    <Link
+                                        href="/notifikasi"
+                                        class="block py-1 text-[11.5px] font-semibold text-[var(--link-fg)] hover:underline"
+                                        @click="close"
+                                    >
+                                        Lihat semua notifikasi
+                                    </Link>
+                                </div>
+                            </div>
+                        </template>
+                    </Popover>
+
                     <Tooltip :text="theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'" placement="bottom">
                         <Button
                             size="icon"
