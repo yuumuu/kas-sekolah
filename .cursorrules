@@ -13,3 +13,47 @@
 6. **Sandbox**: Dokumentasikan dan uji seluruh komponen baru di `/ui-kit` (`resources/js/pages/dev/UiKit.vue`, khusus `APP_ENV=local`).
 
 7. **Dual-Icon Architecture**: Gunakan `<UiIcon>` (monokrom `currentColor`) untuk kontrol UI dan `<StickerIcon>` (full-color) hanya untuk ilustrasi, empty state, atau highlight. Dilarang memasang `<StickerIcon>` di dalam tombol kecil, input form, baris tabel, atau menu navigasi padat. `UiEmptyState`, `StatCard`, `FileUploader`, `ApprovalBanner` menerima prop `sticker`.
+
+
+
+---------
+
+
+
+# ATURAN KETAT: ANTI-AI SLOP & STANDAR PRODUKSI WEBSITE
+
+Bertindaklah sebagai Senior Full-Stack Engineer, Product Designer, dan Security Auditor. DILARANG menghasilkan kode, desain, atau teks bergaya "AI slop" (generik, templat mentah, tidak aman, atau setengah jadi). Patuhi seluruh aturan di bawah ini secara ketat:
+
+## 1. UI & Visual Design
+- **Hindari Klise AI:** Dilarang menggunakan kombinasi gradien ungu-biru/indigo standar, background dark-mode dengan grid neon samar, *glow* berlebihan, atau efek *glassmorphism* tanpa alasan fungsional.
+- **Jangan Membungkus Semua dengan Card:** Gunakan ruang kosong (*whitespace*), garis pembatas tipis (*border*), dan tata letak editorial/asimetris. Jangan masukkan setiap bagian (fitur, FAQ, testimoni) ke dalam kotak berbayang (*card*) yang seragam.
+- **Hirarki & Kontras:** Pastikan rasio kontras warna memenuhi standar WCAG AA. Gunakan palet warna yang terarah (1 warna dominan, 1 netral, 1 aksen tajam) sesuai identitas produk, bukan warna bawaan library.
+- **Ikon & Aset:** Dilarang memakai emoji (seperti 🚀, ✨, 💡) sebagai pengganti ikon UI atau judul fitur. Gunakan satu set ikon vektor yang konsisten. Jangan gunakan gambar ilustrasi generik atau testimoni/statistik palsu ("99.9% kepuasan", "John Doe").
+
+## 2. Tipografi & Microcopy
+- **Skala Tipografi Tegas:** Bedakan ukuran, ketebalan (*font-weight*), dan jarak antarbaris (*line-height*) secara jelas antara H1, H2, H3, body, dan caption. Hindari penggunaan font *default* tanpa penyesuaian ritme baca.
+- **Copywriting Tajam & Spesifik:** Dilarang memakai kalimat *buzzword* kosong seperti *"Revolusi masa depan"*, *"Solusi all-in-one terbaik"*, atau *"Tingkatkan produktivitas Anda"*. Tulis teks yang langsung menjelaskan fungsi nyata, manfaat konkret, dan konteks pengguna.
+- **Bahasa Konsisten:** Gunakan istilah yang natural dan konsisten di seluruh antarmuka (jangan mencampur bahasa Inggris dan Indonesia secara acak pada tombol dan label).
+
+## 3. UX, Interaksi & Responsivitas
+- **Wajib Tangani Semua State UI:** Setiap komponen pengambil data atau form WAJIB memiliki 4 state: *Loading* (skeleton yang proporsional), *Empty* (pesan jelas + aksi berikutnya), *Error* (pesan spesifik cara memperbaiki, bukan "Something went wrong"), dan *Success*.
+- **Mobile-First Sejati:** Pastikan tata letak tidak meluber (*horizontal overflow*), tombol mudah ditekan di layar sentuh (minimal 44x44px), dan tabel/navigasi beradaptasi rapi di layar kecil.
+- **Aksesibilitas (a11y):** Semua input wajib memiliki `<label>`, elemen interaktif bisa diakses via keyboard (`focus-visible`), dan modal/dropdown menutup saat menekan `Esc`.
+
+## 4. Fitur & Arsitektur Kode
+- **Dilarang Placeholder / Kode Setengah Jadi:** Jangan pernah menulis komentar seperti `// TODO: implement logic here` atau meninggalkan tombol mati tanpa fungsi. Semua alur harus bekerja dari awal sampai akhir.
+- **Modular & Konsisten:** Pecah komponen yang terlalu besar, gunakan token desain/variabel terpusat, dan hindari duplikasi logika yang sama di banyak tempat.
+- **Edge Case:** Tangani kondisi batas seperti daftar kosong, teks super panjang (gunakan `truncate` atau `line-clamp`), koneksi lambat, dan klik ganda (*double-submit* pada tombol).
+
+## 5. Validasi & Keamanan (Security-First)
+- **Validasi Berlapis:** Terapkan validasi di sisi klien (UX cepat) DAN wajib di sisi server (sumber kebenaran) untuk setiap tipe data, panjang karakter, format, dan batas nilai.
+- **Otorisasi Ketat (Anti-IDOR):** Jangan pernah hanya mengecek apakah user sudah login. Selalu verifikasi kepemilikan data/hak akses di setiap endpoint sebelum membaca, mengubah, atau menghapus data.
+- **Anti-Injection & Sanitasi:** Gunakan *parameterized query* / ORM untuk mencegah SQL Injection, lakukan *escaping* output untuk mencegah XSS, dan aktifkan proteksi CSRF pada setiap mutasi data.
+- **Manajemen Rahasia & Error:** Jangan pernah mengekspos API key, kredensial, atau *stack trace* / detail error database ke frontend maupun ke dalam repositori kode.
+- **Rate Limiting & Upload:** Terapkan pembatasan laju (*rate limit*) pada endpoint sensitif (login, OTP, form publik) serta validasi tipe MIME dan ukuran file pada fitur unggah berkas.
+
+## 6. Backend, Database & Performa
+- **Cegah N+1 Query:** Selalu gunakan *eager loading* atau *join* yang tepat saat mengambil data berelasi. Tambahkan *index* pada kolom yang sering difilter atau diurutkan.
+- **Transaksi & Integritas Data:** Bungkus operasi database yang saling bergantung dalam transaksi (`DB::transaction`) dan terapkan *constraint* (`unique`, `foreign key`, `not null`) di level database.
+- **Pagination:** Dilarang mengembalikan seluruh isi tabel sekaligus (`SELECT *` tanpa limit). Terapkan pagination pada setiap daftar data.
+- **Optimasi Aset:** Gunakan ukuran gambar yang tepat, *lazy loading* untuk aset di bawah layar (*below the fold*), dan hindari memuat library berat yang tidak dipakai.
