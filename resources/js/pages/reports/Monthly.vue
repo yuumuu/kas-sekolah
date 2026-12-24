@@ -125,7 +125,7 @@ function printReport() {
 </script>
 
 <template>
-    <Head :title="`Laporan Bulanan ${report.period_label} — Buku Kas Sekolah`" />
+    <Head :title="`Laporan Bulanan ${report.period_label} · Buku Kas Sekolah`" />
 
     <AppLayout
         title="Laporan Bulanan"
@@ -429,7 +429,7 @@ function printReport() {
                         </table>
                     </div>
                     <p class="text-[11px] text-[#667085]">
-                        Catatan BR-10: Rekap per sumber dana hanya memuat arus masuk dan keluar periode berjalan (tanpa saldo berjalan terpisah).
+                        Catatan: Rekap per sumber dana hanya memuat arus masuk dan keluar periode berjalan (tanpa saldo berjalan terpisah).
                     </p>
                 </section>
 

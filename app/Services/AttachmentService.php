@@ -142,7 +142,7 @@ class AttachmentService
 
         if (! isset(self::ALLOWED_IMAGE_MIMES[$mime])) {
             throw ValidationException::withMessages([
-                $errorKey => "Tipe berkas \"{$file->getClientOriginalName()}\" tidak didukung untuk pindai OCR. Gunakan foto JPG, PNG, atau WebP (FR-OCR-01).",
+                $errorKey => "Tipe berkas \"{$file->getClientOriginalName()}\" tidak didukung untuk pindai kuitansi. Gunakan foto JPG, PNG, atau WebP.",
             ]);
         }
 
@@ -309,13 +309,13 @@ class AttachmentService
                 if ($transaction !== null) {
                     if ($transaction->isVoid()) {
                         throw ValidationException::withMessages([
-                            'attachments' => 'Lampiran pada transaksi yang sudah dibatalkan (void) tidak dapat dihapus (BR-05).',
+                            'attachments' => 'Lampiran pada transaksi yang sudah dibatalkan tidak dapat dihapus.',
                         ]);
                     }
 
                     if ($this->ledgerService->isPeriodClosed($transaction->period())) {
                         throw ValidationException::withMessages([
-                            'attachments' => 'Periode transaksi sudah ditutup sehingga lampiran tidak dapat dihapus (BR-04).',
+                            'attachments' => 'Periode transaksi sudah ditutup sehingga lampiran tidak dapat dihapus.',
                         ]);
                     }
 
@@ -329,7 +329,7 @@ class AttachmentService
 
                         if ($threshold > 0 && $transaction->amount >= $threshold && $remaining < 1) {
                             throw ValidationException::withMessages([
-                                'attachments' => 'Bukti terakhir tidak dapat dihapus karena nominal pengeluaran mencapai ambang wajib bukti (BR-13).',
+                                'attachments' => 'Bukti terakhir tidak dapat dihapus karena nominal pengeluaran mencapai ambang wajib bukti.',
                             ]);
                         }
                     }

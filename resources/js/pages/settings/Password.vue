@@ -36,7 +36,7 @@ function updatePassword() {
 
 <template>
     <AppLayout title="Kata Sandi" icon="settings" :breadcrumbs="breadcrumbItems">
-        <Head title="Kata Sandi — Pengaturan" />
+        <Head title="Kata Sandi · Pengaturan" />
 
         <SettingsLayout>
             <Card variant="bordered" padding="lg">

@@ -175,7 +175,7 @@ const formErrorList = computed(() => {
 </script>
 
 <template>
-    <Head title="Transfer Antar Akun — Buku Kas Sekolah" />
+    <Head title="Transfer Antar Akun · Buku Kas Sekolah" />
 
     <AppLayout
         title="Transfer Antar Akun"
@@ -200,13 +200,13 @@ const formErrorList = computed(() => {
                     </Button>
                 </Link>
             </div>
-            <UiAlert variant="info" title="Cara Kerja Transfer Antar Akun (FR-TRX-08)">
+            <UiAlert variant="info" title="Cara Kerja Transfer Antar Akun">
                 <div class="flex items-start gap-2">
                     <Info class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                     <p>
                         Transfer dicatat otomatis sebagai sepasang transaksi (<strong>Transfer Keluar</strong> dari akun asal dan <strong>Transfer Masuk</strong> ke akun tujuan).
-                        Saldo kedua akun berubah sesuai nominal, namun <strong>tidak menambah</strong> total Kas Masuk/Keluar gabungan sekolah.
-                        Transfer tidak dapat diedit satu sisi; bila perlu koreksi, batalkan (void) lalu buat ulang.
+                        Saldo kedua akun berubah sesuai nominal, namun <strong>tidak menambah</strong> total Kas Masuk atau Kas Keluar gabungan sekolah.
+                        Transfer tidak dapat diubah satu sisi; bila perlu koreksi, batalkan transfer lalu buat ulang.
                     </p>
                 </div>
             </UiAlert>
@@ -262,7 +262,7 @@ const formErrorList = computed(() => {
                                     id="transfer-fund-source"
                                     :model-value="String(form.fund_source_id)"
                                     :options="fundSourceOptions"
-                                    label="Sumber Dana (BR-10)"
+                                    label="Sumber Dana"
                                     placeholder="Pilih sumber dana"
                                     required
                                     :error="form.errors.fund_source_id"
@@ -370,7 +370,7 @@ const formErrorList = computed(() => {
             <UiAlert
                 v-if="cashNegativeWarning"
                 :variant="cashNegativeWarning.policy === 'block' ? 'danger' : 'warning'"
-                :title="cashNegativeWarning.policy === 'block' ? 'Diblokir: Saldo Kas Tunai Negatif (BR-06)' : 'Peringatan: Saldo Kas Tunai Negatif (BR-06)'"
+                :title="cashNegativeWarning.policy === 'block' ? 'Diblokir: Saldo Kas Tunai Negatif' : 'Peringatan: Saldo Kas Tunai Negatif'"
             >
                 {{ cashNegativeWarning.message }}
             </UiAlert>

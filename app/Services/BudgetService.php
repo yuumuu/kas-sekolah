@@ -202,7 +202,7 @@ class BudgetService
         $amount = (int) $data['amount'];
         if ($amount <= 0) {
             throw ValidationException::withMessages([
-                'amount' => 'Nominal anggaran harus bilangan bulat Rupiah lebih dari 0 (BR-01).',
+                'amount' => 'Nominal anggaran harus bilangan bulat Rupiah lebih dari 0.',
             ]);
         }
 

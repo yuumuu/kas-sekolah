@@ -1,53 +1,26 @@
-import { onMounted, ref } from 'vue';
+import { useTheme, type AppearanceMode } from '@/composables/useTheme';
 
-type Appearance = 'light' | 'dark' | 'system';
+type Appearance = AppearanceMode;
 
-export function updateTheme(value: Appearance) {
-    if (value === 'system') {
-        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.classList.toggle('dark', systemTheme === 'dark');
-    } else {
-        document.documentElement.classList.toggle('dark', value === 'dark');
-    }
+export function updateTheme(value: Appearance): void {
+    const { setAppearance } = useTheme();
+    setAppearance(value);
 }
 
-const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-const handleSystemThemeChange = () => {
-    const currentAppearance = localStorage.getItem('appearance') as Appearance | null;
-    updateTheme(currentAppearance || 'system');
-};
-
-export function initializeTheme() {
-    // Initialize theme from saved preference or default to system...
-    const savedAppearance = localStorage.getItem('appearance') as Appearance | null;
-    updateTheme(savedAppearance || 'system');
-
-    // Set up system theme change listener...
-    mediaQuery.addEventListener('change', handleSystemThemeChange);
+export function initializeTheme(): void {
+    useTheme();
 }
 
 export function useAppearance() {
-    const appearance = ref<Appearance>('system');
+    const { appearance, theme, setAppearance } = useTheme();
 
-    onMounted(() => {
-        initializeTheme();
-
-        const savedAppearance = localStorage.getItem('appearance') as Appearance | null;
-
-        if (savedAppearance) {
-            appearance.value = savedAppearance;
-        }
-    });
-
-    function updateAppearance(value: Appearance) {
-        appearance.value = value;
-        localStorage.setItem('appearance', value);
-        updateTheme(value);
+    function updateAppearance(value: Appearance): void {
+        setAppearance(value);
     }
 
     return {
         appearance,
+        theme,
         updateAppearance,
     };
 }

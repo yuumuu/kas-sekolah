@@ -83,7 +83,7 @@ function formatDateTimeWib(iso: string | null): string {
 </script>
 
 <template>
-    <Head title="Notifikasi — Buku Kas Sekolah" />
+    <Head title="Notifikasi · Buku Kas Sekolah" />
 
     <AppLayout
         title="Notifikasi"

@@ -150,7 +150,7 @@ class AccountingPeriodService
         $trimmedReason = trim($reason);
         if ($trimmedReason === '') {
             throw ValidationException::withMessages([
-                'reopen_reason' => 'Alasan pembukaan kembali periode wajib diisi (FR-AUD-02).',
+                'reopen_reason' => 'Alasan pembukaan kembali periode wajib diisi.',
             ]);
         }
 

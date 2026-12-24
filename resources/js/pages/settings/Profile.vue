@@ -41,12 +41,12 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Profil Sekolah — Pengaturan" />
+    <Head title="Profil Sekolah · Pengaturan" />
 
     <SettingsLayout title="Pengaturan · Profil Sekolah" active-tab="profile">
         <form @submit.prevent="submit" class="max-w-2xl space-y-5">
             <div>
-                <h2 class="text-base font-semibold">Profil Sekolah (FR-MST-03)</h2>
+                <h2 class="text-base font-semibold">Profil Sekolah</h2>
                 <p class="text-[12.5px] text-[var(--text-secondary)]">
                     Digunakan sebagai kop dan blok tanda tangan pada laporan bulanan.
                 </p>
@@ -102,7 +102,7 @@ function submit() {
                                 :max-size-mb="2"
                                 accept="image/jpeg,image/png,image/webp"
                                 label="Logo Sekolah (JPG/PNG/WebP, maks 2 MB)"
-                                hint="Gambar diproses ulang untuk menghapus metadata EXIF (NFR-04)."
+                                hint="Gambar dibersihkan secara otomatis untuk menjaga privasi lokasi dan perangkat."
                                 :error="form.errors.logo"
                             />
                         </div>

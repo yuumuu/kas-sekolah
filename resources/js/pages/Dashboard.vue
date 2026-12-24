@@ -12,7 +12,6 @@ import {
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, LedgerRow, SharedData } from '@/types';
 import { formatDateId, formatPeriodLabel, formatRupiah } from '@/utils/format';
-import { getFundSourcePillClass } from '@/utils/transactionRules';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowLeftRight, ArrowRight, Plus, ScanLine } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -111,7 +110,7 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
 </script>
 
 <template>
-    <Head title="Dashboard — Buku Kas Sekolah" />
+    <Head title="Dashboard · Buku Kas Sekolah" />
 
     <AppLayout
         title="Dashboard"
@@ -132,10 +131,10 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-[16px] font-semibold text-[var(--text-primary)]">
-                        Ringkasan Kas — {{ formatPeriodLabel(summary.period) }}
+                        Ringkasan Kas · {{ formatPeriodLabel(summary.period) }}
                     </h1>
                     <p class="text-[12px] text-[var(--text-secondary)]">
-                        Seluruh angka dihitung tunggal oleh LedgerService dan identik dengan Buku Kas ({{ summary.posted_count }} transaksi aktif<span v-if="summary.void_count > 0">, {{ summary.void_count }} batal</span>).
+                        Seluruh angka dihitung langsung dari Buku Kas ({{ summary.posted_count }} transaksi aktif<span v-if="summary.void_count > 0">, {{ summary.void_count }} batal</span>).
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -209,7 +208,7 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 class="text-[13.5px] font-semibold">Grafik Arus Kas</h3>
-                            <p class="text-[11.5px] text-[var(--text-muted)]">Perbandingan penerimaan dan pengeluaran aktif (tanpa transaksi void).</p>
+                            <p class="text-[11.5px] text-[var(--text-muted)]">Perbandingan penerimaan dan pengeluaran aktif (tidak termasuk transaksi batal).</p>
                         </div>
                         <Tabs
                             :model-value="chartMode"
@@ -366,18 +365,17 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                     </template>
 
                     <template #cell-account="{ row }">
-                        <span class="whitespace-nowrap text-[var(--text-secondary)]">{{ asLedgerRow(row).account?.name ?? '—' }}</span>
+                        <span class="whitespace-nowrap text-[var(--text-secondary)]">{{ asLedgerRow(row).account?.name ?? '-' }}</span>
                     </template>
 
                     <template #cell-fund_source="{ row }">
-                        <Badge
+                        <span
                             v-if="asLedgerRow(row).fund_source"
-                            variant="neutral"
-                            size="sm"
-                            :class="getFundSourcePillClass(asLedgerRow(row).fund_source!.name)"
+                            class="inline-flex items-center gap-1.5 whitespace-nowrap text-[12px] text-[var(--text-secondary)]"
                         >
-                            {{ asLedgerRow(row).fund_source!.name }}
-                        </Badge>
+                            <span class="w-1.5 h-1.5 rounded-full bg-[var(--border-strong)] shrink-0" aria-hidden="true" />
+                            <span>{{ asLedgerRow(row).fund_source!.name }}</span>
+                        </span>
                     </template>
 
                     <template #cell-amount="{ row }">

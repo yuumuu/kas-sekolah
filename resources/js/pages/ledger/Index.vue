@@ -15,7 +15,6 @@ import { useTableDensity } from '@/composables/useTableDensity';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, CategoryOption, FundSourceOption, LedgerRow, SharedData } from '@/types';
 import { formatDateId, formatPeriodLabel, formatRupiah } from '@/utils/format';
-import { getFundSourcePillClass } from '@/utils/transactionRules';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowLeftRight, Filter, Paperclip, Plus, RotateCcw, Search } from 'lucide-vue-next';
 import { computed, reactive, ref, watch } from 'vue';
@@ -111,8 +110,8 @@ const fundSourceOptions = computed(() => [
 
 const statusOptions = [
     { value: '', label: 'Semua Status' },
-    { value: 'posted', label: 'Aktif (Posted)' },
-    { value: 'void', label: 'Dibatalkan (Void)' },
+    { value: 'posted', label: 'Aktif' },
+    { value: 'void', label: 'Dibatalkan' },
 ];
 
 const transferOptions = [
@@ -140,7 +139,7 @@ const activeChips = computed<ActiveChip[]>(() => {
         chips.push({ key: 'fund_source_id', label: `Sumber Dana: ${name}` });
     }
     if (props.filters.status) {
-        chips.push({ key: 'status', label: `Status: ${props.filters.status === 'posted' ? 'Aktif' : 'Void'}` });
+        chips.push({ key: 'status', label: `Status: ${props.filters.status === 'posted' ? 'Aktif' : 'Dibatalkan'}` });
     }
     if (props.filters.min_amount !== null && props.filters.min_amount !== undefined && props.filters.min_amount > 0) {
         chips.push({ key: 'min_amount', label: `Min: ${formatRupiah(props.filters.min_amount)}` });
@@ -245,7 +244,7 @@ function resetAdvancedFilters() {
 </script>
 
 <template>
-    <Head :title="`${pageMeta.title} — Buku Kas Sekolah`" />
+    <Head :title="`${pageMeta.title} · Buku Kas Sekolah`" />
 
     <AppLayout
         :title="pageMeta.title"
@@ -447,10 +446,10 @@ function resetAdvancedFilters() {
             class="px-4 py-2 border-b border-[var(--border-default)] bg-[var(--bg-canvas)] space-y-2"
         >
             <UiAlert v-if="mode !== 'all'" variant="info">
-                Catatan Lampiran B (FR-LED-05): Baris {{ mode === 'in' ? 'Kas Keluar' : 'Kas Masuk' }} disembunyikan, namun tetap ikut menghitung kolom <strong>Saldo Berjalan</strong> sehingga angkanya identik dengan Buku Kas.
+                Catatan: Baris {{ mode === 'in' ? 'Kas Keluar' : 'Kas Masuk' }} sedang disembunyikan, namun tetap dihitung pada kolom <strong>Saldo Berjalan</strong> agar angkanya sama dengan Buku Kas.
             </UiAlert>
             <UiAlert v-if="ledger.has_active_filters" variant="info">
-                Filter lanjutan aktif (FR-LED-07): Baris disaring sesuai kriteria, namun kolom <strong>Saldo Berjalan</strong> dan ringkasan periode di bawah tetap dihitung dari seluruh transaksi aktif periode ini.
+                Filter sedang aktif. Daftar transaksi disaring sesuai pilihan Anda, sementara <strong>Saldo Berjalan</strong> dan ringkasan periode di bawah tetap dihitung dari seluruh transaksi aktif periode ini.
             </UiAlert>
         </div>
 
@@ -547,23 +546,26 @@ function resetAdvancedFilters() {
                             </div>
                         </td>
                         <td class="whitespace-nowrap">
-                            <Badge
+                            <span
                                 v-if="row.category"
-                                :variant="row.is_transfer ? 'info' : row.type === 'in' ? 'success' : 'danger'"
-                                size="sm"
+                                class="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--text-primary)]"
                             >
-                                {{ row.category.name }}
-                            </Badge>
+                                <span
+                                    class="w-1.5 h-1.5 rounded-full shrink-0"
+                                    :class="row.is_transfer ? 'bg-blue-500' : row.type === 'in' ? 'bg-emerald-500' : 'bg-rose-500'"
+                                    aria-hidden="true"
+                                />
+                                <span>{{ row.category.name }}</span>
+                            </span>
                         </td>
                         <td class="whitespace-nowrap">
-                            <Badge
+                            <span
                                 v-if="row.fund_source"
-                                variant="neutral"
-                                size="sm"
-                                :class="getFundSourcePillClass(row.fund_source.name)"
+                                class="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--text-secondary)]"
                             >
-                                {{ row.fund_source.name }}
-                            </Badge>
+                                <span class="w-1.5 h-1.5 rounded-full bg-[var(--border-strong)] shrink-0" aria-hidden="true" />
+                                <span>{{ row.fund_source.name }}</span>
+                            </span>
                         </td>
                         <td class="whitespace-nowrap text-[var(--text-secondary)]">
                             <span v-if="row.account" class="inline-flex items-center gap-1.5">
@@ -575,13 +577,16 @@ function resetAdvancedFilters() {
                             </span>
                         </td>
                         <td class="text-center whitespace-nowrap">
-                            <Link v-if="row.attachments_count > 0" :href="`/transactions/${row.id}`">
-                                <Badge variant="brand" size="sm" class="tabular-nums">
-                                    <Paperclip class="w-3 h-3 shrink-0" aria-hidden="true" />
-                                    <span>{{ row.attachments_count }}</span>
-                                </Badge>
+                            <Link
+                                v-if="row.attachments_count > 0"
+                                :href="`/transactions/${row.id}`"
+                                class="inline-flex items-center gap-1 text-[12px] font-medium font-sans tabular-nums text-[var(--link-fg)] hover:underline"
+                                :aria-label="`${row.attachments_count} lampiran bukti`"
+                            >
+                                <Paperclip class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span>{{ row.attachments_count }}</span>
                             </Link>
-                            <span v-else class="text-[var(--text-muted)] text-[11.5px]">—</span>
+                            <span v-else class="text-[var(--text-muted)] text-[11.5px]">-</span>
                         </td>
                         <td
                             class="text-right whitespace-nowrap"
@@ -597,7 +602,7 @@ function resetAdvancedFilters() {
                                 :bold="row.status !== 'void' && !(row.is_transfer && !filters.account_id)"
                                 class="w-full"
                             />
-                            <span v-else class="text-[var(--text-muted)]">—</span>
+                            <span v-else class="text-[var(--text-muted)]">-</span>
                         </td>
                         <td
                             class="text-right whitespace-nowrap"
@@ -613,7 +618,7 @@ function resetAdvancedFilters() {
                                 :bold="row.status !== 'void' && !(row.is_transfer && !filters.account_id)"
                                 class="w-full"
                             />
-                            <span v-else class="text-[var(--text-muted)]">—</span>
+                            <span v-else class="text-[var(--text-muted)]">-</span>
                         </td>
                         <td class="text-right whitespace-nowrap">
                             <AccountingNumber

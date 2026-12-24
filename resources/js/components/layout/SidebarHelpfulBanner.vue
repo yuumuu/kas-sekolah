@@ -30,7 +30,7 @@ const items = computed<BannerItem[]>(() => {
             {
                 id: 'reader-mode',
                 badge: 'Info Akses',
-                text: 'Mode Hanya Lihat aktif. Laporan dan Buku Kas selalu tersaji real-time.',
+                text: 'Mode Hanya Lihat aktif. Laporan dan Buku Kas selalu tersaji langsung sesuai catatan terbaru.',
                 icon: 'reader',
             },
             {

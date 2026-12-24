@@ -159,8 +159,8 @@ class TransactionService
                 if ($risk['is_negative']) {
                     $formattedMin = 'Rp'.number_format($risk['min_balance'], 0, ',', '.');
                     $message = $policy === CashNegativePolicy::Block
-                        ? "Transaksi diblokir karena saldo akun \"{$account->name}\" akan menjadi negatif ({$formattedMin}) sesuai kebijakan pengaturan (BR-06)."
-                        : "Saldo akun \"{$account->name}\" akan menjadi negatif ({$formattedMin}). Pastikan nominal sudah benar sebelum melanjutkan (BR-06).";
+                        ? "Transaksi diblokir karena saldo akun \"{$account->name}\" akan menjadi negatif ({$formattedMin}) sesuai kebijakan pengaturan."
+                        : "Saldo akun \"{$account->name}\" akan menjadi negatif ({$formattedMin}). Pastikan nominal sudah benar sebelum melanjutkan.";
 
                     $cashNegative = [
                         'is_negative' => true,
@@ -225,7 +225,7 @@ class TransactionService
             if ($type === TransactionType::Out && $threshold > 0 && $amount >= $threshold && count($files) === 0) {
                 $formattedThreshold = 'Rp'.number_format($threshold, 0, ',', '.');
                 throw ValidationException::withMessages([
-                    'attachments' => "Bukti transaksi wajib dilampirkan untuk pengeluaran sebesar atau di atas {$formattedThreshold} (BR-13).",
+                    'attachments' => "Bukti transaksi wajib dilampirkan untuk pengeluaran sebesar atau di atas {$formattedThreshold}.",
                 ]);
             }
 
@@ -312,7 +312,7 @@ class TransactionService
             if ($threshold > 0 && $amount >= $threshold && $attachmentCount < 1) {
                 $formattedThreshold = 'Rp'.number_format($threshold, 0, ',', '.');
                 throw ValidationException::withMessages([
-                    'attachments' => "Bukti transaksi wajib dilampirkan untuk pengeluaran sebesar atau di atas {$formattedThreshold} (BR-13).",
+                    'attachments' => "Bukti transaksi wajib dilampirkan untuk pengeluaran sebesar atau di atas {$formattedThreshold}.",
                 ]);
             }
 
@@ -406,13 +406,13 @@ class TransactionService
 
             if ($lockedTransaction->isVoid()) {
                 throw ValidationException::withMessages([
-                    'transaction' => 'Transaksi yang sudah dibatalkan (void) tidak dapat diubah (BR-05).',
+                    'transaction' => 'Transaksi yang sudah dibatalkan tidak dapat diubah.',
                 ]);
             }
 
             if ($lockedTransaction->isTransfer()) {
                 throw ValidationException::withMessages([
-                    'transaction' => 'Transaksi transfer antar akun tidak dapat diubah satu sisi. Batalkan (void) transfer lalu buat transfer baru (FR-TRX-08).',
+                    'transaction' => 'Transaksi transfer antar akun tidak dapat diubah satu sisi. Batalkan transfer lalu buat transfer baru.',
                 ]);
             }
 
@@ -421,8 +421,8 @@ class TransactionService
             $newPeriod = substr($newTrxDate, 0, 7);
 
             // FR-TRX-03 & BR-04: Periode lama dan periode baru harus terbuka.
-            $this->assertPeriodOpen($oldPeriod, 'trx_date', 'Periode asal transaksi sudah ditutup sehingga tidak dapat diubah (BR-04).');
-            $this->assertPeriodOpen($newPeriod, 'trx_date', 'Periode tujuan sudah ditutup sehingga transaksi tidak dapat dipindahkan ke periode tersebut (BR-04).');
+            $this->assertPeriodOpen($oldPeriod, 'trx_date', 'Periode asal transaksi sudah ditutup sehingga tidak dapat diubah.');
+            $this->assertPeriodOpen($newPeriod, 'trx_date', 'Periode tujuan sudah ditutup sehingga transaksi tidak dapat dipindahkan ke periode tersebut.');
 
             $oldAccount = $lockedAccounts->get($lockedTransaction->account_id);
             $newAccount = $lockedAccounts->get($newAccountId);
@@ -460,7 +460,7 @@ class TransactionService
             if ($newType === TransactionType::Out && $threshold > 0 && $newAmount >= $threshold && $remainingCount < 1) {
                 $formattedThreshold = 'Rp'.number_format($threshold, 0, ',', '.');
                 throw ValidationException::withMessages([
-                    'attachments' => "Bukti transaksi wajib tersisa minimal 1 berkas untuk pengeluaran sebesar atau di atas {$formattedThreshold} (BR-13).",
+                    'attachments' => "Bukti transaksi wajib tersisa minimal 1 berkas untuk pengeluaran sebesar atau di atas {$formattedThreshold}.",
                 ]);
             }
 
@@ -534,7 +534,7 @@ class TransactionService
         $trimmedReason = trim($reason);
         if ($trimmedReason === '') {
             throw ValidationException::withMessages([
-                'void_reason' => 'Alasan pembatalan (void) wajib diisi (FR-TRX-04).',
+                'void_reason' => 'Alasan pembatalan wajib diisi.',
             ]);
         }
 
@@ -724,7 +724,7 @@ class TransactionService
     {
         if ($amount <= 0) {
             throw ValidationException::withMessages([
-                'amount' => 'Nominal transaksi harus bilangan bulat Rupiah lebih dari 0 (BR-01).',
+                'amount' => 'Nominal transaksi harus bilangan bulat Rupiah lebih dari 0.',
             ]);
         }
     }
@@ -733,7 +733,7 @@ class TransactionService
     {
         if ($this->ledgerService->isPeriodClosed($period)) {
             throw ValidationException::withMessages([
-                $errorKey => $customMessage ?? "Periode {$period} sudah ditutup. Buka kembali periode terlebih dahulu untuk melakukan perubahan (BR-04).",
+                $errorKey => $customMessage ?? "Periode {$period} sudah ditutup. Buka kembali periode terlebih dahulu untuk melakukan perubahan.",
             ]);
         }
     }
@@ -743,7 +743,7 @@ class TransactionService
         $openingDate = $account->opening_date->format('Y-m-d');
         if ($trxDate < $openingDate) {
             throw ValidationException::withMessages([
-                'trx_date' => "Tanggal transaksi tidak boleh sebelum tanggal saldo awal akun ({$openingDate}) (BR-08).",
+                'trx_date' => "Tanggal transaksi tidak boleh sebelum tanggal saldo awal akun ({$openingDate}).",
             ]);
         }
 
@@ -751,7 +751,7 @@ class TransactionService
             $today = CarbonImmutable::now('Asia/Jakarta')->format('Y-m-d');
             if ($trxDate > $today) {
                 throw ValidationException::withMessages([
-                    'trx_date' => 'Tanggal transaksi tidak boleh di masa depan sesuai pengaturan saat ini (BR-08).',
+                    'trx_date' => 'Tanggal transaksi tidak boleh di masa depan sesuai pengaturan saat ini.',
                 ]);
             }
         }
@@ -780,13 +780,13 @@ class TransactionService
 
         if ($setting->cash_negative_policy === CashNegativePolicy::Block) {
             throw ValidationException::withMessages([
-                'amount' => "Saldo akun \"{$account->name}\" tidak boleh negatif ({$formattedMin}) berdasarkan kebijakan blokir di pengaturan (BR-06).",
+                'amount' => "Saldo akun \"{$account->name}\" tidak boleh negatif ({$formattedMin}) berdasarkan kebijakan blokir di pengaturan.",
             ]);
         }
 
         if (! $confirmed) {
             throw ValidationException::withMessages([
-                'confirm_negative_cash' => "Saldo akun \"{$account->name}\" akan menjadi negatif ({$formattedMin}). Centang konfirmasi untuk tetap menyimpan (BR-06).",
+                'confirm_negative_cash' => "Saldo akun \"{$account->name}\" akan menjadi negatif ({$formattedMin}). Centang konfirmasi untuk tetap menyimpan.",
             ]);
         }
     }

@@ -98,13 +98,13 @@ function toggleActive(user: User) {
 </script>
 
 <template>
-    <Head title="Pengguna & Peran — Pengaturan" />
+    <Head title="Pengguna & Peran · Pengaturan" />
 
     <SettingsLayout title="Pengaturan · Pengguna & Peran" active-tab="users">
         <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-semibold">Pengguna &amp; Peran (FR-AUTH-04)</h2>
+                    <h2 class="text-base font-semibold">Pengguna &amp; Peran</h2>
                     <p class="text-[12.5px] text-[var(--text-secondary)]">
                         Bendahara dapat menambah bendahara cadangan dan akun pembaca (hanya lihat). Registrasi publik dimatikan.
                     </p>
@@ -143,15 +143,20 @@ function toggleActive(user: User) {
                 </template>
 
                 <template #cell-role="{ row }">
-                    <Badge :variant="asUser(row).role === 'bendahara' ? 'info' : 'neutral'" size="sm">
-                        {{ asUser(row).role === 'bendahara' ? 'Bendahara' : 'Pembaca' }}
+                    <Badge v-if="asUser(row).role === 'bendahara'" variant="info" size="sm">
+                        Bendahara
                     </Badge>
+                    <span v-else class="text-[12px] text-[var(--text-secondary)]">Pembaca</span>
                 </template>
 
                 <template #cell-is_active="{ row }">
-                    <Badge :variant="asUser(row).is_active ? 'success' : 'neutral'" size="sm" dot>
-                        {{ asUser(row).is_active ? 'Aktif' : 'Nonaktif' }}
+                    <Badge v-if="!asUser(row).is_active" variant="neutral" size="sm" dot>
+                        Nonaktif
                     </Badge>
+                    <span v-else class="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                        <span>Aktif</span>
+                    </span>
                 </template>
 
                 <template #cell-actions="{ row }">

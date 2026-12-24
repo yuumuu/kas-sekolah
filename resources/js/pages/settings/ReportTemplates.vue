@@ -70,10 +70,10 @@ const toggleItems: Array<{ key: ToggleKey; label: string }> = [
     { key: 'show_logo', label: 'Tampilkan logo sekolah' },
     { key: 'show_opening_balance', label: 'Tampilkan baris saldo awal' },
     { key: 'show_transactions', label: 'Tampilkan tabel rincian transaksi' },
-    { key: 'show_void_transactions', label: 'Tampilkan transaksi batal (void) dicoret' },
+    { key: 'show_void_transactions', label: 'Tampilkan transaksi dibatalkan (dicoret)' },
     { key: 'show_category_recap', label: 'Tampilkan rekap per kategori' },
     { key: 'show_account_recap', label: 'Tampilkan rekap per akun' },
-    { key: 'show_fund_source_recap', label: 'Tampilkan rekap arus per sumber dana (BR-10)' },
+    { key: 'show_fund_source_recap', label: 'Tampilkan rekap arus per sumber dana' },
     { key: 'show_attachment_list', label: 'Tampilkan daftar nomor bukti & lampiran' },
 ];
 
@@ -128,15 +128,15 @@ function confirmDestroy() {
 </script>
 
 <template>
-    <Head title="Template Laporan — Pengaturan" />
+    <Head title="Template Laporan · Pengaturan" />
 
     <SettingsLayout title="Pengaturan · Template Laporan" active-tab="templates">
         <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-semibold">Template Laporan Bulanan (FR-MST-06)</h2>
+                    <h2 class="text-base font-semibold">Template Laporan Bulanan</h2>
                     <p class="text-[12.5px] text-[var(--text-secondary)]">
-                        Template hanya mengatur tampilan dan susunan bagian laporan; angka selalu dihitung dari data transaksi (BR-11).
+                        Template hanya mengatur tampilan dan susunan bagian laporan; angka selalu dihitung langsung dari data transaksi.
                     </p>
                 </div>
                 <Button variant="primary" size="sm" @click="openCreate">
@@ -159,18 +159,25 @@ function confirmDestroy() {
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
                                 <h3 class="text-[14px] font-semibold truncate">{{ item.name }}</h3>
-                                <Badge v-if="item.is_default" variant="success" size="sm">Default</Badge>
+                                <Badge v-if="item.is_default" variant="success" size="sm">Utama</Badge>
                             </div>
                             <p class="text-[12px] text-[var(--text-secondary)] mt-0.5 truncate">{{ item.config.title }}</p>
                         </div>
 
-                        <div class="flex flex-wrap gap-1.5">
-                            <Badge v-if="item.config.show_transactions" variant="neutral" size="sm">Rincian</Badge>
-                            <Badge v-if="item.config.show_category_recap" variant="neutral" size="sm">Kategori</Badge>
-                            <Badge v-if="item.config.show_account_recap" variant="neutral" size="sm">Akun</Badge>
-                            <Badge v-if="item.config.show_fund_source_recap" variant="neutral" size="sm">Sumber Dana</Badge>
-                            <Badge v-if="item.config.show_attachment_list" variant="neutral" size="sm">Daftar Bukti</Badge>
-                            <Badge v-if="item.config.show_void_transactions" variant="warning" size="sm">Termasuk Void</Badge>
+                        <div class="flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--text-muted)]">
+                            <span class="truncate">
+                                Bagian:
+                                {{
+                                    [
+                                        item.config.show_transactions ? 'Rincian' : null,
+                                        item.config.show_category_recap ? 'Kategori' : null,
+                                        item.config.show_account_recap ? 'Akun' : null,
+                                        item.config.show_fund_source_recap ? 'Sumber Dana' : null,
+                                        item.config.show_attachment_list ? 'Daftar Bukti' : null,
+                                    ].filter(Boolean).join(' · ') || 'Ringkasan saja'
+                                }}
+                            </span>
+                            <Badge v-if="item.config.show_void_transactions" variant="warning" size="sm">Termasuk Batal</Badge>
                         </div>
                     </div>
 
@@ -182,7 +189,7 @@ function confirmDestroy() {
                                 variant="secondary"
                                 @click="setDefaultItem(item)"
                             >
-                                Jadikan Default
+                                Jadikan Utama
                             </Button>
                             <Button size="xs" variant="secondary" @click="duplicateItem(item)">Duplikat</Button>
                             <Button size="xs" variant="secondary" @click="openEdit(item)">Ubah</Button>
@@ -277,7 +284,7 @@ function confirmDestroy() {
                     />
 
                     <div class="space-y-1">
-                        <Switch id="tpl-default" v-model="form.is_default" label="Jadikan template default" />
+                        <Switch id="tpl-default" v-model="form.is_default" label="Jadikan template utama" />
                         <p v-if="form.errors.is_default" role="alert" class="text-[12px] text-[var(--danger-fg)]">{{ form.errors.is_default }}</p>
                     </div>
                 </form>

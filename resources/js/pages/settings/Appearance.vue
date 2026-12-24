@@ -31,7 +31,7 @@ function handleIconChange(value: string) {
 
 <template>
     <AppLayout title="Tampilan" icon="settings" :breadcrumbs="breadcrumbItems">
-        <Head title="Tampilan — Pengaturan" />
+        <Head title="Tampilan · Pengaturan" />
 
         <SettingsLayout>
             <Card variant="bordered" padding="lg">

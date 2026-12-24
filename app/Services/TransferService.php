@@ -76,8 +76,8 @@ class TransferService
                     $formattedMin = 'Rp'.number_format($risk['min_balance'], 0, ',', '.');
                     $cashNegative['is_negative'] = true;
                     $cashNegative['message'] = $policy === CashNegativePolicy::Block
-                        ? "Transfer diblokir karena saldo akun \"{$fromAccount->name}\" akan menjadi negatif ({$formattedMin}) sesuai kebijakan pengaturan (BR-06)."
-                        : "Saldo akun \"{$fromAccount->name}\" akan menjadi negatif ({$formattedMin}). Pastikan nominal sudah benar sebelum melanjutkan (BR-06).";
+                        ? "Transfer diblokir karena saldo akun \"{$fromAccount->name}\" akan menjadi negatif ({$formattedMin}) sesuai kebijakan pengaturan."
+                        : "Saldo akun \"{$fromAccount->name}\" akan menjadi negatif ({$formattedMin}). Pastikan nominal sudah benar sebelum melanjutkan.";
                 }
             }
         }
@@ -157,7 +157,7 @@ class TransferService
             $amount = (int) $data['amount'];
             if ($amount <= 0) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Nominal transfer harus bilangan bulat Rupiah lebih dari 0 (BR-01).',
+                    'amount' => 'Nominal transfer harus bilangan bulat Rupiah lebih dari 0.',
                 ]);
             }
 
@@ -165,7 +165,7 @@ class TransferService
             $period = substr($trxDate, 0, 7);
             if ($this->ledgerService->isPeriodClosed($period)) {
                 throw ValidationException::withMessages([
-                    'trx_date' => "Periode {$period} sudah ditutup. Buka kembali periode terlebih dahulu untuk mencatat transfer (BR-04).",
+                    'trx_date' => "Periode {$period} sudah ditutup. Buka kembali periode terlebih dahulu untuk mencatat transfer.",
                 ]);
             }
 
@@ -265,7 +265,7 @@ class TransferService
         $openingDate = $account->opening_date->format('Y-m-d');
         if ($trxDate < $openingDate) {
             throw ValidationException::withMessages([
-                'trx_date' => "Tanggal transfer tidak boleh sebelum tanggal saldo awal akun \"{$account->name}\" ({$openingDate}) (BR-08).",
+                'trx_date' => "Tanggal transfer tidak boleh sebelum tanggal saldo awal akun \"{$account->name}\" ({$openingDate}).",
             ]);
         }
 
@@ -273,7 +273,7 @@ class TransferService
             $today = CarbonImmutable::now('Asia/Jakarta')->format('Y-m-d');
             if ($trxDate > $today) {
                 throw ValidationException::withMessages([
-                    'trx_date' => 'Tanggal transfer tidak boleh di masa depan sesuai pengaturan saat ini (BR-08).',
+                    'trx_date' => 'Tanggal transfer tidak boleh di masa depan sesuai pengaturan saat ini.',
                 ]);
             }
         }
@@ -304,13 +304,13 @@ class TransferService
 
         if ($setting->cash_negative_policy === CashNegativePolicy::Block) {
             throw ValidationException::withMessages([
-                'amount' => "Saldo akun \"{$fromAccount->name}\" tidak boleh negatif ({$formattedMin}) berdasarkan kebijakan blokir di pengaturan (BR-06).",
+                'amount' => "Saldo akun \"{$fromAccount->name}\" tidak boleh negatif ({$formattedMin}) berdasarkan kebijakan blokir di pengaturan.",
             ]);
         }
 
         if (! $confirmed) {
             throw ValidationException::withMessages([
-                'confirm_negative_cash' => "Saldo akun \"{$fromAccount->name}\" akan menjadi negatif ({$formattedMin}). Centang konfirmasi untuk tetap melanjutkan (BR-06).",
+                'confirm_negative_cash' => "Saldo akun \"{$fromAccount->name}\" akan menjadi negatif ({$formattedMin}). Centang konfirmasi untuk tetap melanjutkan.",
             ]);
         }
     }

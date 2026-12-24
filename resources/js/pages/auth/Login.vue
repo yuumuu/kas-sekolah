@@ -22,7 +22,7 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Masuk — Buku Kas Sekolah" />
+    <Head title="Masuk · Buku Kas Sekolah" />
 
     <div class="min-h-screen bg-[var(--bg-sidebar)] px-4 py-10 flex items-center justify-center">
         <div class="w-full max-w-[860px] grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">

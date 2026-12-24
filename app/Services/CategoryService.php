@@ -62,7 +62,7 @@ class CategoryService
 
         if ($newType !== $category->type && $category->isUsed()) {
             throw ValidationException::withMessages([
-                'type' => 'Tipe kategori yang sudah dipakai transaksi tidak dapat diubah (BR-07).',
+                'type' => 'Tipe kategori yang sudah dipakai transaksi tidak dapat diubah.',
             ]);
         }
 
@@ -112,7 +112,7 @@ class CategoryService
         // BR-07: Kategori terpakai hanya boleh dinonaktifkan.
         if ($category->isUsed()) {
             throw ValidationException::withMessages([
-                'category' => 'Kategori yang sudah dipakai tidak dapat dihapus. Silakan nonaktifkan saja (BR-07).',
+                'category' => 'Kategori yang sudah dipakai tidak dapat dihapus. Silakan nonaktifkan saja.',
             ]);
         }
 

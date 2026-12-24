@@ -16,7 +16,7 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Tambah Transaksi — Buku Kas Sekolah" />
+    <Head title="Tambah Transaksi · Buku Kas Sekolah" />
 
     <AppLayout
         title="Tambah Transaksi"

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/kit';
-import { useAppearance } from '@/composables/useAppearance';
-import { useTheme } from '@/composables/useTheme';
+import { useTheme, type AppearanceMode } from '@/composables/useTheme';
 import { Monitor, Moon, Sun } from 'lucide-vue-next';
 
 withDefaults(
@@ -13,24 +12,13 @@ withDefaults(
     },
 );
 
-const { appearance, updateAppearance } = useAppearance();
-const { setTheme } = useTheme();
+const { appearance, setAppearance } = useTheme();
 
-const tabs = [
+const tabs: ReadonlyArray<{ value: AppearanceMode; Icon: typeof Sun; label: string }> = [
     { value: 'light', Icon: Sun, label: 'Terang' },
     { value: 'dark', Icon: Moon, label: 'Gelap' },
     { value: 'system', Icon: Monitor, label: 'Sistem' },
-] as const;
-
-function selectMode(value: 'light' | 'dark' | 'system') {
-    updateAppearance(value);
-    if (value === 'light' || value === 'dark') {
-        setTheme(value);
-    } else if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        setTheme(prefersDark ? 'dark' : 'light');
-    }
-}
+];
 </script>
 
 <template>
@@ -44,7 +32,7 @@ function selectMode(value: 'light' | 'dark' | 'system') {
             size="sm"
             :variant="appearance === value ? 'secondary' : 'ghost'"
             :class="appearance === value ? 'shadow-attio-xs !text-[var(--text-primary)]' : ''"
-            @click="selectMode(value)"
+            @click="setAppearance(value)"
         >
             <template #icon-left>
                 <component :is="Icon" class="w-3.5 h-3.5" aria-hidden="true" />

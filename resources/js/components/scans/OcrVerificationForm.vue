@@ -306,15 +306,15 @@ function handleDiscardConfirmed() {
 <template>
     <div class="space-y-3">
         <!-- Banner Status Kontekstual -->
-        <UiAlert v-if="isFailed" variant="danger" title="OCR gagal membaca kuitansi (FR-OCR-10)">
+        <UiAlert v-if="isFailed" variant="danger" title="OCR gagal membaca kuitansi">
             {{ scan.error || 'Terjadi gangguan saat memproses gambar. Silakan isi rincian transaksi secara manual dengan mencocokkan foto terlampir.' }}
         </UiAlert>
 
-        <UiAlert v-else-if="isManualEngine" variant="info" title="Mode manual aktif (FR-OCR-15)">
-            Fitur OCR otomatis sedang dinonaktifkan di pengaturan. Foto tetap tersimpan sebagai bukti — silakan isi rincian transaksi secara manual.
+        <UiAlert v-else-if="isManualEngine" variant="info" title="Mode manual aktif">
+            Fitur pembacaan otomatis sedang dinonaktifkan di pengaturan. Foto tetap tersimpan sebagai bukti, silakan isi rincian transaksi secara manual.
         </UiAlert>
 
-        <UiAlert v-else variant="warning" title="Draf perlu diperiksa bendahara (BR-03)">
+        <UiAlert v-else variant="warning" title="Draf perlu diperiksa bendahara">
             Draf ini belum memengaruhi saldo Buku Kas sampai Anda mencocokkan seluruh angka dengan foto bukti, mencentang konfirmasi, lalu menyimpan.
         </UiAlert>
 
@@ -322,7 +322,7 @@ function handleDiscardConfirmed() {
             <div class="flex items-start gap-2">
                 <FileWarning class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                    <strong v-if="isHandwrittenSelected">Kuitansi tulis tangan terdeteksi (FR-OCR-16).</strong>
+                    <strong v-if="isHandwrittenSelected">Kuitansi tulis tangan terdeteksi.</strong>
                     <strong v-else>Keyakinan pembacaan terbatas.</strong>
                     Disarankan memeriksa dan mengetik ulang nominal, tanggal, serta nama toko secara langsung dari foto fisik.
                 </span>
@@ -330,10 +330,10 @@ function handleDiscardConfirmed() {
         </UiAlert>
 
         <UiAlert v-if="!isManualEngine && !isFailed && result?.keyword_warning" variant="warning">
-            Dokumen tidak memuat kata kunci kuitansi umum seperti "total", "tunai", atau "jumlah" (FR-OCR-06). Pastikan foto yang diunggah benar-benar bukti pembayaran.
+            Dokumen tidak memuat kata kunci kuitansi umum seperti "total", "tunai", atau "jumlah". Pastikan foto yang diunggah benar-benar bukti pembayaran.
         </UiAlert>
 
-        <UiAlert v-if="initialHashDuplicates.length > 0" variant="warning" title="Peringatan potensi duplikat foto (FR-TRX-07)">
+        <UiAlert v-if="initialHashDuplicates.length > 0" variant="warning" title="Peringatan kemungkinan duplikat foto">
             <p class="mb-1">Berkas foto ini identik dengan bukti pada transaksi yang sudah tercatat:</p>
             <ul class="list-disc pl-4 space-y-0.5 text-[12px]">
                 <li v-for="dup in initialHashDuplicates" :key="dup.transaction_id">
@@ -359,15 +359,9 @@ function handleDiscardConfirmed() {
                         </h2>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <Badge v-if="scan.engine" variant="neutral" size="sm">
-                            {{ scan.engine }}{{ scan.engine_version ? ` · ${scan.engine_version}` : '' }}
-                        </Badge>
                         <Badge v-if="isHandwrittenSelected" variant="warning" size="sm">
                             Tulis Tangan
                         </Badge>
-                        <span v-if="scan.processing_ms !== null" class="text-[11px] text-[var(--text-muted)] font-sans tabular-nums">
-                            {{ scan.processing_ms }} ms
-                        </span>
                     </div>
                 </div>
             </template>
@@ -406,12 +400,18 @@ function handleDiscardConfirmed() {
                                 Tanggal Kuitansi <span class="text-[var(--danger-fg)]">*</span>
                             </label>
                             <Badge
-                                v-if="confidencePercent('date') !== null"
-                                :variant="isLowConfidence('date') ? 'warning' : 'success'"
+                                v-if="confidencePercent('date') !== null && isLowConfidence('date')"
+                                variant="warning"
                                 size="sm"
                             >
-                                {{ isLowConfidence('date') ? 'Perlu cek' : 'Yakin' }} {{ confidencePercent('date') }}%
+                                Perlu cek {{ confidencePercent('date') }}%
                             </Badge>
+                            <span
+                                v-else-if="confidencePercent('date') !== null"
+                                class="text-[11px] font-medium font-sans tabular-nums text-[var(--in-fg)]"
+                            >
+                                Yakin {{ confidencePercent('date') }}%
+                            </span>
                         </div>
                         <DatePicker
                             id="ocr-date"
@@ -433,12 +433,18 @@ function handleDiscardConfirmed() {
                                 Total Pengeluaran (Rp) <span class="text-[var(--danger-fg)]">*</span>
                             </label>
                             <Badge
-                                v-if="confidencePercent('total') !== null"
-                                :variant="isLowConfidence('total') ? 'warning' : 'success'"
+                                v-if="confidencePercent('total') !== null && isLowConfidence('total')"
+                                variant="warning"
                                 size="sm"
                             >
-                                {{ isLowConfidence('total') ? 'Perlu cek' : 'Yakin' }} {{ confidencePercent('total') }}%
+                                Perlu cek {{ confidencePercent('total') }}%
                             </Badge>
+                            <span
+                                v-else-if="confidencePercent('total') !== null"
+                                class="text-[11px] font-medium font-sans tabular-nums text-[var(--in-fg)]"
+                            >
+                                Yakin {{ confidencePercent('total') }}%
+                            </span>
                         </div>
                         <CurrencyInput
                             id="ocr-amount"
@@ -460,12 +466,18 @@ function handleDiscardConfirmed() {
                             Toko / Penerima
                         </label>
                         <Badge
-                            v-if="confidencePercent('vendor') !== null"
-                            :variant="isLowConfidence('vendor') ? 'warning' : 'success'"
+                            v-if="confidencePercent('vendor') !== null && isLowConfidence('vendor')"
+                            variant="warning"
                             size="sm"
                         >
-                            {{ isLowConfidence('vendor') ? 'Perlu cek' : 'Yakin' }} {{ confidencePercent('vendor') }}%
+                            Perlu cek {{ confidencePercent('vendor') }}%
                         </Badge>
+                        <span
+                            v-else-if="confidencePercent('vendor') !== null"
+                            class="text-[11px] font-medium font-sans tabular-nums text-[var(--in-fg)]"
+                        >
+                            Yakin {{ confidencePercent('vendor') }}%
+                        </span>
                     </div>
                     <Input
                         id="ocr-vendor"
@@ -500,7 +512,7 @@ function handleDiscardConfirmed() {
                         id="ocr-fund"
                         :model-value="String(form.fund_source_id)"
                         :options="fundSourceOptions"
-                        label="Sumber Dana (BR-10)"
+                        label="Sumber Dana"
                         required
                         :error="form.errors.fund_source_id"
                         @update:model-value="(val) => (form.fund_source_id = val === '' ? '' : Number(val))"
@@ -570,7 +582,7 @@ function handleDiscardConfirmed() {
                     <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-sidebar)]">
                         <div class="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--text-primary)]">
                             <ListChecks class="w-3.5 h-3.5 text-[var(--brand-accent)]" aria-hidden="true" />
-                            <span>Rincian Item, Diskon &amp; Pajak (FR-OCR-12)</span>
+                            <span>Rincian Item, Diskon &amp; Pajak</span>
                             <Badge v-if="hasTotalMismatch" variant="warning" size="sm">
                                 Selisih dengan total form
                             </Badge>
@@ -602,11 +614,11 @@ function handleDiscardConfirmed() {
                                     <td class="px-2 py-1.5 text-right font-sans tabular-nums text-[var(--text-secondary)]">{{ item.qty }}</td>
                                     <td class="px-2 py-1.5 text-right whitespace-nowrap">
                                         <AccountingNumber v-if="item.unit_price !== null" :value="item.unit_price" class="w-full" />
-                                        <span v-else class="text-[var(--text-muted)]">—</span>
+                                        <span v-else class="text-[var(--text-muted)]">-</span>
                                     </td>
                                     <td class="px-3 py-1.5 text-right whitespace-nowrap">
                                         <AccountingNumber v-if="item.subtotal !== null" :value="item.subtotal" bold class="w-full" />
-                                        <span v-else class="text-[var(--text-muted)]">—</span>
+                                        <span v-else class="text-[var(--text-muted)]">-</span>
                                     </td>
                                 </tr>
                             </tbody>
@@ -660,17 +672,17 @@ function handleDiscardConfirmed() {
                     />
                 </div>
 
-                <!-- Kotak Konfirmasi Wajib (FR-OCR-08) -->
+                <!-- Kotak Konfirmasi Wajib -->
                 <div class="rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-sidebar)] p-3.5 space-y-2">
                     <Checkbox
                         id="ocr-verified-checkbox"
                         v-model="form.verified_checkbox"
                         label="Saya sudah mencocokkan draf dengan bukti fisik / foto kuitansi"
-                        description="Mengubah kolom mana pun di atas akan mereset centang ini agar setiap perubahan selalu diverifikasi ulang (FR-OCR-08)."
+                        description="Mengubah kolom mana pun di atas akan mereset centang ini agar setiap perubahan selalu diperiksa ulang."
                     />
                     <p v-if="resetNotice" role="status" class="flex items-center gap-1.5 text-[12px] text-[var(--warn-fg)] font-medium">
                         <AlertTriangle class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>Ada perubahan data — centang konfirmasi telah direset. Silakan periksa dan centang ulang.</span>
+                        <span>Ada perubahan data, centang konfirmasi telah direset. Silakan periksa dan centang ulang.</span>
                     </p>
                     <p v-if="form.errors.verified_checkbox" role="alert" class="text-[12px] text-[var(--danger-fg)]">
                         {{ form.errors.verified_checkbox }}
@@ -719,11 +731,11 @@ function handleDiscardConfirmed() {
             @close="warningModalOpen = false"
         >
             <div class="space-y-3">
-                <UiAlert v-if="cashNegativeWarning" :variant="cashNegativeWarning.policy === 'block' ? 'danger' : 'warning'" title="Peringatan Saldo Kas Tunai Negatif (BR-06)">
+                <UiAlert v-if="cashNegativeWarning" :variant="cashNegativeWarning.policy === 'block' ? 'danger' : 'warning'" title="Peringatan Saldo Kas Tunai Negatif">
                     {{ cashNegativeWarning.message }}
                 </UiAlert>
 
-                <UiAlert v-if="duplicateWarnings.length > 0" variant="warning" title="Potensi Transaksi Duplikat (FR-TRX-07)">
+                <UiAlert v-if="duplicateWarnings.length > 0" variant="warning" title="Kemungkinan Transaksi Ganda">
                     <ul class="list-disc pl-4 space-y-1 text-[12.5px]">
                         <li v-for="dup in duplicateWarnings" :key="`${dup.match_type}-${dup.transaction_id}`">
                             {{ dup.reason }} ({{ formatDateId(dup.trx_date) }} ·

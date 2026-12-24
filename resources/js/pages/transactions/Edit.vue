@@ -29,7 +29,7 @@ defineProps<{
 </script>
 
 <template>
-    <Head :title="`Ubah Transaksi #${transaction.id} — Buku Kas Sekolah`" />
+    <Head :title="`Ubah Transaksi #${transaction.id} · Buku Kas Sekolah`" />
 
     <AppLayout
         :title="`Ubah Transaksi #${transaction.id}`"

@@ -70,14 +70,14 @@ const iconPackCards: Array<{
 }> = [
     {
         value: 'sticker',
-        label: 'Sticker (Default)',
+        label: 'Stiker (Bawaan)',
         description: 'Hangat dan ramah untuk navigasi harian bendahara.',
         license: 'MIT',
     },
     {
         value: 'solar',
         label: 'Solar Bold Duotone',
-        description: 'Dua nada tegas bergaya dashboard finansial modern.',
+        description: 'Dua nada tegas bergaya tampilan keuangan modern.',
         license: 'CC BY 4.0 · 480 Design',
     },
     {
@@ -95,19 +95,19 @@ const iconPackCards: Array<{
 ];
 
 const densityTabs = [
-    { key: 'compact', label: 'Compact (Lebih Banyak Baris)' },
-    { key: 'comfortable', label: 'Comfortable (Lebih Lega)' },
+    { key: 'compact', label: 'Padat (Lebih Banyak Baris)' },
+    { key: 'comfortable', label: 'Lega (Jarak Lebih Luas)' },
 ];
 
 const shortcutItems = [
-    { label: 'Buka pencarian cepat (Command Palette)', keys: ['Ctrl', 'K'] },
+    { label: 'Buka pencarian cepat', keys: ['Ctrl', 'K'] },
     { label: 'Lipat / perluas sidebar', keys: ['Ctrl', 'B'] },
     { label: 'Ke Dashboard', keys: ['G', 'D'] },
     { label: 'Ke Kas Masuk', keys: ['G', 'I'] },
     { label: 'Ke Kas Keluar', keys: ['G', 'O'] },
     { label: 'Ke Buku Kas', keys: ['G', 'B'] },
     { label: 'Ke Laporan Bulanan', keys: ['G', 'L'] },
-    { label: 'Ke Audit Log', keys: ['G', 'A'] },
+    { label: 'Ke Riwayat Aktivitas', keys: ['G', 'A'] },
     { label: 'Pindai Kuitansi (Bendahara)', keys: ['G', 'P'] },
     { label: 'Pengaturan Sekolah (Bendahara)', keys: ['G', 'S'] },
 ];
@@ -151,7 +151,7 @@ function submitPassword() {
 </script>
 
 <template>
-    <Head title="Profil & Preferensi — Buku Kas Sekolah" />
+    <Head title="Profil & Preferensi · Buku Kas Sekolah" />
 
     <AppLayout
         title="Profil & Preferensi"
@@ -226,7 +226,7 @@ function submitPassword() {
                         <div class="flex items-start gap-2">
                             <ShieldCheck class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                             <span>
-                                Untuk menjaga jejak audit kas sekolah, akun tidak dapat dihapus sendiri dari halaman ini. Hubungi bendahara utama bila perlu menonaktifkan akun (FR-AUTH-08).
+                                Untuk menjaga jejak audit kas sekolah, akun tidak dapat dihapus sendiri dari halaman ini. Hubungi bendahara utama bila perlu menonaktifkan akun.
                             </span>
                         </div>
                     </UiAlert>
@@ -318,7 +318,7 @@ function submitPassword() {
                         </div>
 
                         <div class="space-y-2.5">
-                            <div class="text-[12.5px] font-medium text-[var(--text-secondary)]">Paket Ikon Navigasi (@icons-d2/vue)</div>
+                            <div class="text-[12.5px] font-medium text-[var(--text-secondary)]">Paket Ikon Navigasi</div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <button
                                     v-for="pack in iconPackCards"

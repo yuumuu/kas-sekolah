@@ -132,7 +132,7 @@ const mainNavItems = computed<NavEntry[]>(() => {
         { label: 'Buku Kas', href: '/buku-kas', prefix: '/buku-kas', icon: 'ledger', shortcut: 'B' },
         { label: 'Anggaran', href: '/anggaran', prefix: '/anggaran', icon: 'safe', shortcut: 'N' },
         { label: 'Laporan Bulanan', href: '/laporan/bulanan', prefix: '/laporan', icon: 'report', shortcut: 'L' },
-        { label: 'Audit Log', href: '/audit-log', prefix: '/audit-log', icon: 'audit', shortcut: 'A' },
+        { label: 'Riwayat Aktivitas', href: '/audit-log', prefix: '/audit-log', icon: 'audit', shortcut: 'A' },
     ];
     if (isBendahara.value) {
         base.push({ label: 'Pindai Kuitansi', href: '/scans/create', prefix: '/scans', icon: 'scan', shortcut: 'P' });
@@ -163,7 +163,7 @@ const commandItems = computed<CommandItem[]>(() => {
         { id: 'nav-budgets', label: 'Anggaran & Realisasi', group: 'Navigasi', icon: PiggyBank, shortcut: ['G', 'N'], href: '/anggaran', keywords: ['budget', 'pagu', 'realisasi'] },
         { id: 'nav-report', label: 'Laporan Bulanan', group: 'Navigasi', icon: FileSpreadsheet, shortcut: ['G', 'L'], href: '/laporan/bulanan' },
         { id: 'nav-notifications', label: 'Notifikasi', group: 'Navigasi', icon: Bell, href: '/notifikasi' },
-        { id: 'nav-audit', label: 'Audit Log', group: 'Navigasi', icon: ShieldCheck, shortcut: ['G', 'A'], href: '/audit-log' },
+        { id: 'nav-audit', label: 'Riwayat Aktivitas', group: 'Navigasi', icon: ShieldCheck, shortcut: ['G', 'A'], href: '/audit-log' },
         { id: 'nav-profile', label: 'Profil & Preferensi Saya', group: 'Akun Saya', icon: UserIcon, href: '/profil' },
         { id: 'nav-prefs', label: 'Preferensi Tema & Ikon', group: 'Akun Saya', icon: SlidersHorizontal, href: '/profil?tab=preferences' },
     ];
@@ -744,7 +744,7 @@ onBeforeUnmount(() => {
                         </template>
                     </Popover>
 
-                    <Tooltip :text="theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'" placement="bottom">
+                    <Tooltip :text="theme === 'dark' ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'" placement="bottom">
                         <Button
                             size="icon"
                             variant="ghost"

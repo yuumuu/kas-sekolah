@@ -159,7 +159,7 @@ function confirmDelete() {
 </script>
 
 <template>
-    <Head :title="`Anggaran & Realisasi ${summary.period_label} — Buku Kas Sekolah`" />
+    <Head :title="`Anggaran & Realisasi ${summary.period_label} · Buku Kas Sekolah`" />
 
     <AppLayout
         title="Anggaran & Realisasi"
@@ -171,10 +171,10 @@ function confirmDelete() {
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-[16px] font-semibold text-[var(--text-primary)]">
-                        Anggaran vs Realisasi — {{ summary.period_label }}
+                        Anggaran vs Realisasi · {{ summary.period_label }}
                     </h1>
                     <p class="text-[12.5px] text-[var(--text-secondary)]">
-                        Realisasi dihitung dari transaksi pengeluaran aktif (tanpa void &amp; tanpa transfer antar akun).
+                        Realisasi dihitung dari pengeluaran aktif (tidak termasuk transaksi batal dan transfer antar akun).
                     </p>
                 </div>
 

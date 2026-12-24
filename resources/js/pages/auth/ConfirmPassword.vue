@@ -16,7 +16,7 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Konfirmasi Kata Sandi — Buku Kas Sekolah" />
+    <Head title="Konfirmasi Kata Sandi · Buku Kas Sekolah" />
 
     <div class="min-h-screen bg-[var(--bg-sidebar)] px-4 py-10 flex items-center justify-center">
         <Card class="w-full max-w-[400px] !p-3">

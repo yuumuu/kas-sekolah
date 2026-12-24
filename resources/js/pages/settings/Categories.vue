@@ -131,7 +131,7 @@ function confirmDestroy() {
 </script>
 
 <template>
-    <Head title="Kategori — Data Master" />
+    <Head title="Kategori · Data Master" />
 
     <AppLayout
         title="Kategori"
@@ -141,9 +141,9 @@ function confirmDestroy() {
         <div class="p-4 md:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 class="text-base font-semibold">Kategori Transaksi (FR-MST-02)</h1>
+                    <h1 class="text-base font-semibold">Kategori Transaksi</h1>
                     <p class="text-[12.5px] text-[var(--text-secondary)]">
-                        Kategori yang sudah terpakai tidak dapat dihapus, hanya dapat dinonaktifkan (BR-07).
+                        Kategori yang sudah terpakai tidak dapat dihapus, hanya dapat dinonaktifkan.
                     </p>
                 </div>
                 <Button variant="primary" size="sm" @click="openCreate">
@@ -179,38 +179,33 @@ function confirmDestroy() {
                 </template>
 
                 <template #cell-type="{ row }">
-                    <Badge :variant="asCategory(row).type === 'in' ? 'success' : 'danger'" size="sm">
-                        {{ asCategory(row).type === 'in' ? 'Kas Masuk' : 'Kas Keluar' }}
-                    </Badge>
+                    <span class="inline-flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap" :class="asCategory(row).type === 'in' ? 'text-[var(--in-fg)]' : 'text-[var(--out-fg)]'">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="asCategory(row).type === 'in' ? 'bg-emerald-500' : 'bg-rose-500'" aria-hidden="true" />
+                        <span>{{ asCategory(row).type === 'in' ? 'Kas Masuk' : 'Kas Keluar' }}</span>
+                    </span>
                 </template>
 
                 <template #cell-keywords="{ row }">
-                    <div
+                    <span
                         v-if="keywordPreview(asCategory(row).keywords).shown.length > 0"
-                        class="flex flex-wrap items-center gap-1"
+                        class="text-[12px] text-[var(--text-secondary)]"
                     >
-                        <Badge
-                            v-for="kw in keywordPreview(asCategory(row).keywords).shown"
-                            :key="kw"
-                            variant="neutral"
-                            size="sm"
-                        >
-                            {{ kw }}
-                        </Badge>
-                        <span
+                        {{ keywordPreview(asCategory(row).keywords).shown.join(', ') }}<span
                             v-if="keywordPreview(asCategory(row).keywords).extra > 0"
-                            class="text-[11px] text-[var(--text-muted)] font-sans tabular-nums"
-                        >
-                            +{{ keywordPreview(asCategory(row).keywords).extra }}
-                        </span>
-                    </div>
-                    <span v-else class="text-[var(--text-muted)]">—</span>
+                            class="text-[var(--text-muted)] font-sans tabular-nums"
+                        >, +{{ keywordPreview(asCategory(row).keywords).extra }}</span>
+                    </span>
+                    <span v-else class="text-[var(--text-muted)]">-</span>
                 </template>
 
                 <template #cell-is_active="{ row }">
-                    <Badge :variant="asCategory(row).is_active ? 'success' : 'neutral'" size="sm" dot>
-                        {{ asCategory(row).is_active ? 'Aktif' : 'Nonaktif' }}
+                    <Badge v-if="!asCategory(row).is_active" variant="neutral" size="sm" dot>
+                        Nonaktif
                     </Badge>
+                    <span v-else class="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                        <span>Aktif</span>
+                    </span>
                 </template>
 
                 <template #cell-actions="{ row }">
@@ -258,7 +253,7 @@ function confirmDestroy() {
                         label="Kata Kunci Saran OCR (Opsional)"
                         :maxlength="500"
                         placeholder="atk, kertas, hvs, spidol"
-                        hint="Pisahkan dengan koma. Digunakan untuk menyarankan kategori otomatis saat verifikasi hasil pindai kuitansi (FR-OCR-13)."
+                        hint="Pisahkan dengan koma. Digunakan untuk menyarankan kategori otomatis saat memeriksa hasil pindai kuitansi."
                         :error="form.errors.keywords"
                     />
                     <Switch id="cat-active" v-model="form.is_active" label="Kategori aktif" />

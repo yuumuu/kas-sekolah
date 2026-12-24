@@ -285,7 +285,7 @@ const formErrorList = computed(() => {
         <UiAlert
             v-if="isPeriodClosed"
             variant="warning"
-            title="Periode transaksi ini sudah ditutup (BR-04)"
+            title="Periode transaksi ini sudah ditutup"
         >
             <div class="flex items-start gap-2">
                 <Lock class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -400,7 +400,7 @@ const formErrorList = computed(() => {
                                 id="trx-fund"
                                 :model-value="String(form.fund_source_id)"
                                 :options="fundSourceOptions"
-                                label="Sumber Dana (BR-10)"
+                                label="Sumber Dana"
                                 placeholder="Pilih sumber dana..."
                                 required
                                 :disabled="isPeriodClosed"
@@ -410,7 +410,7 @@ const formErrorList = computed(() => {
                         </div>
 
                         <UiAlert v-if="showSppHint" variant="info">
-                            Catatan BR-14: Penerimaan SPP dicatat agregat per hari sebagai kas masuk biasa (bukan per siswa).
+                            Catatan: Penerimaan SPP dicatat sekaligus per hari sebagai kas masuk biasa (tidak dirinci per siswa).
                         </UiAlert>
 
                         <Input
@@ -528,7 +528,7 @@ const formErrorList = computed(() => {
                 <UiAlert
                     v-if="duplicateWarnings.length > 0"
                     variant="warning"
-                    title="Potensi Duplikat Terdeteksi (FR-TRX-07 — Tidak Memblokir)"
+                    title="Kemungkinan Transaksi Ganda (Tidak Memblokir)"
                 >
                     <ul class="space-y-1.5 mt-1">
                         <li
@@ -538,7 +538,7 @@ const formErrorList = computed(() => {
                         >
                             <div class="font-medium">{{ dup.reason }}</div>
                             <div class="text-[11.5px] opacity-90 font-sans tabular-nums">
-                                {{ formatDateId(dup.trx_date) }} · {{ formatRupiah(dup.amount) }} · {{ dup.counterparty || '—' }} · {{ dup.description }}
+                                {{ formatDateId(dup.trx_date) }} · {{ formatRupiah(dup.amount) }} · {{ dup.counterparty || '-' }} · {{ dup.description }}
                             </div>
                         </li>
                     </ul>
@@ -547,7 +547,7 @@ const formErrorList = computed(() => {
                 <UiAlert
                     v-if="cashNegativeWarning"
                     :variant="cashNegativeWarning.policy === 'block' ? 'danger' : 'warning'"
-                    :title="cashNegativeWarning.policy === 'block' ? 'Diblokir: Saldo Kas Tunai Negatif (BR-06)' : 'Peringatan: Saldo Kas Tunai Negatif (BR-06)'"
+                    :title="cashNegativeWarning.policy === 'block' ? 'Diblokir: Saldo Kas Tunai Negatif' : 'Peringatan: Saldo Kas Tunai Negatif'"
                 >
                     {{ cashNegativeWarning.message }}
                 </UiAlert>

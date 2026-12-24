@@ -106,7 +106,7 @@ async function processCandidateFiles(files: File[]) {
     const errors: string[] = [];
 
     if (files.length > remainingSlots.value) {
-        errors.push(`Maksimal ${maxPhotos.value} foto per scan. Hanya ${remainingSlots.value} foto pertama yang ditambahkan (FR-OCR-01).`);
+        errors.push(`Maksimal ${maxPhotos.value} foto per pindai. Hanya ${remainingSlots.value} foto pertama yang ditambahkan.`);
     }
 
     const candidates = files.slice(0, remainingSlots.value);
@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <Head title="Pindai Kuitansi — Buku Kas Sekolah" />
+    <Head title="Pindai Kuitansi · Buku Kas Sekolah" />
 
     <AppLayout
         title="Pindai Kuitansi"
@@ -229,14 +229,14 @@ onBeforeUnmount(() => {
                 <Stepper :steps="scanSteps" :current-step="0" />
             </Card>
             <!-- Status OCR -->
-            <UiAlert v-if="!ocrEnabled" variant="info" title="OCR Otomatis Sedang Nonaktif (FR-OCR-15)">
+            <UiAlert v-if="!ocrEnabled" variant="info" title="Pembacaan Otomatis Sedang Nonaktif">
                 Anda tetap dapat mengambil atau mengunggah 1 sampai {{ maxPhotos }} foto kuitansi sebagai bukti transaksi, lalu mengisi rincian secara manual pada layar berikutnya.
             </UiAlert>
-            <UiAlert v-else variant="warning" title="Prinsip Verifikasi Wajib (Human-in-the-Loop)">
-                Hasil pemindaian selalu disimpan sebagai draf sementara dan tidak mengubah saldo Buku Kas sampai Anda memeriksa serta mencentang konfirmasi (BR-03, FR-OCR-08).
+            <UiAlert v-else variant="warning" title="Wajib Diperiksa Sebelum Disimpan">
+                Hasil pembacaan selalu disimpan sebagai draf sementara dan belum mengubah saldo Buku Kas sampai Anda memeriksa serta mencentang konfirmasi.
             </UiAlert>
 
-            <!-- Area Unggah Multi-Foto (Mobile-First, US-20) -->
+            <!-- Area Unggah Multi-Foto -->
             <Card variant="bordered" padding="lg">
                 <div class="space-y-5">
                     <div class="flex flex-col items-center text-center py-6 px-4 rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)]">
@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
                             Ambil atau Unggah Foto Kuitansi
                         </h2>
                         <p class="mt-1 text-[12.5px] text-[var(--text-secondary)] max-w-md">
-                            Dukung 1 sampai {{ maxPhotos }} foto berurutan untuk kuitansi panjang (JPG, PNG, WebP, maks. {{ maxUploadMb }} MB per foto). Foto otomatis diperkecil di perangkat agar hemat kuota (FR-OCR-02).
+                            Mendukung 1 sampai {{ maxPhotos }} foto berurutan untuk kuitansi panjang (JPG, PNG, WebP, maks. {{ maxUploadMb }} MB per foto). Ukuran foto otomatis diperkecil di perangkat agar hemat kuota.
                         </p>
 
                         <!-- Input File Tersembunyi (Kamera & Galeri) -->

@@ -12,6 +12,10 @@ import {
 } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
+const MIN_ZOOM = 50;
+const MAX_ZOOM = 300;
+const ZOOM_STEP = 25;
+
 const props = defineProps<{
     attachments: AttachmentItem[];
 }>();
@@ -40,11 +44,11 @@ function selectPhoto(index: number) {
 }
 
 function zoomOut() {
-    zoom.value = Math.max(75, zoom.value - 25);
+    zoom.value = Math.max(MIN_ZOOM, zoom.value - ZOOM_STEP);
 }
 
 function zoomIn() {
-    zoom.value = Math.min(250, zoom.value + 25);
+    zoom.value = Math.min(MAX_ZOOM, zoom.value + ZOOM_STEP);
 }
 
 function resetView() {
@@ -75,7 +79,7 @@ function rotateClockwise() {
                     size="xs"
                     variant="ghost"
                     aria-label="Perkecil gambar"
-                    :disabled="zoom <= 75"
+                    :disabled="zoom <= MIN_ZOOM"
                     @click="zoomOut"
                 >
                     <ZoomOut class="w-3.5 h-3.5" aria-hidden="true" />
@@ -84,7 +88,8 @@ function rotateClockwise() {
                     size="xs"
                     variant="ghost"
                     class="font-sans tabular-nums"
-                    title="Reset zoom dan rotasi"
+                    title="Kembalikan ke 100%"
+                    aria-label="Kembalikan zoom ke 100 persen"
                     @click="resetView"
                 >
                     {{ zoom }}%
@@ -93,7 +98,7 @@ function rotateClockwise() {
                     size="xs"
                     variant="ghost"
                     aria-label="Perbesar gambar"
-                    :disabled="zoom >= 250"
+                    :disabled="zoom >= MAX_ZOOM"
                     @click="zoomIn"
                 >
                     <ZoomIn class="w-3.5 h-3.5" aria-hidden="true" />
@@ -120,18 +125,19 @@ function rotateClockwise() {
         </div>
 
         <!-- Area pratinjau gambar -->
-        <div class="relative flex-1 min-h-[260px] max-h-[68vh] overflow-auto bg-[var(--bg-subtle)] flex items-center justify-center p-3">
+        <div class="relative flex-1 min-h-[260px] max-h-[68vh] overflow-auto bg-[var(--bg-subtle)] flex p-3">
             <img
                 v-if="activePhoto"
                 :src="activePhoto.url"
                 :alt="`Foto kuitansi ${activeIndex + 1}: ${activePhoto.original_name}`"
-                class="max-w-full rounded-[var(--radius-sm)] shadow-attio-sm object-contain transition-transform duration-150 origin-center select-none"
+                class="max-w-none shrink-0 m-auto rounded-[var(--radius-sm)] shadow-attio-sm object-contain transition-[width,transform] duration-150 origin-center select-none"
                 :style="{
                     width: `${zoom}%`,
+                    height: 'auto',
                     transform: `rotate(${rotation}deg)`,
                 }"
             />
-            <p v-else class="text-[12.5px] text-[var(--text-muted)]">
+            <p v-else class="m-auto text-[12.5px] text-[var(--text-muted)]">
                 Tidak ada foto kuitansi terlampir.
             </p>
 
@@ -160,7 +166,7 @@ function rotateClockwise() {
             </template>
         </div>
 
-        <!-- Strip thumbnail untuk multi-foto (US-20) -->
+        <!-- Strip thumbnail untuk multi-foto -->
         <div v-if="totalPhotos > 1" class="flex items-center gap-2 px-3 py-2 border-t border-[var(--border-default)] bg-[var(--bg-surface)] overflow-x-auto">
             <button
                 v-for="(photo, index) in attachments"

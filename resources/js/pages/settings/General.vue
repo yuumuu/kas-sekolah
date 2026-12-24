@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, Button, Card, CurrencyInput, Input, Switch, UiSelect } from '@/components/ui/kit';
+import { Button, Card, CurrencyInput, Input, Switch, UiSelect } from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import type { AppSettings } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
@@ -32,12 +32,12 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Pengaturan Umum — Pengaturan" />
+    <Head title="Pengaturan Umum · Pengaturan" />
 
     <SettingsLayout title="Pengaturan · Umum" active-tab="general">
         <form @submit.prevent="submit" class="max-w-2xl space-y-5">
             <div>
-                <h2 class="text-base font-semibold">Pengaturan Umum (FR-MST-04)</h2>
+                <h2 class="text-base font-semibold">Pengaturan Umum</h2>
                 <p class="text-[12.5px] text-[var(--text-secondary)]">
                     Aturan validasi transaksi, kebijakan saldo kas tunai negatif, dan sakelar layanan OCR.
                 </p>
@@ -53,14 +53,14 @@ function submit() {
                                 :min="0"
                                 :step="10000"
                                 label="Ambang Bukti Wajib Kas Keluar (Rp)"
-                                hint="Isi 0 untuk menonaktifkan syarat wajib bukti (BR-13)."
+                                hint="Isi 0 jika tidak ingin mewajibkan lampiran bukti."
                                 @update:model-value="(val) => (form.receipt_required_threshold = val)"
                             />
                             <UiSelect
                                 id="neg-policy"
                                 v-model="form.cash_negative_policy"
                                 :options="negativePolicyOptions"
-                                label="Kebijakan Saldo Kas Tunai Negatif (BR-06)"
+                                label="Kebijakan Saldo Kas Tunai Negatif"
                             />
                         </div>
 
@@ -95,23 +95,23 @@ function submit() {
                             <Switch
                                 id="future-date"
                                 v-model="form.allow_future_transaction_date"
-                                label="Izinkan tanggal transaksi di masa depan (BR-08)"
+                                label="Izinkan tanggal transaksi di masa depan"
                                 description="Bawaan nonaktif untuk mencegah kesalahan pencatatan."
                             />
 
                             <Switch
                                 id="ocr-enabled"
                                 v-model="form.ocr_enabled"
-                                label="Aktifkan pengiriman gambar kuitansi ke layanan OCR cloud (FR-OCR-15)"
-                                description="Aktifkan hanya setelah sekolah menyetujui. Saat nonaktif, seluruh alur unggah foto & isi manual tetap berjalan."
+                                label="Aktifkan pembacaan kuitansi otomatis (AI)"
+                                description="Aktifkan hanya setelah sekolah menyetujui pengiriman gambar kuitansi untuk dibaca otomatis. Saat nonaktif, seluruh alur unggah foto dan isi manual tetap berjalan."
                             />
                         </div>
 
-                        <div class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 flex flex-wrap items-center gap-2 text-[12px] text-[var(--text-secondary)]">
-                            <span>Konfigurasi server OCR:</span>
-                            <Badge variant="neutral" size="sm">driver: {{ ocrDriver }}</Badge>
-                            <Badge variant="neutral" size="sm">mode: {{ ocrExecutionMode }}</Badge>
-                            <Badge variant="brand" size="sm">model: {{ geminiModel }}</Badge>
+                        <div class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2 text-[12px] text-[var(--text-secondary)]">
+                            Layanan pembacaan saat ini:
+                            <strong class="text-[var(--text-primary)] font-medium">{{ ocrDriver === 'gemini' ? 'Pembacaan Otomatis AI' : ocrDriver === 'manual' ? 'Manual' : ocrDriver }}</strong>
+                            · proses {{ ocrExecutionMode === 'sync' ? 'langsung' : 'antrean' }}
+                            <template v-if="ocrDriver === 'gemini'"> · model {{ geminiModel }}</template>
                         </div>
                     </div>
                 </template>

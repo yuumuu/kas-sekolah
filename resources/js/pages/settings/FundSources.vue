@@ -89,7 +89,7 @@ function confirmDestroy() {
 </script>
 
 <template>
-    <Head title="Sumber Dana — Data Master" />
+    <Head title="Sumber Dana · Data Master" />
 
     <AppLayout
         title="Sumber Dana"
@@ -99,9 +99,9 @@ function confirmDestroy() {
         <div class="p-4 md:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 class="text-base font-semibold">Sumber Dana (FR-MST-05)</h1>
+                    <h1 class="text-base font-semibold">Sumber Dana</h1>
                     <p class="text-[12.5px] text-[var(--text-secondary)]">
-                        Wajib dipilih di setiap transaksi untuk rekap arus masuk dan keluar (BR-10). Sumber dana terpakai hanya dapat dinonaktifkan (BR-07).
+                        Wajib dipilih di setiap transaksi untuk rekap arus masuk dan keluar. Sumber dana yang sudah terpakai hanya dapat dinonaktifkan.
                     </p>
                 </div>
                 <Button variant="primary" size="sm" @click="openCreate">
@@ -130,9 +130,13 @@ function confirmDestroy() {
                 </template>
 
                 <template #cell-is_active="{ row }">
-                    <Badge :variant="asFundSource(row).is_active ? 'success' : 'neutral'" size="sm" dot>
-                        {{ asFundSource(row).is_active ? 'Aktif' : 'Nonaktif' }}
+                    <Badge v-if="!asFundSource(row).is_active" variant="neutral" size="sm" dot>
+                        Nonaktif
                     </Badge>
+                    <span v-else class="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                        <span>Aktif</span>
+                    </span>
                 </template>
 
                 <template #cell-actions="{ row }">

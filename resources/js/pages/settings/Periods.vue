@@ -78,7 +78,7 @@ function submitReopen() {
 }
 
 function formatDateTimeWib(iso: string | null): string {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
     return new Intl.DateTimeFormat('id-ID', {
@@ -93,15 +93,15 @@ function formatDateTimeWib(iso: string | null): string {
 </script>
 
 <template>
-    <Head :title="`Tutup Periode ${year} — Pengaturan`" />
+    <Head :title="`Tutup Periode ${year} · Pengaturan`" />
 
     <SettingsLayout title="Pengaturan · Tutup Periode" active-tab="periods">
         <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-semibold">Tutup &amp; Buka Kembali Periode (FR-AUD-01, FR-AUD-02)</h2>
+                    <h2 class="text-base font-semibold">Tutup &amp; Buka Kembali Periode</h2>
                     <p class="text-[12.5px] text-[var(--text-secondary)]">
-                        Periode yang ditutup menolak tambah, ubah, dan void transaksi (BR-04). Membuka kembali wajib disertai alasan dan tercatat di audit log.
+                        Periode yang ditutup menolak tambah, ubah, dan pembatalan transaksi. Membuka kembali wajib disertai alasan dan tercatat di riwayat aktivitas.
                     </p>
                 </div>
 
@@ -144,12 +144,16 @@ function formatDateTimeWib(iso: string | null): string {
                 </template>
 
                 <template #cell-status="{ row }">
-                    <Badge :variant="asPeriod(row).status === 'closed' ? 'warning' : 'success'" size="sm">
+                    <Badge v-if="asPeriod(row).status === 'closed'" variant="warning" size="sm">
                         <span class="inline-flex items-center gap-1">
-                            <Lock v-if="asPeriod(row).status === 'closed'" class="w-3 h-3 shrink-0" aria-hidden="true" />
-                            {{ asPeriod(row).status === 'closed' ? 'Tertutup' : 'Terbuka' }}
+                            <Lock class="w-3 h-3 shrink-0" aria-hidden="true" />
+                            Tertutup
                         </span>
                     </Badge>
+                    <span v-else class="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                        <span>Terbuka</span>
+                    </span>
                 </template>
 
                 <template #cell-posted_count="{ row }">
@@ -162,15 +166,15 @@ function formatDateTimeWib(iso: string | null): string {
                 <template #cell-history="{ row }">
                     <div class="text-[12px] text-[var(--text-secondary)]">
                         <div v-if="asPeriod(row).status === 'closed' && asPeriod(row).closed_at">
-                            Ditutup oleh <strong>{{ asPeriod(row).closed_by_name || '—' }}</strong> pada
+                            Ditutup oleh <strong>{{ asPeriod(row).closed_by_name || '-' }}</strong> pada
                             <span class="font-sans tabular-nums">{{ formatDateTimeWib(asPeriod(row).closed_at) }}</span>
                         </div>
                         <div v-else-if="asPeriod(row).reopened_at">
-                            Dibuka kembali oleh <strong>{{ asPeriod(row).reopened_by_name || '—' }}</strong>
+                            Dibuka kembali oleh <strong>{{ asPeriod(row).reopened_by_name || '-' }}</strong>
                             (<span class="font-sans tabular-nums">{{ formatDateTimeWib(asPeriod(row).reopened_at) }}</span>):
                             <em>"{{ asPeriod(row).reopen_reason }}"</em>
                         </div>
-                        <span v-else class="text-[var(--text-muted)]">—</span>
+                        <span v-else class="text-[var(--text-muted)]">-</span>
                     </div>
                 </template>
 
@@ -201,7 +205,7 @@ function formatDateTimeWib(iso: string | null): string {
             <Modal
                 :open="reopening !== null"
                 :title="reopening ? `Buka Kembali Periode ${reopening.label}` : 'Buka Kembali Periode'"
-                description="Alasan wajib diisi dan akan dicatat permanen di riwayat audit (FR-AUD-02)."
+                description="Alasan wajib diisi dan akan dicatat permanen di riwayat aktivitas."
                 size="sm"
                 @close="reopening = null"
             >
@@ -230,7 +234,7 @@ function formatDateTimeWib(iso: string | null): string {
                 :open="closingPeriod !== null"
                 variant="warning"
                 title="Tutup Periode?"
-                :description="closingPeriod ? `Tutup periode ${closingPeriod.label} (${closingPeriod.period})? Setelah ditutup, tambah, ubah, dan void transaksi pada periode ini akan ditolak (BR-04).` : ''"
+                :description="closingPeriod ? `Tutup periode ${closingPeriod.label} (${closingPeriod.period})? Setelah ditutup, tambah, ubah, dan pembatalan transaksi pada periode ini akan ditolak.` : ''"
                 confirm-label="Ya, Tutup Periode"
                 @cancel="closingPeriod = null"
                 @confirm="confirmClosePeriod"

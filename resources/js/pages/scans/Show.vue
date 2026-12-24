@@ -102,7 +102,7 @@ function handleDiscardConfirmed() {
 </script>
 
 <template>
-    <Head :title="`Verifikasi Scan #${scan.id} — Buku Kas Sekolah`" />
+    <Head :title="`Verifikasi Pindai #${scan.id} · Buku Kas Sekolah`" />
 
     <AppLayout
         :title="`Pindai Kuitansi #${scan.id}`"

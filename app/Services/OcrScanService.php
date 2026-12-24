@@ -41,13 +41,13 @@ class OcrScanService
 
         if (count($files) < 1) {
             throw ValidationException::withMessages([
-                'photos' => 'Unggah minimal 1 foto kuitansi untuk dipindai (FR-OCR-01).',
+                'photos' => 'Unggah minimal 1 foto kuitansi untuk dipindai.',
             ]);
         }
 
         if (count($files) > $maxPhotos) {
             throw ValidationException::withMessages([
-                'photos' => "Jumlah foto maksimal {$maxPhotos} lembar per scan (FR-OCR-01).",
+                'photos' => "Jumlah foto maksimal {$maxPhotos} lembar per pindai.",
             ]);
         }
 
@@ -255,7 +255,7 @@ class OcrScanService
 
             if ($lockedScan->isConfirmed()) {
                 throw ValidationException::withMessages([
-                    'scan' => 'Draf scan yang sudah dikonfirmasi menjadi transaksi tidak dapat dibuang (BR-05).',
+                    'scan' => 'Draf pindai yang sudah dikonfirmasi menjadi transaksi tidak dapat dibuang.',
                 ]);
             }
 

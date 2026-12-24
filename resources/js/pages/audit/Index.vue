@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
     AuditDiffViewer,
-    Badge,
     Button,
     DateRangePicker,
     ExpandableDataTable,
@@ -11,6 +10,13 @@ import {
     type ExpandableColumn,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
+import {
+    AUDIT_FIELD_LABELS,
+    auditActionDotClass,
+    formatAuditAction,
+    formatAuditEntity,
+    formatAuditValue,
+} from '@/utils/auditFormatters';
 import { Head, router } from '@inertiajs/vue3';
 import { RotateCcw } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -67,11 +73,11 @@ const dateRange = ref<DateRangeValue>({
 const expandedKeys = ref<Array<string | number>>([]);
 
 const columns: ExpandableColumn[] = [
-    { key: 'created_at', label: 'Waktu (WIB)', width: '165px' },
-    { key: 'actor_name', label: 'Pelaku', width: '150px' },
-    { key: 'entity_label', label: 'Entitas', width: '150px' },
-    { key: 'action', label: 'Aksi', width: '200px' },
-    { key: 'ip', label: 'IP', width: '110px' },
+    { key: 'created_at', label: 'Waktu (WIB)', width: '170px' },
+    { key: 'actor_name', label: 'Pengguna', width: '170px' },
+    { key: 'entity_label', label: 'Bagian Data', width: '150px' },
+    { key: 'action', label: 'Aktivitas', width: '190px' },
+    { key: 'ip', label: 'Alamat IP', width: '120px' },
 ];
 
 const auditRows = computed(() => props.logs.data as unknown as Record<string, unknown>[]);
@@ -87,13 +93,13 @@ const userOptions = computed(() => [
 ]);
 
 const entityOptions = computed(() => [
-    { value: '', label: 'Semua Entitas' },
-    ...props.entityTypes.map((e) => ({ value: e.value, label: e.label })),
+    { value: '', label: 'Semua Bagian Data' },
+    ...props.entityTypes.map((e) => ({ value: e.value, label: formatAuditEntity(e.label) })),
 ]);
 
 const actionOptions = computed(() => [
-    { value: '', label: 'Semua Aksi' },
-    ...props.actions.map((act) => ({ value: act, label: act })),
+    { value: '', label: 'Semua Aktivitas' },
+    ...props.actions.map((act) => ({ value: act, label: formatAuditAction(act) })),
 ]);
 
 function buildFilterQuery(pageNumber?: number): Record<string, string | number> {
@@ -124,7 +130,7 @@ function resetFilter() {
 }
 
 function formatDateTimeWib(iso: string | null): string {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
     return (
@@ -141,26 +147,26 @@ function formatDateTimeWib(iso: string | null): string {
 </script>
 
 <template>
-    <Head title="Audit Log — Buku Kas Sekolah" />
+    <Head title="Riwayat Aktivitas · Buku Kas Sekolah" />
 
     <AppLayout
-        title="Audit Log"
+        title="Riwayat Aktivitas"
         icon="audit"
-        :breadcrumbs="[{ label: 'Audit Log' }]"
+        :breadcrumbs="[{ label: 'Riwayat Aktivitas' }]"
     >
-        <!-- Strip Filter Attio (FR-AUD-04) -->
+        <!-- Strip Filter -->
         <form
             class="flex flex-wrap items-end gap-2.5 px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-canvas)] text-[12px]"
             @submit.prevent="applyFilter"
         >
-            <div class="min-w-[155px]">
-                <UiSelect id="audit-user" v-model="userId" :options="userOptions" label="Pelaku" />
+            <div class="min-w-[160px]">
+                <UiSelect id="audit-user" v-model="userId" :options="userOptions" label="Pengguna" />
             </div>
-            <div class="min-w-[155px]">
-                <UiSelect id="audit-entity" v-model="entityType" :options="entityOptions" label="Entitas" />
+            <div class="min-w-[160px]">
+                <UiSelect id="audit-entity" v-model="entityType" :options="entityOptions" label="Bagian Data" />
             </div>
-            <div class="min-w-[180px]">
-                <UiSelect id="audit-action" v-model="action" :options="actionOptions" label="Aksi" />
+            <div class="min-w-[190px]">
+                <UiSelect id="audit-action" v-model="action" :options="actionOptions" label="Aktivitas" />
             </div>
             <div class="min-w-[230px]">
                 <DateRangePicker
@@ -181,7 +187,7 @@ function formatDateTimeWib(iso: string | null): string {
             </div>
         </form>
 
-        <!-- Tabel Audit Log (ExpandableDataTable UI-Kit) -->
+        <!-- Tabel Riwayat Aktivitas -->
         <div class="flex-1 p-4 md:p-5 bg-[var(--bg-canvas)]">
             <ExpandableDataTable
                 v-model:expanded-keys="expandedKeys"
@@ -190,9 +196,9 @@ function formatDateTimeWib(iso: string | null): string {
                 row-key="id"
                 accordion
                 sticky-actions
-                actions-label="Perubahan"
-                empty-title="Tidak ada catatan audit"
-                empty-description="Tidak ada catatan audit yang cocok dengan filter yang dipilih."
+                actions-label="Rincian"
+                empty-title="Belum ada riwayat aktivitas"
+                empty-description="Tidak ada catatan aktivitas yang cocok dengan filter yang dipilih."
                 empty-sticker="audit"
             >
                 <template #cell-created_at="{ row }">
@@ -211,20 +217,25 @@ function formatDateTimeWib(iso: string | null): string {
                 </template>
 
                 <template #cell-entity_label="{ row }">
-                    <span class="font-sans tabular-nums text-[12px] text-[var(--text-secondary)]">
-                        {{ asAuditRow(row).entity_label }} #{{ asAuditRow(row).entity_id }}
+                    <span class="font-sans tabular-nums text-[12.5px] text-[var(--text-secondary)]">
+                        {{ formatAuditEntity(asAuditRow(row).entity_label) }} #{{ asAuditRow(row).entity_id }}
                     </span>
                 </template>
 
                 <template #cell-action="{ row }">
-                    <Badge variant="neutral" size="sm">
-                        {{ asAuditRow(row).action }}
-                    </Badge>
+                    <span class="inline-flex items-center gap-2 text-[12.5px] font-medium text-[var(--text-primary)] whitespace-nowrap">
+                        <span
+                            class="w-2 h-2 rounded-full shrink-0"
+                            :class="auditActionDotClass(asAuditRow(row).action)"
+                            aria-hidden="true"
+                        />
+                        <span>{{ formatAuditAction(asAuditRow(row).action) }}</span>
+                    </span>
                 </template>
 
                 <template #cell-ip="{ row }">
                     <span class="font-sans tabular-nums text-[11.5px] text-[var(--text-muted)]">
-                        {{ asAuditRow(row).ip || '—' }}
+                        {{ asAuditRow(row).ip || '-' }}
                     </span>
                 </template>
 
@@ -234,21 +245,25 @@ function formatDateTimeWib(iso: string | null): string {
                         variant="secondary"
                         @click="toggleExpanded(asAuditRow(row).id)"
                     >
-                        {{ expanded ? 'Tutup' : 'Lihat Detail' }}
+                        {{ expanded ? 'Tutup' : 'Lihat Rincian' }}
                     </Button>
                 </template>
 
                 <template #expanded="{ row }">
-                    <AuditDiffViewer
-                        :before="asAuditRow(row).old_values"
-                        :after="asAuditRow(row).new_values"
-                        :only-changed="false"
-                    />
+                    <div class="p-1">
+                        <AuditDiffViewer
+                            :before="asAuditRow(row).old_values"
+                            :after="asAuditRow(row).new_values"
+                            :field-labels="AUDIT_FIELD_LABELS"
+                            :value-formatter="formatAuditValue"
+                            :only-changed="Boolean(asAuditRow(row).old_values)"
+                        />
+                    </div>
                 </template>
             </ExpandableDataTable>
         </div>
 
-        <!-- Paginasi (UiPagination UI-Kit) -->
+        <!-- Paginasi -->
         <footer class="sticky bottom-0 z-10 min-h-[44px] px-4 py-2 border-t border-[var(--border-strong)] bg-[var(--bg-sidebar)]">
             <UiPagination
                 :current-page="logs.current_page"

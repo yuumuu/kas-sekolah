@@ -116,7 +116,7 @@ function confirmDestroy() {
 </script>
 
 <template>
-    <Head title="Akun Kas — Data Master" />
+    <Head title="Akun Kas · Data Master" />
 
     <AppLayout
         title="Akun Kas"
@@ -126,9 +126,9 @@ function confirmDestroy() {
         <div class="p-4 md:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 class="text-base font-semibold">Akun Kas &amp; Rekening (FR-MST-01)</h1>
+                    <h1 class="text-base font-semibold">Akun Kas &amp; Rekening</h1>
                     <p class="text-[12.5px] text-[var(--text-secondary)]">
-                        Saldo awal dan tanggal saldo awal otomatis terkunci setelah ada transaksi apa pun pada akun itu (BR-12).
+                        Saldo awal dan tanggal saldo awal otomatis terkunci setelah ada transaksi apa pun pada akun itu.
                     </p>
                 </div>
                 <Button variant="primary" size="sm" @click="openCreate">
@@ -176,16 +176,20 @@ function confirmDestroy() {
                         <Lock
                             v-if="asAccount(row).is_opening_locked"
                             class="w-3.5 h-3.5 text-[var(--warn-fg)] shrink-0"
-                            aria-label="Saldo awal terkunci (BR-12)"
+                            aria-label="Saldo awal terkunci"
                         />
                         <AccountingNumber :value="asAccount(row).opening_balance" negative-format="minus" bold />
                     </span>
                 </template>
 
                 <template #cell-is_active="{ row }">
-                    <Badge :variant="asAccount(row).is_active ? 'success' : 'neutral'" size="sm" dot>
-                        {{ asAccount(row).is_active ? 'Aktif' : 'Nonaktif' }}
+                    <Badge v-if="!asAccount(row).is_active" variant="neutral" size="sm" dot>
+                        Nonaktif
                     </Badge>
+                    <span v-else class="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                        <span>Aktif</span>
+                    </span>
                 </template>
 
                 <template #cell-actions="{ row }">
@@ -229,7 +233,7 @@ function confirmDestroy() {
                     <UiAlert v-if="editing?.is_opening_locked" variant="warning">
                         <div class="flex items-start gap-2">
                             <Lock class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                            <span>Saldo awal dan tanggal saldo awal terkunci karena akun sudah memiliki transaksi (BR-12).</span>
+                            <span>Saldo awal dan tanggal saldo awal terkunci karena akun sudah memiliki transaksi.</span>
                         </div>
                     </UiAlert>
 

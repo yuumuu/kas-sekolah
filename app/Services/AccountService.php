@@ -62,10 +62,10 @@ class AccountService
             if ($openingChanged && $lockedAccount->isOpeningLocked()) {
                 $messages = [];
                 if ($newOpeningBalance !== $lockedAccount->opening_balance) {
-                    $messages['opening_balance'] = 'Saldo awal akun sudah terkunci karena terdapat transaksi pada akun ini (BR-12). Gunakan transaksi koreksi bila diperlukan.';
+                    $messages['opening_balance'] = 'Saldo awal akun sudah terkunci karena terdapat transaksi pada akun ini. Gunakan transaksi koreksi bila diperlukan.';
                 }
                 if ($newOpeningDate !== $currentOpeningDate) {
-                    $messages['opening_date'] = 'Tanggal saldo awal akun sudah terkunci karena terdapat transaksi pada akun ini (BR-12).';
+                    $messages['opening_date'] = 'Tanggal saldo awal akun sudah terkunci karena terdapat transaksi pada akun ini.';
                 }
 
                 throw ValidationException::withMessages($messages);

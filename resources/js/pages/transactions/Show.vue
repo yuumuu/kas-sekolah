@@ -14,12 +14,18 @@ import {
     Timeline,
     UiAlert,
     type TimelineItem,
-    type TimelineTone,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AttachmentItem, OcrBreakdown, SharedData, TransactionSource, TransactionStatus, TransactionType } from '@/types';
+import {
+    AUDIT_FIELD_LABELS,
+    auditActionTone,
+    formatAuditAction,
+    formatAuditValue,
+    formatReceiptTypeLabel,
+} from '@/utils/auditFormatters';
 import { formatDateId, formatRupiah } from '@/utils/format';
-import { formatFileSize, getFundSourcePillClass } from '@/utils/transactionRules';
+import { formatFileSize } from '@/utils/transactionRules';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowLeftRight, Download, ExternalLink, Lock, Pencil, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -101,7 +107,7 @@ function confirmDeleteAttachment() {
 }
 
 function formatDateTimeWib(iso: string | null): string {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
     return (
@@ -116,21 +122,6 @@ function formatDateTimeWib(iso: string | null): string {
     );
 }
 
-function actionLabel(action: string): string {
-    if (action === 'transaction.created') return 'Dibuat';
-    if (action === 'transaction.transfer_created') return 'Transfer Dibuat';
-    if (action === 'transaction.updated') return 'Diubah';
-    if (action === 'transaction.voided') return 'Dibatalkan (Void)';
-    return action;
-}
-
-function actionTone(action: string): TimelineTone {
-    if (action === 'transaction.voided') return 'danger';
-    if (action === 'transaction.updated') return 'warning';
-    if (action === 'transaction.transfer_created') return 'info';
-    return 'success';
-}
-
 const auditMap = computed(() => {
     const map = new Map<number, AuditEntry>();
     for (const entry of props.auditLogs) {
@@ -142,16 +133,16 @@ const auditMap = computed(() => {
 const timelineItems = computed<TimelineItem[]>(() =>
     props.auditLogs.map((entry) => ({
         id: entry.id,
-        title: actionLabel(entry.action),
+        title: formatAuditAction(entry.action),
         timestamp: formatDateTimeWib(entry.created_at),
         actor: entry.actor_name,
-        tone: actionTone(entry.action),
+        tone: auditActionTone(entry.action),
     })),
 );
 </script>
 
 <template>
-    <Head :title="`Detail Transaksi #${transaction.id} — Buku Kas Sekolah`" />
+    <Head :title="`Detail Transaksi #${transaction.id} · Buku Kas Sekolah`" />
 
     <AppLayout
         :title="`Detail Transaksi ${transaction.reference_no || `#${transaction.id}`}`"
@@ -181,29 +172,29 @@ const timelineItems = computed<TimelineItem[]>(() =>
                     </Button>
                 </Link>
             </div>
-            <!-- Status Banner bila void atau periode tertutup -->
+            <!-- Status Banner bila batal atau periode tertutup -->
             <UiAlert
                 v-if="transaction.status === 'void'"
                 variant="danger"
-                title="Transaksi Ini Telah Dibatalkan (Void — BR-05)"
+                title="Transaksi Ini Telah Dibatalkan"
             >
                 <p>Alasan: <strong>{{ transaction.void_reason }}</strong></p>
                 <p class="text-[12px] opacity-90 mt-0.5 font-sans tabular-nums">
-                    Dibatalkan oleh {{ transaction.voider_name || '—' }} pada {{ formatDateTimeWib(transaction.voided_at) }}. Data tetap tersimpan namun tidak dihitung ke saldo.
+                    Dibatalkan oleh {{ transaction.voider_name || '-' }} pada {{ formatDateTimeWib(transaction.voided_at) }}. Data tetap tersimpan sebagai arsip namun tidak dihitung ke saldo.
                 </p>
             </UiAlert>
 
             <UiAlert v-if="isPeriodClosed" variant="warning">
                 <div class="flex items-center gap-2">
                     <Lock class="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Periode transaksi ini sudah ditutup sehingga tidak dapat diubah atau dibatalkan (BR-04).</span>
+                    <span>Periode transaksi ini sudah ditutup sehingga tidak dapat diubah atau dibatalkan.</span>
                 </div>
             </UiAlert>
 
             <UiAlert
                 v-if="transaction.is_transfer && transaction.transfer_pair"
                 variant="info"
-                title="Transaksi Transfer Antar Akun (FR-TRX-08)"
+                title="Transaksi Transfer Antar Akun"
             >
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="inline-flex items-center gap-1.5">
@@ -248,9 +239,9 @@ const timelineItems = computed<TimelineItem[]>(() =>
                                         tooltip="Salin nomor bukti"
                                     />
                                 </span>
-                                <Badge variant="neutral" size="sm">
-                                    Sumber: {{ transaction.source === 'ocr' ? 'OCR' : transaction.source === 'transfer' ? 'Transfer' : 'Manual' }}
-                                </Badge>
+                                <span class="text-[12px] text-[var(--text-muted)]">
+                                    · {{ transaction.source === 'ocr' ? 'Pindai Kuitansi' : transaction.source === 'transfer' ? 'Transfer' : 'Input Manual' }}
+                                </span>
                                 <Badge v-if="transaction.is_transfer" variant="info" size="sm">
                                     <ArrowLeftRight class="w-3 h-3 shrink-0" aria-hidden="true" />
                                     <span>Transfer</span>
@@ -293,34 +284,31 @@ const timelineItems = computed<TimelineItem[]>(() =>
                                     class="w-2 h-2 rounded-full"
                                     :class="transaction.account.type === 'bank' ? 'bg-blue-500' : 'bg-emerald-500'"
                                 />
-                                {{ transaction.account?.name ?? '—' }}
+                                {{ transaction.account?.name ?? '-' }}
                             </dd>
                         </div>
                         <div>
                             <dt class="text-[11.5px] text-[var(--text-muted)]">Kategori</dt>
-                            <dd class="mt-0.5 font-medium">{{ transaction.category?.name ?? '—' }}</dd>
+                            <dd class="mt-0.5 font-medium">{{ transaction.category?.name ?? '-' }}</dd>
                         </div>
                         <div>
                             <dt class="text-[11.5px] text-[var(--text-muted)]">Sumber Dana</dt>
-                            <dd class="mt-1">
-                                <Badge
-                                    v-if="transaction.fund_source"
-                                    variant="neutral"
-                                    size="md"
-                                    :class="getFundSourcePillClass(transaction.fund_source.name)"
-                                >
-                                    {{ transaction.fund_source.name }}
-                                </Badge>
+                            <dd class="mt-0.5 font-medium inline-flex items-center gap-1.5">
+                                <template v-if="transaction.fund_source">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[var(--border-strong)] shrink-0" aria-hidden="true" />
+                                    <span>{{ transaction.fund_source.name }}</span>
+                                </template>
+                                <span v-else class="text-[var(--text-muted)]">-</span>
                             </dd>
                         </div>
                         <div>
                             <dt class="text-[11.5px] text-[var(--text-muted)]">{{ transaction.type === 'out' ? 'Penerima / Toko' : 'Penyetor / Pihak Terkait' }}</dt>
-                            <dd class="mt-0.5 font-medium">{{ transaction.counterparty || '—' }}</dd>
+                            <dd class="mt-0.5 font-medium">{{ transaction.counterparty || '-' }}</dd>
                         </div>
                         <div>
                             <dt class="text-[11.5px] text-[var(--text-muted)]">Dicatat Oleh</dt>
                             <dd class="mt-0.5 font-medium">
-                                {{ transaction.creator_name || '—' }}
+                                {{ transaction.creator_name || '-' }}
                                 <div class="text-[11px] font-normal text-[var(--text-muted)] font-sans tabular-nums">{{ formatDateTimeWib(transaction.created_at) }}</div>
                             </dd>
                         </div>
@@ -341,20 +329,20 @@ const timelineItems = computed<TimelineItem[]>(() =>
                             <template #icon-left>
                                 <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
                             </template>
-                            {{ transaction.is_transfer ? 'Batalkan Transfer (Void Kedua Sisi)' : 'Batalkan (Void)' }}
+                            {{ transaction.is_transfer ? 'Batalkan Transfer (Kedua Sisi)' : 'Batalkan Transaksi' }}
                         </Button>
                     </div>
                 </template>
             </Card>
 
-            <!-- Rincian Item Kuitansi (OCR — FR-OCR-12) -->
+            <!-- Rincian Item Kuitansi -->
             <Card v-if="ocrBreakdown" data-testid="transaction-ocr-breakdown">
                 <template #header>
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-[13.5px] font-semibold">Rincian Item Kuitansi (OCR — FR-OCR-12)</h3>
-                        <Badge v-if="ocrBreakdown.receipt_type" variant="neutral" size="sm">
-                            {{ ocrBreakdown.receipt_type }}
-                        </Badge>
+                        <h3 class="text-[13.5px] font-semibold">Rincian Item Kuitansi</h3>
+                        <span v-if="ocrBreakdown.receipt_type" class="text-[12px] text-[var(--text-secondary)]">
+                            {{ formatReceiptTypeLabel(ocrBreakdown.receipt_type) }}
+                        </span>
                     </div>
                 </template>
 
@@ -376,11 +364,11 @@ const timelineItems = computed<TimelineItem[]>(() =>
                                         <td class="px-2 py-2 text-right font-sans tabular-nums text-[var(--text-secondary)]">{{ item.qty }}</td>
                                         <td class="px-2 py-2 text-right whitespace-nowrap">
                                             <AccountingNumber v-if="item.unit_price !== null" :value="item.unit_price" class="w-full" />
-                                            <span v-else class="text-[var(--text-muted)]">—</span>
+                                            <span v-else class="text-[var(--text-muted)]">-</span>
                                         </td>
                                         <td class="px-3 py-2 text-right whitespace-nowrap">
                                             <AccountingNumber v-if="item.subtotal !== null" :value="item.subtotal" bold class="w-full" />
-                                            <span v-else class="text-[var(--text-muted)]">—</span>
+                                            <span v-else class="text-[var(--text-muted)]">-</span>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -410,7 +398,7 @@ const timelineItems = computed<TimelineItem[]>(() =>
                 <template #header>
                     <div class="flex items-center justify-between gap-2">
                         <h3 class="text-[13.5px] font-semibold">Lampiran Bukti ({{ transaction.attachments.length }})</h3>
-                        <span class="text-[11.5px] text-[var(--text-muted)]">Disimpan privat &amp; terotorisasi (BR-09)</span>
+                        <span class="text-[11.5px] text-[var(--text-muted)]">Tersimpan aman dan hanya dapat dibuka oleh pengguna sekolah</span>
                     </div>
                 </template>
 
@@ -467,12 +455,12 @@ const timelineItems = computed<TimelineItem[]>(() =>
                 </div>
             </Card>
 
-            <!-- Riwayat Perubahan / Audit Log (FR-LED-06) -->
+            <!-- Riwayat Perubahan -->
             <Card>
                 <template #header>
                     <div class="flex items-center justify-between gap-2">
-                        <h3 class="text-[13.5px] font-semibold">Riwayat Perubahan (FR-LED-06)</h3>
-                        <span class="text-[11.5px] text-[var(--text-muted)]">Append-only audit trail</span>
+                        <h3 class="text-[13.5px] font-semibold">Riwayat Perubahan</h3>
+                        <span class="text-[11.5px] text-[var(--text-muted)]">Catatan permanen, tidak dapat dihapus</span>
                     </div>
                 </template>
 
@@ -486,24 +474,26 @@ const timelineItems = computed<TimelineItem[]>(() =>
                             v-if="auditMap.get(Number(item.id))?.old_values || auditMap.get(Number(item.id))?.new_values"
                             :before="auditMap.get(Number(item.id))?.old_values ?? null"
                             :after="auditMap.get(Number(item.id))?.new_values ?? null"
-                            :only-changed="false"
+                            :field-labels="AUDIT_FIELD_LABELS"
+                            :value-formatter="formatAuditValue"
+                            :only-changed="Boolean(auditMap.get(Number(item.id))?.old_values)"
                         />
                     </template>
                 </Timeline>
             </Card>
         </div>
 
-        <!-- Modal Void (FR-TRX-04, BR-05) -->
+        <!-- Modal Batalkan Transaksi -->
         <Modal
             :open="showVoidModal"
-            title="Batalkan Transaksi (Void)"
-            description="Transaksi tidak dihapus permanen (BR-05). Data tetap tampil dengan status batal dan tidak dihitung ke saldo."
+            title="Batalkan Transaksi"
+            description="Transaksi tidak dihapus permanen. Data tetap tampil sebagai arsip dengan status dibatalkan dan tidak dihitung ke saldo."
             size="md"
             @close="showVoidModal = false"
         >
             <form id="void-transaction-form" class="space-y-4" @submit.prevent="submitVoid">
                 <UiAlert v-if="transaction.is_transfer" variant="warning">
-                    Transaksi ini bagian dari transfer antar akun. Membatalkan transaksi ini akan membatalkan (void) <strong>kedua sisi</strong> (akun asal dan akun tujuan) secara bersamaan.
+                    Transaksi ini bagian dari transfer antar akun. Membatalkan transaksi ini akan membatalkan <strong>kedua sisi</strong> (akun asal dan akun tujuan) secara bersamaan.
                 </UiAlert>
                 <Textarea
                     id="void-reason"
@@ -530,7 +520,7 @@ const timelineItems = computed<TimelineItem[]>(() =>
             <template #footer>
                 <Button variant="secondary" @click="showVoidModal = false">Batal</Button>
                 <Button type="submit" form="void-transaction-form" variant="danger" :loading="voidForm.processing">
-                    Konfirmasi Void
+                    Ya, Batalkan Transaksi
                 </Button>
             </template>
         </Modal>

@@ -70,7 +70,7 @@ class FundSourceService
         // BR-07: Sumber dana terpakai tidak boleh dihapus.
         if ($fundSource->isUsed()) {
             throw ValidationException::withMessages([
-                'fund_source' => 'Sumber dana yang sudah dipakai tidak dapat dihapus. Silakan nonaktifkan saja (BR-07).',
+                'fund_source' => 'Sumber dana yang sudah dipakai tidak dapat dihapus. Silakan nonaktifkan saja.',
             ]);
         }
 
