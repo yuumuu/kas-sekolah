@@ -41,6 +41,9 @@ class DemoSeeder extends Seeder
         $setting->update(['ocr_enabled' => true]);
 
         // Perbarui nama pengguna & profil sekolah demo agar terasa realistis tanpa mengubah email/sandi.
+        $admin = User::query()->where('email', 'admin@sekolah.sch.id')->first();
+        $admin?->update(['name' => 'Agus Setiawan, S.Kom.']);
+
         $bendahara = User::query()->where('email', 'bendahara@sekolah.sch.id')->firstOrFail();
         $bendahara->update(['name' => 'Siti Aminah, S.Pd.']);
 

@@ -6,6 +6,7 @@ use App\Http\Requests\Transactions\StoreTransferRequest;
 use App\Models\Account;
 use App\Models\FundSource;
 use App\Models\Transaction;
+use App\Services\LedgerService;
 use App\Services\TransferService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -20,11 +21,12 @@ use Inertia\Response;
  */
 class TransferController extends Controller
 {
-    public function create(): Response
+    public function create(LedgerService $ledgerService): Response
     {
         Gate::authorize('create', Transaction::class);
 
         $today = CarbonImmutable::now('Asia/Jakarta')->format('Y-m-d');
+        $balances = $ledgerService->getCurrentAccountBalances();
 
         $accounts = Account::query()
             ->where('is_active', true)
@@ -37,6 +39,7 @@ class TransferController extends Controller
                 'type' => $account->type->value,
                 'opening_date' => $account->opening_date->format('Y-m-d'),
                 'is_active' => $account->is_active,
+                'current_balance' => (int) ($balances[$account->id] ?? $account->opening_balance),
             ])
             ->all();
 

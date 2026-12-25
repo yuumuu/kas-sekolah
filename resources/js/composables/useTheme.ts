@@ -58,7 +58,7 @@ function attachMediaListener(): void {
     }
 }
 
-function initIfNeeded(): void {
+function initIfNeeded(defaultMode?: AppearanceMode): void {
     if (initialized || typeof window === 'undefined') {
         return;
     }
@@ -74,6 +74,8 @@ function initIfNeeded(): void {
     } else if (isAppearanceMode(legacy)) {
         appearance.value = legacy;
         window.localStorage.setItem(STORAGE_KEY, legacy);
+    } else if (defaultMode && isAppearanceMode(defaultMode)) {
+        appearance.value = defaultMode;
     } else {
         appearance.value = 'light';
     }
@@ -119,8 +121,8 @@ export function resetThemeForTest(): void {
     }
 }
 
-export function useTheme() {
-    initIfNeeded();
+export function useTheme(defaultMode?: AppearanceMode) {
+    initIfNeeded(defaultMode);
 
     return {
         appearance,

@@ -19,16 +19,16 @@ class AccountPolicy
 
     public function create(User $user): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
     public function update(User $user, Account $account): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
     public function delete(User $user, Account $account): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 }

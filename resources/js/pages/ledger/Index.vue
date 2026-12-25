@@ -440,7 +440,38 @@ function resetAdvancedFilters() {
             </div>
         </div>
 
-        <!-- Catatan Lampiran B saat tab Kas Masuk / Kas Keluar atau filter lanjutan aktif -->
+        <!-- Strip Ringkasan 4 Angka Cepat (Saldo Awal -> Masuk -> Keluar -> Akhir) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 border-b border-[var(--border-default)] bg-[var(--bg-surface)] text-[12px]">
+            <div class="px-4 py-2.5 border-r border-b lg:border-b-0 border-[var(--border-subtle)]">
+                <div class="text-[11px] text-[var(--text-muted)]">Saldo Awal</div>
+                <div class="mt-0.5 text-[14px] font-semibold font-sans tabular-nums text-[var(--text-primary)]">
+                    {{ formatRupiah(ledger.opening_balance) }}
+                </div>
+            </div>
+            <div class="px-4 py-2.5 lg:border-r border-b lg:border-b-0 border-[var(--border-subtle)]">
+                <div class="text-[11px] text-[var(--text-muted)]">Kas Masuk</div>
+                <div class="mt-0.5 text-[14px] font-semibold font-sans tabular-nums text-[var(--in-fg)]">
+                    +{{ formatRupiah(ledger.total_in) }}
+                </div>
+            </div>
+            <div class="px-4 py-2.5 border-r border-[var(--border-subtle)]">
+                <div class="text-[11px] text-[var(--text-muted)]">Kas Keluar</div>
+                <div class="mt-0.5 text-[14px] font-semibold font-sans tabular-nums text-[var(--out-fg)]">
+                    -{{ formatRupiah(ledger.total_out) }}
+                </div>
+            </div>
+            <div class="px-4 py-2.5">
+                <div class="text-[11px] text-[var(--text-muted)]">Saldo Akhir</div>
+                <div
+                    class="mt-0.5 text-[14px] font-semibold font-sans tabular-nums"
+                    :class="ledger.closing_balance < 0 ? 'text-[var(--danger-fg)]' : 'text-[var(--text-primary)]'"
+                >
+                    {{ formatRupiah(ledger.closing_balance) }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Catatan saat tab Kas Masuk / Kas Keluar atau filter lanjutan aktif -->
         <div
             v-if="mode !== 'all' || ledger.has_active_filters"
             class="px-4 py-2 border-b border-[var(--border-default)] bg-[var(--bg-canvas)] space-y-2"

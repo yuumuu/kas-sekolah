@@ -26,6 +26,17 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         User::query()->firstOrCreate(
+            ['email' => 'admin@sekolah.sch.id'],
+            [
+                'name' => 'Admin Sistem',
+                'password' => Hash::make('password'),
+                'role' => UserRole::Admin,
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ],
+        );
+
+        User::query()->firstOrCreate(
             ['email' => 'bendahara@sekolah.sch.id'],
             [
                 'name' => 'Bendahara Utama',

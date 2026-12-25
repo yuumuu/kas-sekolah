@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\AccountType;
 use App\Enums\CashNegativePolicy;
 use App\Enums\CategoryType;
 use App\Enums\TransactionSource;
@@ -45,12 +44,9 @@ class TransferService
      */
     public function checkWarnings(array $payload): array
     {
-        $setting = AppSetting::query()->first();
-        $policy = $setting?->cash_negative_policy ?? CashNegativePolicy::Warn;
-
         $cashNegative = [
             'is_negative' => false,
-            'policy' => $policy->value,
+            'policy' => CashNegativePolicy::Block->value,
             'projected_balance' => 0,
             'min_balance' => 0,
             'message' => null,
@@ -62,8 +58,8 @@ class TransferService
 
         if ($fromAccountId > 0 && $trxDate !== '' && $amount > 0) {
             $fromAccount = Account::query()->find($fromAccountId);
-            if ($fromAccount !== null && $fromAccount->type === AccountType::Cash) {
-                $risk = $this->ledgerService->evaluateCashNegativeRisk($fromAccount, null, [
+            if ($fromAccount !== null) {
+                $risk = $this->ledgerService->evaluateAccountNegativeRisk($fromAccount, null, [
                     'trx_date' => $trxDate,
                     'type' => TransactionType::Out,
                     'amount' => $amount,
@@ -73,11 +69,9 @@ class TransferService
                 $cashNegative['min_balance'] = $risk['min_balance'];
 
                 if ($risk['is_negative']) {
-                    $formattedMin = 'Rp'.number_format($risk['min_balance'], 0, ',', '.');
+                    $formattedMin = 'Rp'.number_format(abs($risk['min_balance']), 0, ',', '.');
                     $cashNegative['is_negative'] = true;
-                    $cashNegative['message'] = $policy === CashNegativePolicy::Block
-                        ? "Transfer diblokir karena saldo akun \"{$fromAccount->name}\" akan menjadi negatif ({$formattedMin}) sesuai kebijakan pengaturan."
-                        : "Saldo akun \"{$fromAccount->name}\" akan menjadi negatif ({$formattedMin}). Pastikan nominal sudah benar sebelum melanjutkan.";
+                    $cashNegative['message'] = "Transfer diblokir karena nominal melebihi saldo akun \"{$fromAccount->name}\" (kekurangan {$formattedMin}).";
                 }
             }
         }
@@ -172,8 +166,7 @@ class TransferService
             $this->assertTransactionDateAllowed($trxDate, $fromAccount, 'from_account_id', $setting);
             $this->assertTransactionDateAllowed($trxDate, $toAccount, 'to_account_id', $setting);
 
-            $confirmed = (bool) ($data['confirm_negative_cash'] ?? false);
-            $this->assertCashNegativePolicy($fromAccount, $setting, $trxDate, $amount, $confirmed);
+            $this->assertSufficientBalance($fromAccount, $trxDate, $amount);
 
             $outCategory = Category::query()->firstOrCreate(
                 ['name' => 'Transfer Keluar', 'type' => CategoryType::Out],
@@ -279,18 +272,12 @@ class TransferService
         }
     }
 
-    private function assertCashNegativePolicy(
+    private function assertSufficientBalance(
         Account $fromAccount,
-        AppSetting $setting,
         string $trxDate,
         int $amount,
-        bool $confirmed,
     ): void {
-        if ($fromAccount->type !== AccountType::Cash) {
-            return;
-        }
-
-        $risk = $this->ledgerService->evaluateCashNegativeRisk($fromAccount, null, [
+        $risk = $this->ledgerService->evaluateAccountNegativeRisk($fromAccount, null, [
             'trx_date' => $trxDate,
             'type' => TransactionType::Out,
             'amount' => $amount,
@@ -300,19 +287,11 @@ class TransferService
             return;
         }
 
-        $formattedMin = 'Rp'.number_format($risk['min_balance'], 0, ',', '.');
+        $shortfall = 'Rp'.number_format(abs($risk['min_balance']), 0, ',', '.');
 
-        if ($setting->cash_negative_policy === CashNegativePolicy::Block) {
-            throw ValidationException::withMessages([
-                'amount' => "Saldo akun \"{$fromAccount->name}\" tidak boleh negatif ({$formattedMin}) berdasarkan kebijakan blokir di pengaturan.",
-            ]);
-        }
-
-        if (! $confirmed) {
-            throw ValidationException::withMessages([
-                'confirm_negative_cash' => "Saldo akun \"{$fromAccount->name}\" akan menjadi negatif ({$formattedMin}). Centang konfirmasi untuk tetap melanjutkan.",
-            ]);
-        }
+        throw ValidationException::withMessages([
+            'amount' => "Nominal transfer melebihi saldo akun \"{$fromAccount->name}\" (kurang {$shortfall}). Transfer tidak dapat disimpan.",
+        ]);
     }
 
     /**

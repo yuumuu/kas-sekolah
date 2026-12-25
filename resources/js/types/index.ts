@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-vue-next';
 
-export type UserRole = 'bendahara' | 'pembaca';
+export type UserRole = 'admin' | 'bendahara' | 'pembaca';
 
 export interface User {
     id: number;
@@ -29,6 +29,9 @@ export interface SchoolProfile {
 }
 
 export interface AppSettings {
+    system_name?: string;
+    default_theme?: 'light' | 'dark' | 'system';
+    default_icon_pack?: 'sticker' | 'solar' | 'vadivam' | 'pixelarticons';
     receipt_required_threshold: number;
     max_upload_size_mb: number;
     max_scan_photos: number;
@@ -36,6 +39,7 @@ export interface AppSettings {
     allow_future_transaction_date: boolean;
     ocr_enabled: boolean;
     ocr_draft_retention_days: number;
+    maintenance_notice?: string | null;
 }
 
 export interface FlashMessages {

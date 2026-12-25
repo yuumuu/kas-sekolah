@@ -74,6 +74,16 @@ class CategoryController extends Controller
         return back()->with('success', 'Kategori berhasil diperbarui.');
     }
 
+    public function toggleActive(Request $request, Category $category, CategoryService $service): RedirectResponse
+    {
+        Gate::authorize('update', $category);
+
+        $updated = $service->toggleActive($category, $request->user(), $request->ip());
+        $label = $updated->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Kategori berhasil {$label}.");
+    }
+
     public function destroy(Request $request, Category $category, CategoryService $service): RedirectResponse
     {
         Gate::authorize('delete', $category);

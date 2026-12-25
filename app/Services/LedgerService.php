@@ -417,6 +417,9 @@ class LedgerService
             ['label' => 'Minggu 4 (22–akhir)', 'short_label' => 'M4', 'total_in' => 0, 'total_out' => 0],
         ];
 
+        $categoryTotals = [];
+        $fundSourceTotals = [];
+
         foreach ($ledger['rows'] as $row) {
             if ($row['status'] !== TransactionStatus::Posted->value) {
                 continue;
@@ -432,12 +435,77 @@ class LedgerService
                 default => 3,
             };
 
+            $amount = (int) $row['amount'];
+
             if ($row['type'] === TransactionType::In->value) {
-                $weeklyBuckets[$bucketIndex]['total_in'] += (int) $row['amount'];
+                $weeklyBuckets[$bucketIndex]['total_in'] += $amount;
             } else {
-                $weeklyBuckets[$bucketIndex]['total_out'] += (int) $row['amount'];
+                $weeklyBuckets[$bucketIndex]['total_out'] += $amount;
+
+                $catName = (string) ($row['category']['name'] ?? 'Lainnya');
+                if (! isset($categoryTotals[$catName])) {
+                    $categoryTotals[$catName] = ['category_name' => $catName, 'total' => 0, 'count' => 0];
+                }
+                $categoryTotals[$catName]['total'] += $amount;
+                $categoryTotals[$catName]['count']++;
+            }
+
+            $srcName = (string) ($row['fund_source']['name'] ?? 'Lainnya');
+            if (! isset($fundSourceTotals[$srcName])) {
+                $fundSourceTotals[$srcName] = ['name' => $srcName, 'total_in' => 0, 'total_out' => 0];
+            }
+            if ($row['type'] === TransactionType::In->value) {
+                $fundSourceTotals[$srcName]['total_in'] += $amount;
+            } else {
+                $fundSourceTotals[$srcName]['total_out'] += $amount;
             }
         }
+
+        usort($categoryTotals, fn (array $a, array $b): int => $b['total'] <=> $a['total']);
+        $topExpenseCategories = array_map(
+            fn (array $item): array => [
+                ...$item,
+                'share_pct' => $ledger['total_out'] > 0
+                    ? round(($item['total'] / $ledger['total_out']) * 100, 1)
+                    : 0.0,
+            ],
+            array_slice($categoryTotals, 0, 6),
+        );
+
+        usort($fundSourceTotals, fn (array $a, array $b): int => ($b['total_in'] + $b['total_out']) <=> ($a['total_in'] + $a['total_out']));
+        $fundSourceSummary = array_map(
+            fn (array $item): array => [
+                ...$item,
+                'net_flow' => $item['total_in'] - $item['total_out'],
+            ],
+            array_values($fundSourceTotals),
+        );
+
+        $prevMonthCarbon = CarbonImmutable::createFromFormat('Y-m-d', $resolvedPeriod.'-01', 'Asia/Jakarta')->subMonthNoOverflow();
+        $prevPeriod = $prevMonthCarbon->format('Y-m');
+        $prevLedger = $this->getLedger($prevPeriod, $accountId);
+
+        $calcPct = static function (int $current, int $previous): ?float {
+            if ($previous === 0) {
+                return null;
+            }
+
+            return round((($current - $previous) / abs($previous)) * 100, 1);
+        };
+
+        $comparison = [
+            'prev_period' => $prevPeriod,
+            'prev_period_label' => $prevMonthCarbon->locale('id')->translatedFormat('M Y'),
+            'prev_total_in' => $prevLedger['total_in'],
+            'prev_total_out' => $prevLedger['total_out'],
+            'prev_closing_balance' => $prevLedger['closing_balance'],
+            'in_diff' => $ledger['total_in'] - $prevLedger['total_in'],
+            'out_diff' => $ledger['total_out'] - $prevLedger['total_out'],
+            'balance_diff' => $ledger['closing_balance'] - $prevLedger['closing_balance'],
+            'in_change_pct' => $calcPct($ledger['total_in'], $prevLedger['total_in']),
+            'out_change_pct' => $calcPct($ledger['total_out'], $prevLedger['total_out']),
+            'balance_change_pct' => $calcPct($ledger['closing_balance'], $prevLedger['closing_balance']),
+        ];
 
         $sixMonthTrend = $this->buildSixMonthTrend($resolvedPeriod, $accountId);
         $latestTransactions = array_slice(array_reverse($ledger['rows']), 0, 8);
@@ -452,11 +520,42 @@ class LedgerService
             'closing_balance' => $ledger['closing_balance'],
             'posted_count' => $ledger['posted_count'],
             'void_count' => $ledger['void_count'],
+            'comparison' => $comparison,
+            'top_expense_categories' => $topExpenseCategories,
+            'fund_source_summary' => $fundSourceSummary,
             'weekly_cashflow' => $weeklyBuckets,
             'monthly_cashflow' => $sixMonthTrend,
             'recent_transactions' => $latestTransactions,
             'account_balances' => $this->getAccountBalancesForPeriod($resolvedPeriod),
         ];
+    }
+
+    /**
+     * Saldo terkini per akun (opening_balance + total masuk - total keluar transaksi posted).
+     *
+     * @return array<int, int>
+     */
+    public function getCurrentAccountBalances(): array
+    {
+        $accounts = Account::query()->get(['id', 'opening_balance']);
+        $aggregates = Transaction::query()
+            ->where('status', TransactionStatus::Posted->value)
+            ->groupBy('account_id')
+            ->selectRaw('account_id')
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'in' THEN amount ELSE 0 END), 0) AS total_in")
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'out' THEN amount ELSE 0 END), 0) AS total_out")
+            ->get()
+            ->keyBy('account_id');
+
+        $balances = [];
+        foreach ($accounts as $account) {
+            $agg = $aggregates->get($account->id);
+            $balances[$account->id] = (int) $account->opening_balance
+                + (int) ($agg->total_in ?? 0)
+                - (int) ($agg->total_out ?? 0);
+        }
+
+        return $balances;
     }
 
     /**
@@ -474,6 +573,18 @@ class LedgerService
                 'min_balance' => 0,
             ];
         }
+
+        return $this->evaluateAccountNegativeRisk($account, $excluding, $candidate);
+    }
+
+    /**
+     * Simulasikan risiko saldo negatif untuk semua jenis akun (Rekening Bank & Kas Tunai).
+     *
+     * @param  array{trx_date: string, type: TransactionType, amount: int}|null  $candidate
+     * @return array{is_negative: bool, projected_balance: int, min_balance: int}
+     */
+    public function evaluateAccountNegativeRisk(Account $account, ?Transaction $excluding = null, ?array $candidate = null): array
+    {
 
         /** @var Collection<int, Transaction> $existing */
         $existing = Transaction::query()

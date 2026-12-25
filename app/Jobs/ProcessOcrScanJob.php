@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\OcrScanStatus;
+use App\Models\AppSetting;
 use App\Models\OcrScan;
 use App\Services\AppNotificationService;
 use App\Services\Ocr\Exceptions\OcrProviderException;
@@ -76,9 +77,10 @@ class ProcessOcrScanJob implements ShouldQueue
             $engineName = $provider->engineName();
 
             $rawResult = $provider->extract($paths);
+            $threshold = AppSetting::query()->first()?->effectiveOcrConfidenceThreshold() ?? (float) config('ocr.confidence_threshold', 0.75);
             $normalized = $normalizer->normalize(
                 raw: $rawResult,
-                confidenceThreshold: (float) config('ocr.confidence_threshold', 0.75),
+                confidenceThreshold: $threshold,
             );
 
             $elapsedMs = (int) round((hrtime(true) - $startNs) / 1_000_000);

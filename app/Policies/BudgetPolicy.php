@@ -19,16 +19,16 @@ class BudgetPolicy
 
     public function create(User $user): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
     public function update(User $user, Budget $budget): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
     public function delete(User $user, Budget $budget): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 }

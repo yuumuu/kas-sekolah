@@ -7,13 +7,18 @@ use App\Models\User;
 
 class AppSettingPolicy
 {
-    public function view(User $user, AppSetting $appSetting): bool
+    public function view(User $user, AppSetting $setting): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
-    public function update(User $user, AppSetting $appSetting): bool
+    public function update(User $user, AppSetting $setting): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
+    }
+
+    public function manageSystem(User $user, AppSetting $setting): bool
+    {
+        return $user->isAdmin();
     }
 }

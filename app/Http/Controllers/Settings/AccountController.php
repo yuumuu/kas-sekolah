@@ -75,6 +75,16 @@ class AccountController extends Controller
         return back()->with('success', 'Akun kas berhasil diperbarui.');
     }
 
+    public function toggleActive(Request $request, Account $account, AccountService $service): RedirectResponse
+    {
+        Gate::authorize('update', $account);
+
+        $updated = $service->toggleActive($account, $request->user(), $request->ip());
+        $label = $updated->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Akun kas berhasil {$label}.");
+    }
+
     public function destroy(Request $request, Account $account, AccountService $service): RedirectResponse
     {
         Gate::authorize('delete', $account);

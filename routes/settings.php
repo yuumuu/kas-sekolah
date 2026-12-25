@@ -9,6 +9,7 @@ use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ReportTemplateController;
 use App\Http\Controllers\Settings\SchoolProfileController;
+use App\Http\Controllers\Settings\SystemSettingController;
 use App\Http\Controllers\Settings\UserController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -37,6 +38,9 @@ Route::middleware('auth')->group(function () {
         Route::get('umum', [AppSettingController::class, 'edit'])->name('general.edit');
         Route::put('umum', [AppSettingController::class, 'update'])->name('general.update');
 
+        Route::get('sistem', [SystemSettingController::class, 'edit'])->name('system.edit');
+        Route::put('sistem', [SystemSettingController::class, 'update'])->name('system.update');
+
         Route::get('pengguna', [UserController::class, 'index'])->name('users.index');
         Route::get('pembaca', [UserController::class, 'index'])->name('readers.index');
         Route::post('pengguna', [UserController::class, 'store'])->name('users.store');
@@ -46,16 +50,19 @@ Route::middleware('auth')->group(function () {
         Route::get('akun', [AccountController::class, 'index'])->name('accounts.index');
         Route::post('akun', [AccountController::class, 'store'])->name('accounts.store');
         Route::put('akun/{account}', [AccountController::class, 'update'])->name('accounts.update');
+        Route::patch('akun/{account}/toggle-active', [AccountController::class, 'toggleActive'])->name('accounts.toggle-active');
         Route::delete('akun/{account}', [AccountController::class, 'destroy'])->name('accounts.destroy');
 
         Route::get('kategori', [CategoryController::class, 'index'])->name('categories.index');
         Route::post('kategori', [CategoryController::class, 'store'])->name('categories.store');
         Route::put('kategori/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::patch('kategori/{category}/toggle-active', [CategoryController::class, 'toggleActive'])->name('categories.toggle-active');
         Route::delete('kategori/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
 
         Route::get('sumber-dana', [FundSourceController::class, 'index'])->name('fund-sources.index');
         Route::post('sumber-dana', [FundSourceController::class, 'store'])->name('fund-sources.store');
         Route::put('sumber-dana/{fundSource}', [FundSourceController::class, 'update'])->name('fund-sources.update');
+        Route::patch('sumber-dana/{fundSource}/toggle-active', [FundSourceController::class, 'toggleActive'])->name('fund-sources.toggle-active');
         Route::delete('sumber-dana/{fundSource}', [FundSourceController::class, 'destroy'])->name('fund-sources.destroy');
 
         Route::get('template', [ReportTemplateController::class, 'index'])->name('templates.index');

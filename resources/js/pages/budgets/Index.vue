@@ -35,7 +35,9 @@ const props = defineProps<{
 }>();
 
 const page = usePage<SharedData>();
-const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara');
+const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara' || page.props.auth.user?.role === 'admin');
+const sortBy = ref<string | null>('usage_pct');
+const sortDir = ref<'asc' | 'desc'>('desc');
 
 const modeTabs = [
     { key: 'monthly', label: 'Bulanan' },
@@ -47,9 +49,9 @@ const columns = computed<DataTableColumn[]>(() => {
         { key: 'category_name', label: 'Kategori', sortable: true },
         { key: 'budget_amount', label: 'Anggaran', align: 'right', sortable: true },
         { key: 'realized_amount', label: 'Realisasi', align: 'right', sortable: true },
-        { key: 'remaining_amount', label: 'Sisa', align: 'right' },
-        { key: 'usage_pct', label: 'Serapan', width: '190px' },
-        { key: 'status', label: 'Status', width: '145px' },
+        { key: 'remaining_amount', label: 'Sisa', align: 'right', sortable: true },
+        { key: 'usage_pct', label: 'Serapan', width: '190px', sortable: true },
+        { key: 'status', label: 'Status', width: '145px', sortable: true },
     ];
     if (isBendahara.value) {
         base.push({ key: 'actions', label: 'Aksi', align: 'right', width: '130px' });
@@ -199,6 +201,8 @@ function confirmDelete() {
                     v-if="filters.period_type === 'monthly'"
                     :model-value="fiscalValue"
                     mode="month"
+                    hide-open-status
+                    locked-label="Bulan Dikunci"
                     @update:model-value="onMonthChange"
                 />
 
@@ -251,11 +255,52 @@ function confirmDelete() {
                 />
             </div>
 
+            <!-- Grafik Perbandingan Anggaran vs Realisasi per Kategori -->
+            <section
+                v-if="summary.rows.length > 0"
+                class="border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] p-4 space-y-3"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-[13.5px] font-semibold text-[var(--text-primary)]">Perbandingan Anggaran &amp; Realisasi</h2>
+                        <p class="text-[11.5px] text-[var(--text-muted)]">Garis penuh menunjukkan 100% pagu anggaran yang ditetapkan.</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-[11px] text-[var(--text-secondary)]">
+                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500" />Aman (&lt;80%)</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500" />Mendekati (80–99%)</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500" />Melebihi (≥100%)</span>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div v-for="item in summary.rows" :key="item.id" class="space-y-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                            <span class="font-medium text-[var(--text-primary)] truncate">{{ item.category_name }}</span>
+                            <span class="font-sans tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+                                <strong class="text-[var(--text-primary)]">{{ formatRupiah(item.realized_amount) }}</strong>
+                                / {{ formatRupiah(item.budget_amount) }}
+                                · <span :class="item.usage_pct >= 100 ? 'text-[var(--danger-fg)] font-semibold' : item.usage_pct >= 80 ? 'text-[var(--warn-fg)] font-semibold' : ''">{{ item.usage_pct }}%</span>
+                            </span>
+                        </div>
+                        <div class="h-2.5 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                            <div
+                                class="h-full rounded-full transition-all"
+                                :class="item.status === 'exceeded' ? 'bg-rose-500' : item.status === 'warning' ? 'bg-amber-500' : 'bg-emerald-500'"
+                                :style="{ width: `${Math.min(100, Math.max(item.realized_amount > 0 ? 2 : 0, item.usage_pct))}%` }"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- Tabel Anggaran vs Realisasi -->
             <DataTable
+                v-model:sort-by="sortBy"
+                v-model:sort-dir="sortDir"
                 :columns="columns"
                 :rows="tableRows"
                 row-key="id"
+                client-side
                 :searchable="false"
                 empty-title="Belum ada anggaran pada periode ini"
                 empty-description="Atur pagu anggaran per kategori pengeluaran agar realisasi dan peringatan serapan terpantau otomatis."

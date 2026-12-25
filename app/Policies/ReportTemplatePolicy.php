@@ -14,16 +14,16 @@ class ReportTemplatePolicy
 
     public function create(User $user): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
     public function update(User $user, ReportTemplate $reportTemplate): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
     public function delete(User $user, ReportTemplate $reportTemplate): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 }

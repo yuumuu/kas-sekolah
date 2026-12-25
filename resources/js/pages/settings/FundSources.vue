@@ -31,7 +31,7 @@ const sortDir = ref<'asc' | 'desc'>('asc');
 
 const columns: DataTableColumn[] = [
     { key: 'name', label: 'Nama Sumber Dana', sortable: true },
-    { key: 'is_active', label: 'Status' },
+    { key: 'is_active', label: 'Status', sortable: true },
     { key: 'actions', label: 'Aksi', align: 'right' },
 ];
 
@@ -80,6 +80,10 @@ function submit() {
     }
 }
 
+function toggleActive(item: FundSourceItem) {
+    router.patch(route('settings.fund-sources.toggle-active', { fundSource: item.id }), {}, { preserveScroll: true });
+}
+
 function confirmDestroy() {
     if (!deletingItem.value) return;
     const id = deletingItem.value.id;
@@ -120,6 +124,7 @@ function confirmDestroy() {
                 :rows="tableRows"
                 row-key="id"
                 client-side
+                :page-size="10"
                 searchable
                 search-placeholder="Cari sumber dana..."
                 empty-title="Belum ada sumber dana"
@@ -142,6 +147,9 @@ function confirmDestroy() {
                 <template #cell-actions="{ row }">
                     <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
                         <Button size="xs" variant="secondary" @click="openEdit(asFundSource(row))">Ubah</Button>
+                        <Button size="xs" variant="secondary" @click="toggleActive(asFundSource(row))">
+                            {{ asFundSource(row).is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                        </Button>
                         <Button
                             v-if="!asFundSource(row).is_used"
                             size="xs"
@@ -150,6 +158,13 @@ function confirmDestroy() {
                         >
                             Hapus
                         </Button>
+                        <span
+                            v-else
+                            class="text-[11px] text-[var(--text-muted)] px-1"
+                            title="Sumber dana sudah dipakai transaksi sehingga tidak dapat dihapus, hanya dapat dinonaktifkan."
+                        >
+                            Dipakai
+                        </span>
                     </div>
                 </template>
             </DataTable>

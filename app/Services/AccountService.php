@@ -106,6 +106,28 @@ class AccountService
         });
     }
 
+    public function toggleActive(Account $account, User $actor, ?string $ip = null): Account
+    {
+        return DB::transaction(function () use ($account, $actor, $ip): Account {
+            $lockedAccount = Account::query()->whereKey($account->id)->lockForUpdate()->firstOrFail();
+            $oldActive = $lockedAccount->is_active;
+            $newActive = ! $oldActive;
+
+            $lockedAccount->update(['is_active' => $newActive]);
+
+            $this->auditService->record(
+                actor: $actor,
+                entity: $lockedAccount,
+                action: 'account.updated',
+                oldValues: ['is_active' => $oldActive],
+                newValues: ['is_active' => $newActive],
+                ip: $ip,
+            );
+
+            return $lockedAccount;
+        });
+    }
+
     public function delete(Account $account, User $actor, ?string $ip = null): void
     {
         if ($account->isOpeningLocked()) {

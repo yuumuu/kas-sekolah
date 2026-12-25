@@ -13,13 +13,18 @@ import {
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, CashNegativeWarning, FundSourceOption, SharedData } from '@/types';
+import { formatRupiah } from '@/utils/format';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowLeftRight, Info } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
+interface TransferAccountOption extends AccountOption {
+    current_balance: number;
+}
+
 const props = defineProps<{
     defaultDate: string;
-    accounts: AccountOption[];
+    accounts: TransferAccountOption[];
     fundSources: FundSourceOption[];
 }>();
 
@@ -53,14 +58,14 @@ const warningsCheckError = ref<string | null>(null);
 const fromAccountOptions = computed(() =>
     props.accounts.map((acc) => ({
         value: String(acc.id),
-        label: `${acc.name} (${acc.type === 'bank' ? 'Rekening' : 'Kas Tunai'})`,
+        label: `${acc.name} · ${formatRupiah(acc.current_balance)}`,
     })),
 );
 
 const toAccountOptions = computed(() =>
     props.accounts.map((acc) => ({
         value: String(acc.id),
-        label: `${acc.name} (${acc.type === 'bank' ? 'Rekening' : 'Kas Tunai'})`,
+        label: `${acc.name} · ${formatRupiah(acc.current_balance)}`,
         disabled: String(acc.id) === String(form.from_account_id),
     })),
 );
@@ -77,6 +82,15 @@ const selectedFromAccount = computed(() =>
 );
 const selectedToAccount = computed(() =>
     props.accounts.find((acc) => acc.id === Number(form.to_account_id)),
+);
+const projectedFromBalance = computed(() =>
+    selectedFromAccount.value ? selectedFromAccount.value.current_balance - (Number(form.amount) || 0) : 0,
+);
+const projectedToBalance = computed(() =>
+    selectedToAccount.value ? selectedToAccount.value.current_balance + (Number(form.amount) || 0) : 0,
+);
+const exceedsAvailableBalance = computed(() =>
+    Boolean(selectedFromAccount.value && (Number(form.amount) || 0) > selectedFromAccount.value.current_balance),
 );
 
 watch(
@@ -294,6 +308,44 @@ const formErrorList = computed(() => {
                                 />
                             </div>
 
+                            <!-- Info Dana Kas & Proyeksi Saldo -->
+                            <div
+                                v-if="selectedFromAccount || selectedToAccount"
+                                class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-[12.5px]"
+                            >
+                                <div v-if="selectedFromAccount" class="space-y-0.5">
+                                    <div class="text-[11.5px] text-[var(--text-muted)]">Saldo tersedia di {{ selectedFromAccount.name }}</div>
+                                    <div class="font-semibold font-sans tabular-nums text-[15px] text-[var(--text-primary)]">
+                                        {{ formatRupiah(selectedFromAccount.current_balance) }}
+                                    </div>
+                                    <div
+                                        v-if="Number(form.amount) > 0"
+                                        class="text-[11.5px] font-sans tabular-nums"
+                                        :class="projectedFromBalance < 0 ? 'text-[var(--danger-fg)] font-medium' : 'text-[var(--text-secondary)]'"
+                                    >
+                                        Setelah transfer: {{ formatRupiah(projectedFromBalance) }}
+                                    </div>
+                                </div>
+                                <div v-if="selectedToAccount" class="space-y-0.5 sm:border-l sm:border-[var(--border-default)] sm:pl-3">
+                                    <div class="text-[11.5px] text-[var(--text-muted)]">Saldo saat ini di {{ selectedToAccount.name }}</div>
+                                    <div class="font-semibold font-sans tabular-nums text-[15px] text-[var(--text-primary)]">
+                                        {{ formatRupiah(selectedToAccount.current_balance) }}
+                                    </div>
+                                    <div
+                                        v-if="Number(form.amount) > 0"
+                                        class="text-[11.5px] font-sans tabular-nums text-[var(--in-fg)]"
+                                    >
+                                        Setelah transfer: {{ formatRupiah(projectedToBalance) }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <UiAlert v-if="exceedsAvailableBalance && selectedFromAccount" variant="danger" title="Saldo Tidak Mencukupi">
+                                Nominal transfer ({{ formatRupiah(Number(form.amount) || 0) }}) melebihi saldo tersedia di
+                                <strong>{{ selectedFromAccount.name }}</strong> ({{ formatRupiah(selectedFromAccount.current_balance) }}).
+                                Kurangi nominal transfer agar tidak melebihi dana yang ada.
+                            </UiAlert>
+
                             <CurrencyInput
                                 id="transfer-amount"
                                 v-model="form.amount"
@@ -349,7 +401,7 @@ const formErrorList = computed(() => {
                                 type="submit"
                                 variant="primary"
                                 :loading="form.processing || checkingWarnings"
-                                :disabled="accounts.length < 2"
+                                :disabled="accounts.length < 2 || exceedsAvailableBalance"
                             >
                                 {{ checkingWarnings ? 'Memeriksa...' : form.processing ? 'Menyimpan...' : 'Simpan Transfer' }}
                             </Button>

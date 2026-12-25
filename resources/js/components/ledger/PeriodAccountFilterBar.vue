@@ -76,6 +76,8 @@ function onAccountChange(raw: string) {
                 :model-value="fiscalPeriodValue"
                 mode="month"
                 :status="isPeriodClosed ? 'locked' : 'open'"
+                hide-open-status
+                locked-label="Bulan Dikunci"
                 @update:model-value="onPeriodChange"
             />
 

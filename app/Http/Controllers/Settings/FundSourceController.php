@@ -63,6 +63,16 @@ class FundSourceController extends Controller
         return back()->with('success', 'Sumber dana berhasil diperbarui.');
     }
 
+    public function toggleActive(Request $request, FundSource $fundSource, FundSourceService $service): RedirectResponse
+    {
+        Gate::authorize('update', $fundSource);
+
+        $updated = $service->toggleActive($fundSource, $request->user(), $request->ip());
+        $label = $updated->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Sumber dana berhasil {$label}.");
+    }
+
     public function destroy(Request $request, FundSource $fundSource, FundSourceService $service): RedirectResponse
     {
         Gate::authorize('delete', $fundSource);

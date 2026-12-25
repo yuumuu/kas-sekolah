@@ -14,6 +14,6 @@ class SchoolProfilePolicy
 
     public function update(User $user, SchoolProfile $schoolProfile): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 }

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import PeriodAccountFilterBar from '@/components/ledger/PeriodAccountFilterBar.vue';
-import { Button, DocumentStamp, UiSelect } from '@/components/ui/kit';
+import { Button, DocumentStamp, Tabs, UiSelect } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, LedgerRow, SharedData } from '@/types';
 import { formatDateId, formatRupiah } from '@/utils/format';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Download, FileSpreadsheet, Lock, Printer } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 interface TemplateOption {
     id: number;
@@ -89,12 +89,18 @@ const props = defineProps<{
 }>();
 
 const page = usePage<SharedData>();
-const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara');
+const canManage = computed(() => page.props.auth.user?.role === 'bendahara' || page.props.auth.user?.role === 'admin');
+const orientation = ref<'landscape' | 'portrait'>('landscape');
+
+const orientationTabs = [
+    { key: 'landscape', label: 'Mendatar (Landscape)' },
+    { key: 'portrait', label: 'Tegak (Portrait)' },
+];
 
 const templateOptions = computed(() =>
     props.templates.map((tpl) => ({
         value: String(tpl.id),
-        label: `${tpl.name}${tpl.is_default ? ' (Default)' : ''}`,
+        label: `${tpl.name}${tpl.is_default ? ' (Utama)' : ''}`,
     })),
 );
 
@@ -114,12 +120,21 @@ function exportUrl(format: 'pdf' | 'excel'): string {
         format,
         period: props.filters.period,
     });
+    if (format === 'pdf') params.set('orientation', orientation.value);
     if (props.filters.account_id !== null) params.set('account_id', String(props.filters.account_id));
     if (props.filters.template_id !== null) params.set('template_id', String(props.filters.template_id));
     return `/laporan/bulanan/export?${params.toString()}`;
 }
 
 function printReport() {
+    const styleId = 'kas-print-page-orientation';
+    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = styleId;
+        document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `@media print { @page { size: A4 ${orientation.value}; margin: 10mm; } }`;
     window.print();
 }
 </script>
@@ -144,14 +159,14 @@ function printReport() {
                     />
                 </div>
                 <Link
-                    v-if="isBendahara"
+                    v-if="canManage"
                     href="/pengaturan/template"
                     class="text-[12px] font-medium text-[var(--link-fg)] hover:underline"
                 >
                     Kelola Template
                 </Link>
                 <Link
-                    v-if="isBendahara"
+                    v-if="canManage"
                     href="/pengaturan/periode"
                     class="text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
                 >
@@ -160,6 +175,12 @@ function printReport() {
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <Tabs
+                    :model-value="orientation"
+                    variant="pills"
+                    :items="orientationTabs"
+                    @update:model-value="(val) => (orientation = val as 'landscape' | 'portrait')"
+                />
                 <Button variant="secondary" size="sm" @click="printReport">
                     <template #icon-left>
                         <Printer class="w-3.5 h-3.5" aria-hidden="true" />
@@ -198,7 +219,10 @@ function printReport() {
 
         <!-- Pratinjau Kertas A4 (Otomatis forced-light saat cetak) -->
         <div class="p-4 md:p-6 bg-[var(--bg-subtle)] print:bg-white print:p-0 flex-1">
-            <article class="printable-sheet relative max-w-[900px] mx-auto bg-white text-[#1b1d21] border border-[#d0d5dd] shadow-sm print:border-0 print:shadow-none rounded-lg print:rounded-none p-6 md:p-10 space-y-6">
+            <article
+                class="printable-sheet relative mx-auto bg-white text-[#1b1d21] border border-[#d0d5dd] shadow-sm print:border-0 print:shadow-none rounded-lg print:rounded-none p-5 md:p-8 space-y-6 print:max-w-none print:w-full"
+                :class="orientation === 'landscape' ? 'max-w-[1080px]' : 'max-w-[820px]'"
+            >
                 <DocumentStamp
                     v-if="report.is_period_closed"
                     status="approved"
@@ -281,19 +305,22 @@ function printReport() {
                     <h3 class="text-[13.5px] font-bold border-b border-[#e4e7ec] pb-1">
                         Rincian Transaksi ({{ report.summary.posted_count }} aktif<template v-if="report.config.show_void_transactions && report.summary.void_count > 0">, {{ report.summary.void_count }} batal</template>)
                     </h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full border-collapse text-[11.5px]">
+                    <div class="overflow-visible">
+                        <table
+                            class="w-full table-fixed border-collapse"
+                            :class="orientation === 'portrait' ? 'text-[10.5px]' : 'text-[11.5px]'"
+                        >
                             <thead>
                                 <tr class="bg-[#f4f5f7]">
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left">Tanggal</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left">No. Bukti</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left">Uraian</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left">Kategori</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left">Sumber</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left">Akun</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right">Masuk</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right">Keluar</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right">Saldo</th>
+                                    <th class="border border-[#d0d5dd] px-1.5 py-1.5 text-left w-[9%]">Tanggal</th>
+                                    <th class="border border-[#d0d5dd] px-1.5 py-1.5 text-left w-[10%]">No. Bukti</th>
+                                    <th class="border border-[#d0d5dd] px-1.5 py-1.5 text-left w-[22%]">Uraian</th>
+                                    <th class="border border-[#d0d5dd] px-1.5 py-1.5 text-left w-[11%]">Kategori</th>
+                                    <th class="border border-[#d0d5dd] px-1.5 py-1.5 text-left w-[8%]">Sumber</th>
+                                    <th class="border border-[#d0d5dd] px-1.5 py-1.5 text-left w-[10%]">Akun</th>
+                                    <th class="border border-[#d0d5dd] px-1.5 py-1.5 text-right w-[10%]">Masuk</th>
+                                    <th class="border border-[#d0d5dd] px-1.5 py-1.5 text-right w-[10%]">Keluar</th>
+                                    <th class="border border-[#d0d5dd] px-1.5 py-1.5 text-right w-[10%]">Saldo</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -314,24 +341,24 @@ function printReport() {
                                     class="break-inside-avoid"
                                     :class="row.status === 'void' ? 'text-[#64748b] line-through' : ''"
                                 >
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-sans tabular-nums whitespace-nowrap">{{ formatDateId(row.trx_date) }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 font-sans tabular-nums text-[10.5px] whitespace-nowrap">{{ row.reference_no || `#${row.id}` }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5">
+                                    <td class="border border-[#e4e7ec] px-1.5 py-1.5 font-sans tabular-nums break-words">{{ formatDateId(row.trx_date) }}</td>
+                                    <td class="border border-[#e4e7ec] px-1.5 py-1.5 font-sans tabular-nums text-[10px] break-words">{{ row.reference_no || `#${row.id}` }}</td>
+                                    <td class="border border-[#e4e7ec] px-1.5 py-1.5 break-words whitespace-normal">
                                         {{ row.description }}
-                                        <span v-if="row.counterparty" class="block text-[10.5px] text-[#667085]">{{ row.counterparty }}</span>
-                                        <span v-if="row.status === 'void' && row.void_reason" class="block text-[10.5px]">[BATAL: {{ row.void_reason }}]</span>
+                                        <span v-if="row.counterparty" class="block text-[10px] text-[#667085]">{{ row.counterparty }}</span>
+                                        <span v-if="row.status === 'void' && row.void_reason" class="block text-[10px]">[BATAL: {{ row.void_reason }}]</span>
                                     </td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 whitespace-nowrap">{{ row.category?.name ?? '—' }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 whitespace-nowrap">{{ row.fund_source?.name ?? '—' }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 whitespace-nowrap">{{ row.account?.name ?? '—' }}</td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums whitespace-nowrap" :class="row.type === 'in' && row.status === 'posted' ? 'text-[#047857]' : ''">
-                                        {{ row.type === 'in' ? formatRupiah(row.amount) : '—' }}
+                                    <td class="border border-[#e4e7ec] px-1.5 py-1.5 break-words whitespace-normal">{{ row.category?.name ?? '-' }}</td>
+                                    <td class="border border-[#e4e7ec] px-1.5 py-1.5 break-words whitespace-normal">{{ row.fund_source?.name ?? '-' }}</td>
+                                    <td class="border border-[#e4e7ec] px-1.5 py-1.5 break-words whitespace-normal">{{ row.account?.name ?? '-' }}</td>
+                                    <td class="border border-[#e4e7ec] px-1.5 py-1.5 text-right font-sans tabular-nums break-words" :class="row.type === 'in' && row.status === 'posted' ? 'text-[#047857]' : ''">
+                                        {{ row.type === 'in' ? formatRupiah(row.amount) : '-' }}
                                     </td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums whitespace-nowrap" :class="row.type === 'out' && row.status === 'posted' ? 'text-[#be123c]' : ''">
-                                        {{ row.type === 'out' ? formatRupiah(row.amount) : '—' }}
+                                    <td class="border border-[#e4e7ec] px-1.5 py-1.5 text-right font-sans tabular-nums break-words" :class="row.type === 'out' && row.status === 'posted' ? 'text-[#be123c]' : ''">
+                                        {{ row.type === 'out' ? formatRupiah(row.amount) : '-' }}
                                     </td>
-                                    <td class="border border-[#e4e7ec] px-2 py-1.5 text-right font-sans tabular-nums font-medium whitespace-nowrap">
-                                        {{ row.running_balance !== null ? formatRupiah(row.running_balance) : '—' }}
+                                    <td class="border border-[#e4e7ec] px-1.5 py-1.5 text-right font-sans tabular-nums font-medium break-words">
+                                        {{ row.running_balance !== null ? formatRupiah(row.running_balance) : '-' }}
                                     </td>
                                 </tr>
                                 <tr class="bg-[#f4f5f7] font-bold">
@@ -374,16 +401,16 @@ function printReport() {
                 <!-- Rekap per Akun -->
                 <section v-if="report.config.show_account_recap" class="space-y-2 break-inside-avoid">
                     <h3 class="text-[13.5px] font-bold border-b border-[#e4e7ec] pb-1">Rekap per Akun Kas &amp; Rekening</h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full border-collapse text-[12px]">
+                    <div class="overflow-visible">
+                        <table class="w-full table-fixed border-collapse text-[11.5px]">
                             <thead>
                                 <tr class="bg-[#f4f5f7]">
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left">Nama Akun</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-24">Tipe</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right">Saldo Awal</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right">Masuk</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right">Keluar</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right">Saldo Akhir</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-[24%]">Nama Akun</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-[14%]">Tipe</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-[15.5%]">Saldo Awal</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-[15.5%]">Masuk</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-[15.5%]">Keluar</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-[15.5%]">Saldo Akhir</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -403,15 +430,15 @@ function printReport() {
                 <!-- Rekap Arus per Sumber Dana (BR-10) -->
                 <section v-if="report.config.show_fund_source_recap" class="space-y-2 break-inside-avoid">
                     <h3 class="text-[13.5px] font-bold border-b border-[#e4e7ec] pb-1">Rekap Arus per Sumber Dana</h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full border-collapse text-[12px]">
+                    <div class="overflow-visible">
+                        <table class="w-full table-fixed border-collapse text-[11.5px]">
                             <thead>
                                 <tr class="bg-[#f4f5f7]">
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left">Sumber Dana</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-24">Transaksi</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right">Arus Masuk</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right">Arus Keluar</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right">Selisih Periode</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-[24%]">Sumber Dana</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-[13%]">Transaksi</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-[21%]">Arus Masuk</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-[21%]">Arus Keluar</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-[21%]">Selisih Periode</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -436,15 +463,15 @@ function printReport() {
                 <!-- Daftar Nomor Bukti & Lampiran (FR-RPT-06) -->
                 <section v-if="report.config.show_attachment_list" class="space-y-2 break-inside-avoid">
                     <h3 class="text-[13.5px] font-bold border-b border-[#e4e7ec] pb-1">Daftar Nomor Bukti &amp; Lampiran</h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full border-collapse text-[12px]">
+                    <div class="overflow-visible">
+                        <table class="w-full table-fixed border-collapse text-[11.5px]">
                             <thead>
                                 <tr class="bg-[#f4f5f7]">
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-28">No. Bukti</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-24">Tanggal</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left">Uraian</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-32">Nominal</th>
-                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-52">Berkas Lampiran</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-[15%]">No. Bukti</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-[13%]">Tanggal</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-[28%]">Uraian</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-right w-[16%]">Nominal</th>
+                                    <th class="border border-[#d0d5dd] px-2 py-1.5 text-left w-[28%]">Berkas Lampiran</th>
                                 </tr>
                             </thead>
                             <tbody>

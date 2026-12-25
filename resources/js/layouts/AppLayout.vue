@@ -72,8 +72,11 @@ const props = withDefaults(
 
 const page = usePage<SharedData>();
 const user = computed(() => page.props.auth?.user);
-const schoolName = computed(() => page.props.schoolProfile?.name ?? 'Buku Kas Sekolah');
-const isBendahara = computed(() => user.value?.role === 'bendahara');
+const schoolName = computed(() => page.props.schoolProfile?.name ?? page.props.appSettings?.system_name ?? 'Buku Kas Sekolah');
+const systemName = computed(() => page.props.appSettings?.system_name ?? page.props.name ?? 'Buku Kas Sekolah');
+const maintenanceNotice = computed(() => page.props.appSettings?.maintenance_notice ?? '');
+const isAdmin = computed(() => user.value?.role === 'admin');
+const isBendahara = computed(() => user.value?.role === 'bendahara' || user.value?.role === 'admin');
 const ocrEnabled = computed(() => Boolean(page.props.appSettings?.ocr_enabled));
 const notificationSummary = computed(() => page.props.notifications ?? { unread_count: 0, recent: [] });
 const unreadNotificationCount = computed(() => notificationSummary.value.unread_count ?? 0);
@@ -146,13 +149,19 @@ const masterNavItems: NavEntry[] = [
     { label: 'Sumber Dana', href: '/pengaturan/sumber-dana', prefix: '/pengaturan/sumber-dana', icon: 'safe' },
 ];
 
-const settingsNavItems: NavEntry[] = [
-    { label: 'Profil Sekolah', href: '/pengaturan/profil', prefix: '/pengaturan/profil', icon: 'settings', shortcut: 'S' },
-    { label: 'Umum & OCR', href: '/pengaturan/umum', prefix: '/pengaturan/umum', icon: 'lock' },
-    { label: 'Pengguna', href: '/pengaturan/pengguna', prefix: '/pengaturan/pengguna', icon: 'audit' },
-    { label: 'Template Laporan', href: '/pengaturan/template', prefix: '/pengaturan/template', icon: 'report' },
-    { label: 'Tutup Periode', href: '/pengaturan/periode', prefix: '/pengaturan/periode', icon: 'lock' },
-];
+const settingsNavItems = computed<NavEntry[]>(() => {
+    const base: NavEntry[] = [
+        { label: 'Profil Sekolah', href: '/pengaturan/profil', prefix: '/pengaturan/profil', icon: 'settings', shortcut: 'S' },
+        { label: 'Aturan Pembukuan', href: '/pengaturan/umum', prefix: '/pengaturan/umum', icon: 'lock' },
+        { label: 'Pengguna', href: '/pengaturan/pengguna', prefix: '/pengaturan/pengguna', icon: 'audit' },
+        { label: 'Template Laporan', href: '/pengaturan/template', prefix: '/pengaturan/template', icon: 'report' },
+        { label: 'Tutup Periode', href: '/pengaturan/periode', prefix: '/pengaturan/periode', icon: 'lock' },
+    ];
+    if (isAdmin.value) {
+        base.push({ label: 'Pengaturan Sistem', href: '/pengaturan/sistem', prefix: '/pengaturan/sistem', icon: 'settings' });
+    }
+    return base;
+});
 
 const commandItems = computed<CommandItem[]>(() => {
     const items: CommandItem[] = [
@@ -178,7 +187,10 @@ const commandItems = computed<CommandItem[]>(() => {
             { id: 'mst-categories', label: 'Data Master · Kategori', group: 'Data Master', icon: FolderKanban, href: '/pengaturan/kategori' },
             { id: 'mst-funds', label: 'Data Master · Sumber Dana', group: 'Data Master', icon: Wallet, href: '/pengaturan/sumber-dana' },
             { id: 'set-school', label: 'Pengaturan · Profil Sekolah', group: 'Pengaturan Sekolah', icon: Building2, shortcut: ['G', 'S'], href: '/pengaturan/profil' },
-            { id: 'set-general', label: 'Pengaturan · Umum & OCR', group: 'Pengaturan Sekolah', icon: Settings, href: '/pengaturan/umum' },
+            { id: 'set-general', label: 'Pengaturan · Aturan Pembukuan', group: 'Pengaturan Sekolah', icon: Settings, href: '/pengaturan/umum' },
+            ...(isAdmin.value
+                ? [{ id: 'set-system', label: 'Pengaturan Sistem (Admin)', group: 'Pengaturan Sekolah', icon: SlidersHorizontal, href: '/pengaturan/sistem' }]
+                : []),
             { id: 'set-users', label: 'Pengaturan · Pengguna', group: 'Pengaturan Sekolah', icon: Users, href: '/pengaturan/pengguna' },
             { id: 'set-templates', label: 'Pengaturan · Template Laporan', group: 'Pengaturan Sekolah', icon: FileSpreadsheet, href: '/pengaturan/template' },
             { id: 'set-periods', label: 'Tutup / Buka Periode Buku Kas', group: 'Pengaturan Sekolah', icon: CalendarCheck2, href: '/pengaturan/periode', keywords: ['tutup buku', 'lock', 'periode'] },
@@ -760,6 +772,13 @@ onBeforeUnmount(() => {
             </header>
 
             <main class="flex-1 min-w-0 flex flex-col">
+                <div
+                    v-if="maintenanceNotice"
+                    role="status"
+                    class="px-4 py-2 border-b border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-fg)] text-[12.5px] font-medium no-print"
+                >
+                    <strong class="mr-1">{{ systemName }}:</strong>{{ maintenanceNotice }}
+                </div>
                 <slot />
             </main>
         </div>

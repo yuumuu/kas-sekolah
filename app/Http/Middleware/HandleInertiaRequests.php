@@ -27,6 +27,7 @@ class HandleInertiaRequests extends Middleware
 
         $schoolProfile = null;
         $appSettings = null;
+        $systemName = config('app.name', 'Buku Kas Sekolah');
 
         if (Schema::hasTable('school_profiles')) {
             $profile = SchoolProfile::query()->first();
@@ -36,7 +37,11 @@ class HandleInertiaRequests extends Middleware
         if (Schema::hasTable('app_settings')) {
             $setting = AppSetting::query()->first();
             if ($setting !== null) {
+                $systemName = $setting->system_name ?: $systemName;
                 $appSettings = [
+                    'system_name' => $systemName,
+                    'default_theme' => $setting->default_theme ?: 'light',
+                    'default_icon_pack' => $setting->default_icon_pack ?: 'sticker',
                     'receipt_required_threshold' => $setting->receipt_required_threshold,
                     'max_upload_size_mb' => $setting->max_upload_size_mb,
                     'max_scan_photos' => $setting->max_scan_photos,
@@ -44,13 +49,14 @@ class HandleInertiaRequests extends Middleware
                     'allow_future_transaction_date' => $setting->allow_future_transaction_date,
                     'ocr_enabled' => $setting->ocr_enabled,
                     'ocr_draft_retention_days' => $setting->ocr_draft_retention_days,
+                    'maintenance_notice' => $setting->maintenance_notice,
                 ];
             }
         }
 
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => $systemName,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

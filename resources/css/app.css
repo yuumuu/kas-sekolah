@@ -282,10 +282,13 @@
     color: var(--text-secondary);
     font-size: 12px;
     font-weight: 500;
-    text-align: left;
     border-bottom: 1px solid var(--border-default);
     border-right: 1px solid var(--border-subtle);
     white-space: nowrap;
+}
+
+.attio-grid th:not(.text-right):not(.text-center) {
+    text-align: left;
 }
 
 .attio-grid td {

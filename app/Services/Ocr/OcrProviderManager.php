@@ -18,12 +18,13 @@ class OcrProviderManager
 
     public function resolve(): OcrProvider
     {
-        $ocrEnabled = (bool) (AppSetting::query()->first()?->ocr_enabled ?? false);
+        $setting = AppSetting::query()->first();
+        $ocrEnabled = (bool) ($setting?->ocr_enabled ?? false);
         if (! $ocrEnabled) {
             return $this->manualProvider;
         }
 
-        $driver = mb_strtolower((string) config('ocr.driver', 'fake'));
+        $driver = mb_strtolower($setting ? $setting->effectiveOcrDriver() : (string) config('ocr.driver', 'fake'));
 
         return match ($driver) {
             'gemini' => $this->geminiProvider,

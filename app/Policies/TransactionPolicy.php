@@ -19,16 +19,16 @@ class TransactionPolicy
 
     public function create(User $user): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
     public function update(User $user, Transaction $transaction): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
     public function void(User $user, Transaction $transaction): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 }

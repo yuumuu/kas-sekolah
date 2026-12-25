@@ -70,6 +70,7 @@ class ReportController extends Controller
             'period' => ['nullable', 'string'],
             'account_id' => ['nullable', 'integer'],
             'template_id' => ['nullable', 'integer'],
+            'orientation' => ['nullable', 'in:landscape,portrait'],
         ]);
 
         $period = $ledgerService->resolvePeriod($validated['period'] ?? null);
@@ -84,10 +85,16 @@ class ReportController extends Controller
         $suffix = $accountId !== null ? "-akun-{$accountId}" : '-semua-akun';
 
         if ($validated['format'] === 'pdf') {
+            $orientation = in_array($validated['orientation'] ?? null, ['landscape', 'portrait'], true)
+                ? (string) $validated['orientation']
+                : 'landscape';
             $filename = "laporan-kas-{$report['period']}{$suffix}.pdf";
 
-            return Pdf::loadView('reports.monthly-pdf', ['report' => $report])
-                ->setPaper('a4', 'portrait')
+            return Pdf::loadView('reports.monthly-pdf', [
+                'report' => $report,
+                'orientation' => $orientation,
+            ])
+                ->setPaper('a4', $orientation)
                 ->setWarnings(false)
                 ->download($filename);
         }

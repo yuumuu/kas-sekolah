@@ -7,6 +7,7 @@ import {
     DataTable,
     StatCard,
     Tabs,
+    UiProgress,
     type DataTableColumn,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -36,6 +37,46 @@ interface CashflowBucket {
     total_out: number;
 }
 
+interface TopExpenseCategory {
+    category_name: string;
+    total: number;
+    count: number;
+    share_pct: number;
+}
+
+interface FundSourceSummaryItem {
+    name: string;
+    total_in: number;
+    total_out: number;
+    net_flow: number;
+}
+
+interface PeriodComparison {
+    prev_period: string;
+    prev_period_label: string;
+    prev_total_in: number;
+    prev_total_out: number;
+    prev_closing_balance: number;
+    in_diff: number;
+    out_diff: number;
+    balance_diff: number;
+    in_change_pct: number | null;
+    out_change_pct: number | null;
+    balance_change_pct: number | null;
+}
+
+interface BudgetOverview {
+    period_key: string;
+    period_label: string;
+    total_budget: number;
+    total_realized: number;
+    overall_pct: number;
+    warning_count: number;
+    exceeded_count: number;
+    ok_count: number;
+    rows_count: number;
+}
+
 const props = defineProps<{
     summary: {
         period: string;
@@ -47,11 +88,15 @@ const props = defineProps<{
         closing_balance: number;
         posted_count: number;
         void_count: number;
+        comparison?: PeriodComparison;
+        top_expense_categories?: TopExpenseCategory[];
+        fund_source_summary?: FundSourceSummaryItem[];
         weekly_cashflow: CashflowBucket[];
         monthly_cashflow: CashflowBucket[];
         recent_transactions: LedgerRow[];
         account_balances: AccountBalanceRow[];
     };
+    budgetOverview?: BudgetOverview;
     accounts: AccountOption[];
     filters: {
         period: string;
@@ -60,7 +105,24 @@ const props = defineProps<{
 }>();
 
 const page = usePage<SharedData>();
-const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara');
+const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara' || page.props.auth.user?.role === 'admin');
+
+function formatTrendLabel(pct: number | null | undefined, prevLabel?: string): string | undefined {
+    if (pct === null || pct === undefined || !prevLabel) return undefined;
+    if (pct === 0) return `Sama dengan ${prevLabel}`;
+    return `dari ${prevLabel}`;
+}
+
+const topCategories = computed(() => props.summary.top_expense_categories ?? []);
+const maxCategoryTotal = computed(() => Math.max(...topCategories.value.map((c) => c.total), 1));
+const fundSourceSummary = computed(() => props.summary.fund_source_summary ?? []);
+const budgetTone = computed<'success' | 'warning' | 'danger'>(() => {
+    const ov = props.budgetOverview;
+    if (!ov) return 'success';
+    if (ov.exceeded_count > 0 || ov.overall_pct >= 100) return 'danger';
+    if (ov.warning_count > 0 || ov.overall_pct >= 80) return 'warning';
+    return 'success';
+});
 const chartMode = ref<'weekly' | 'monthly'>('weekly');
 const chartModeTabs = [
     { key: 'weekly', label: 'Mingguan' },
@@ -173,11 +235,13 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                 </div>
             </div>
 
-            <!-- 4 Kartu KPI dengan Dual-Icon Sticker (FR-LED-03) -->
+            <!-- 4 Kartu KPI dengan Tren Bulan Lalu & Dual-Icon Sticker -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <StatCard
                     title="Saldo Akhir"
                     :value="formatRupiah(summary.closing_balance)"
+                    :trend="summary.comparison?.balance_change_pct ?? undefined"
+                    :trend-label="formatTrendLabel(summary.comparison?.balance_change_pct, summary.comparison?.prev_period_label)"
                     :tone="summary.closing_balance < 0 ? 'danger' : 'brand'"
                     sticker="wallet"
                 />
@@ -190,12 +254,17 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                 <StatCard
                     title="Kas Masuk"
                     :value="formatRupiah(summary.total_in)"
+                    :trend="summary.comparison?.in_change_pct ?? undefined"
+                    :trend-label="formatTrendLabel(summary.comparison?.in_change_pct, summary.comparison?.prev_period_label)"
                     tone="success"
                     sticker="plus-circle"
                 />
                 <StatCard
                     title="Kas Keluar"
                     :value="formatRupiah(summary.total_out)"
+                    :trend="summary.comparison?.out_change_pct ?? undefined"
+                    :trend-label="formatTrendLabel(summary.comparison?.out_change_pct, summary.comparison?.prev_period_label)"
+                    invert-trend
                     tone="danger"
                     sticker="minus-circle"
                 />
@@ -307,6 +376,124 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                     </div>
                 </section>
             </div>
+
+            <!-- Ringkasan Kategori Pengeluaran & Arus per Sumber Dana -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <section class="border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-[13.5px] font-semibold">Pengeluaran Terbesar per Kategori</h3>
+                            <p class="text-[11.5px] text-[var(--text-muted)]">Porsi belanja aktif selama periode ini.</p>
+                        </div>
+                        <Link
+                            :href="`/kas-keluar?period=${summary.period}${summary.account_id ? `&account_id=${summary.account_id}` : ''}`"
+                            class="text-[11.5px] font-medium text-[var(--link-fg)] hover:underline whitespace-nowrap"
+                        >
+                            Rincian
+                        </Link>
+                    </div>
+
+                    <div v-if="topCategories.length === 0" class="py-6 text-center text-[12.5px] text-[var(--text-muted)]">
+                        Belum ada pengeluaran aktif pada periode ini.
+                    </div>
+                    <div v-else class="space-y-3">
+                        <div v-for="cat in topCategories" :key="cat.category_name" class="space-y-1">
+                            <div class="flex items-center justify-between gap-2 text-[12.5px]">
+                                <span class="font-medium text-[var(--text-primary)] truncate">
+                                    {{ cat.category_name }}
+                                    <span class="text-[11px] font-normal text-[var(--text-muted)] font-sans tabular-nums">({{ cat.count }}×)</span>
+                                </span>
+                                <span class="font-sans tabular-nums shrink-0 text-[var(--text-secondary)]">
+                                    <strong class="text-[var(--text-primary)]">{{ formatRupiah(cat.total) }}</strong>
+                                    · {{ cat.share_pct }}%
+                                </span>
+                            </div>
+                            <div class="h-2 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                                <div
+                                    class="h-full rounded-full bg-rose-500/80 transition-all"
+                                    :style="{ width: `${Math.max(4, Math.round((cat.total / maxCategoryTotal) * 100))}%` }"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] overflow-hidden flex flex-col">
+                    <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-sidebar)]">
+                        <div>
+                            <h3 class="text-[13.5px] font-semibold">Arus Dana per Sumber</h3>
+                            <p class="text-[11.5px] text-[var(--text-muted)]">Perbandingan masuk dan keluar periode ini.</p>
+                        </div>
+                        <Link
+                            :href="`/laporan/bulanan?period=${summary.period}`"
+                            class="text-[11.5px] font-medium text-[var(--link-fg)] hover:underline whitespace-nowrap"
+                        >
+                            Laporan
+                        </Link>
+                    </div>
+
+                    <div v-if="fundSourceSummary.length === 0" class="py-8 px-4 text-center text-[12.5px] text-[var(--text-muted)]">
+                        Belum ada pergerakan sumber dana pada periode ini.
+                    </div>
+                    <div v-else class="divide-y divide-[var(--border-subtle)] flex-1">
+                        <div
+                            v-for="src in fundSourceSummary"
+                            :key="src.name"
+                            class="px-4 py-2.5 flex items-center justify-between gap-3 text-[12.5px]"
+                        >
+                            <div class="min-w-0">
+                                <div class="font-medium text-[var(--text-primary)] truncate">{{ src.name }}</div>
+                                <div class="text-[11.5px] font-sans tabular-nums text-[var(--text-muted)]">
+                                    <span class="text-[var(--in-fg)]">+{{ formatRupiah(src.total_in) }}</span>
+                                    ·
+                                    <span class="text-[var(--out-fg)]">-{{ formatRupiah(src.total_out) }}</span>
+                                </div>
+                            </div>
+                            <AccountingNumber
+                                :value="src.net_flow"
+                                show-sign
+                                negative-format="minus"
+                                bold
+                                :color-mode="src.net_flow > 0 ? 'income' : src.net_flow < 0 ? 'expense' : 'none'"
+                                class="shrink-0"
+                            />
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Kartu Ringkas Pemantauan Anggaran Bulan Ini -->
+            <section
+                v-if="budgetOverview && budgetOverview.rows_count > 0"
+                class="border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] p-4 space-y-3"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-[13.5px] font-semibold">Pemantauan Anggaran · {{ budgetOverview.period_label }}</h3>
+                        <p class="text-[11.5px] text-[var(--text-muted)] font-sans tabular-nums">
+                            Terpakai {{ formatRupiah(budgetOverview.total_realized) }} dari pagu {{ formatRupiah(budgetOverview.total_budget) }} ({{ budgetOverview.overall_pct }}%)
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-[12px]">
+                        <span class="inline-flex items-center gap-1.5 text-[var(--in-fg)] font-sans tabular-nums">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                            {{ budgetOverview.ok_count }} aman
+                        </span>
+                        <span v-if="budgetOverview.warning_count > 0" class="inline-flex items-center gap-1.5 text-[var(--warn-fg)] font-sans tabular-nums">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                            {{ budgetOverview.warning_count }} mendekati batas
+                        </span>
+                        <span v-if="budgetOverview.exceeded_count > 0" class="inline-flex items-center gap-1.5 text-[var(--danger-fg)] font-sans tabular-nums font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500" aria-hidden="true" />
+                            {{ budgetOverview.exceeded_count }} terlampaui
+                        </span>
+                        <Link :href="`/anggaran?period_type=monthly&period_key=${budgetOverview.period_key}`">
+                            <Button variant="secondary" size="xs">Lihat Anggaran</Button>
+                        </Link>
+                    </div>
+                </div>
+                <UiProgress :value="Math.min(100, budgetOverview.overall_pct)" :variant="budgetTone" />
+            </section>
 
             <!-- Transaksi Terbaru Periode -->
             <section class="border border-[var(--border-default)] rounded-[var(--radius-lg)] overflow-hidden bg-[var(--bg-canvas)]">

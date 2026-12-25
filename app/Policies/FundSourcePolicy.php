@@ -14,16 +14,16 @@ class FundSourcePolicy
 
     public function create(User $user): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
     public function update(User $user, FundSource $fundSource): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 
     public function delete(User $user, FundSource $fundSource): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 }

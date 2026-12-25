@@ -3,6 +3,7 @@
 namespace App\Services\Ocr;
 
 use App\Enums\ReceiptType;
+use App\Models\AppSetting;
 use App\Services\Ocr\Contracts\OcrProvider;
 use App\Services\Ocr\Exceptions\OcrProviderException;
 use Illuminate\Http\Client\ConnectionException;
@@ -37,9 +38,10 @@ PROMPT;
      */
     public function extract(array $imagePaths): OcrResult
     {
-        $apiKey = trim((string) config('ocr.gemini.api_key', ''));
+        $setting = AppSetting::query()->first();
+        $apiKey = $setting ? $setting->effectiveGeminiApiKey() : trim((string) config('ocr.gemini.api_key', ''));
         if ($apiKey === '') {
-            throw new OcrProviderException('API key Gemini belum dikonfigurasi. Hubungi administrator atau gunakan input manual.');
+            throw new OcrProviderException('API key Gemini belum dikonfigurasi. Hubungi administrator sistem atau gunakan input manual.');
         }
 
         $photoCount = count($imagePaths);
@@ -47,12 +49,12 @@ PROMPT;
             throw new OcrProviderException('Jumlah foto pindai OCR harus antara 1 sampai 5 lembar.');
         }
 
-        $model = trim((string) config('ocr.gemini.model', 'gemini-2.5-flash'));
+        $model = $setting ? $setting->effectiveGeminiModel() : trim((string) config('ocr.gemini.model', 'gemini-2.5-flash'));
         if ($model === '') {
             $model = 'gemini-2.5-flash';
         }
 
-        $timeout = min(25, max(5, (int) config('ocr.gemini.timeout', 25)));
+        $timeout = $setting ? $setting->effectiveGeminiTimeout() : min(25, max(5, (int) config('ocr.gemini.timeout', 25)));
         $endpoint = rtrim((string) config('ocr.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta/models'), '/');
         $url = "{$endpoint}/{$model}:generateContent";
 

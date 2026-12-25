@@ -11,7 +11,7 @@ class AttachmentPolicy
     {
         // Draf foto OCR yang belum dikonfirmasi hanya boleh dilihat bendahara (BR-09, Lampiran A).
         if ($attachment->transaction_id === null && $attachment->ocr_scan_id !== null) {
-            return $user->isBendahara();
+            return $user->canManageBookkeeping();
         }
 
         return true;
@@ -19,6 +19,6 @@ class AttachmentPolicy
 
     public function delete(User $user, Attachment $attachment): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 }

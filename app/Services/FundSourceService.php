@@ -65,6 +65,27 @@ class FundSourceService
         });
     }
 
+    public function toggleActive(FundSource $fundSource, User $actor, ?string $ip = null): FundSource
+    {
+        return DB::transaction(function () use ($fundSource, $actor, $ip): FundSource {
+            $oldActive = $fundSource->is_active;
+            $newActive = ! $oldActive;
+
+            $fundSource->update(['is_active' => $newActive]);
+
+            $this->auditService->record(
+                actor: $actor,
+                entity: $fundSource,
+                action: 'fund_source.updated',
+                oldValues: ['is_active' => $oldActive],
+                newValues: ['is_active' => $newActive],
+                ip: $ip,
+            );
+
+            return $fundSource;
+        });
+    }
+
     public function delete(FundSource $fundSource, User $actor, ?string $ip = null): void
     {
         // BR-07: Sumber dana terpakai tidak boleh dihapus.

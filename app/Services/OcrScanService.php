@@ -102,7 +102,7 @@ class OcrScanService
             return $scan->fresh(['attachments']);
         }
 
-        $mode = mb_strtolower((string) config('ocr.execution_mode', 'queue'));
+        $mode = mb_strtolower($setting->effectiveOcrExecutionMode());
         if ($mode === 'sync') {
             ProcessOcrScanJob::dispatchSync($scan->id);
         } else {

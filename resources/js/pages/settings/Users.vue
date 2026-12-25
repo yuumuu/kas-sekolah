@@ -29,7 +29,7 @@ const columns: DataTableColumn[] = [
     { key: 'name', label: 'Nama', sortable: true },
     { key: 'email', label: 'Email', sortable: true },
     { key: 'role', label: 'Peran', sortable: true },
-    { key: 'is_active', label: 'Status' },
+    { key: 'is_active', label: 'Status', sortable: true },
     { key: 'actions', label: 'Aksi', align: 'right' },
 ];
 
@@ -38,14 +38,26 @@ const asUser = (row: Record<string, unknown>) => row as unknown as User;
 
 const page = usePage<SharedData>();
 const currentUserId = computed(() => page.props.auth.user?.id);
+const isAdmin = computed(() => page.props.auth.user?.role === 'admin');
 
 const showModal = ref(false);
 const editingUser = ref<User | null>(null);
 
-const roleOptions = [
-    { value: 'pembaca', label: 'Pembaca (Hanya Lihat)' },
-    { value: 'bendahara', label: 'Bendahara (Akses Penuh)' },
-];
+const roleOptions = computed(() => {
+    const base = [
+        { value: 'pembaca', label: 'Pembaca (Hanya Lihat)' },
+        { value: 'bendahara', label: 'Bendahara (Pengelola Kas)' },
+    ];
+    if (isAdmin.value) {
+        base.push({ value: 'admin', label: 'Admin Sistem (Akses Penuh & Teknis)' });
+    }
+    return base;
+});
+
+function canManageRow(user: User): boolean {
+    if (user.role === 'admin' && !isAdmin.value) return false;
+    return true;
+}
 
 const form = useForm({
     name: '',
@@ -143,7 +155,10 @@ function toggleActive(user: User) {
                 </template>
 
                 <template #cell-role="{ row }">
-                    <Badge v-if="asUser(row).role === 'bendahara'" variant="info" size="sm">
+                    <Badge v-if="asUser(row).role === 'admin'" variant="brand" size="sm">
+                        Admin Sistem
+                    </Badge>
+                    <Badge v-else-if="asUser(row).role === 'bendahara'" variant="info" size="sm">
                         Bendahara
                     </Badge>
                     <span v-else class="text-[12px] text-[var(--text-secondary)]">Pembaca</span>
@@ -161,17 +176,22 @@ function toggleActive(user: User) {
 
                 <template #cell-actions="{ row }">
                     <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-                        <Button size="xs" variant="secondary" @click="openEdit(asUser(row))">
-                            Ubah
-                        </Button>
-                        <Button
-                            v-if="asUser(row).id !== currentUserId"
-                            size="xs"
-                            variant="secondary"
-                            @click="toggleActive(asUser(row))"
-                        >
-                            {{ asUser(row).is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                        </Button>
+                        <template v-if="canManageRow(asUser(row))">
+                            <Button size="xs" variant="secondary" @click="openEdit(asUser(row))">
+                                Ubah
+                            </Button>
+                            <Button
+                                v-if="asUser(row).id !== currentUserId"
+                                size="xs"
+                                variant="secondary"
+                                @click="toggleActive(asUser(row))"
+                            >
+                                {{ asUser(row).is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                            </Button>
+                        </template>
+                        <span v-else class="text-[11.5px] text-[var(--text-muted)]">
+                            Khusus Admin
+                        </span>
                     </div>
                 </template>
             </DataTable>

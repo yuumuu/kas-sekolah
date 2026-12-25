@@ -107,6 +107,27 @@ class CategoryService
         });
     }
 
+    public function toggleActive(Category $category, User $actor, ?string $ip = null): Category
+    {
+        return DB::transaction(function () use ($category, $actor, $ip): Category {
+            $oldActive = $category->is_active;
+            $newActive = ! $oldActive;
+
+            $category->update(['is_active' => $newActive]);
+
+            $this->auditService->record(
+                actor: $actor,
+                entity: $category,
+                action: 'category.updated',
+                oldValues: ['is_active' => $oldActive],
+                newValues: ['is_active' => $newActive],
+                ip: $ip,
+            );
+
+            return $category;
+        });
+    }
+
     public function delete(Category $category, User $actor, ?string $ip = null): void
     {
         // BR-07: Kategori terpakai hanya boleh dinonaktifkan.

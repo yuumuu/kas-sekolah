@@ -41,10 +41,10 @@ const sortDir = ref<'asc' | 'desc'>('asc');
 
 const columns: DataTableColumn[] = [
     { key: 'name', label: 'Nama Akun', sortable: true },
-    { key: 'type', label: 'Tipe' },
+    { key: 'type', label: 'Tipe', sortable: true },
     { key: 'opening_date', label: 'Tanggal Saldo Awal', sortable: true },
     { key: 'opening_balance', label: 'Saldo Awal', sortable: true, align: 'right' },
-    { key: 'is_active', label: 'Status' },
+    { key: 'is_active', label: 'Status', sortable: true },
     { key: 'actions', label: 'Aksi', align: 'right' },
 ];
 
@@ -107,6 +107,10 @@ function submit() {
     }
 }
 
+function toggleActive(item: AccountItem) {
+    router.patch(route('settings.accounts.toggle-active', { account: item.id }), {}, { preserveScroll: true });
+}
+
 function confirmDestroy() {
     if (!deletingItem.value) return;
     const id = deletingItem.value.id;
@@ -147,6 +151,7 @@ function confirmDestroy() {
                 :rows="tableRows"
                 row-key="id"
                 client-side
+                :page-size="10"
                 searchable
                 search-placeholder="Cari akun kas..."
                 empty-title="Belum ada akun kas"
@@ -195,6 +200,9 @@ function confirmDestroy() {
                 <template #cell-actions="{ row }">
                     <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
                         <Button size="xs" variant="secondary" @click="openEdit(asAccount(row))">Ubah</Button>
+                        <Button size="xs" variant="secondary" @click="toggleActive(asAccount(row))">
+                            {{ asAccount(row).is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                        </Button>
                         <Button
                             v-if="!asAccount(row).is_opening_locked"
                             size="xs"
@@ -203,6 +211,13 @@ function confirmDestroy() {
                         >
                             Hapus
                         </Button>
+                        <span
+                            v-else
+                            class="text-[11px] text-[var(--text-muted)] px-1"
+                            title="Akun sudah memiliki transaksi sehingga tidak dapat dihapus, hanya dapat dinonaktifkan."
+                        >
+                            Dipakai
+                        </span>
                     </div>
                 </template>
             </DataTable>

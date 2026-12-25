@@ -32,6 +32,8 @@ const props = withDefaults(
         maxYear?: number;
         allowModeSwitch?: boolean;
         disabled?: boolean;
+        hideOpenStatus?: boolean;
+        lockedLabel?: string;
     }>(),
     {
         mode: 'month',
@@ -40,6 +42,8 @@ const props = withDefaults(
         maxYear: 2035,
         allowModeSwitch: false,
         disabled: false,
+        hideOpenStatus: false,
+        lockedLabel: 'Terkunci',
     },
 );
 
@@ -221,12 +225,12 @@ function switchMode(nextMode: FiscalPeriodMode) {
             </button>
         </div>
 
-        <Badge v-if="status === 'open'" variant="success" size="md" dot>
+        <Badge v-if="status === 'open' && !hideOpenStatus" variant="success" size="md" dot>
             Terbuka
         </Badge>
-        <Badge v-else variant="warning" size="md">
+        <Badge v-else-if="status === 'locked'" variant="warning" size="md">
             <Lock class="w-3 h-3 shrink-0" aria-hidden="true" />
-            <span>Terkunci</span>
+            <span>{{ lockedLabel }}</span>
         </Badge>
 
         <Teleport to="body">

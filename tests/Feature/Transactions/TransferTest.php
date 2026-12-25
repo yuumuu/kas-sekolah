@@ -115,12 +115,12 @@ test('FR-TRX-08, BR-01, BR-04, BR-08 & BR-10: validasi transfer antar akun', fun
     ])->assertSessionHasErrors(['trx_date']);
 });
 
-test('FR-TRX-08 & BR-06: kebijakan kas tunai negatif pada transfer (warn vs block)', function () {
+test('FR-TRX-08: transfer melebihi saldo diblokir otomatis untuk Kas Tunai maupun Rekening Bank', function () {
     $bendahara = User::factory()->bendahara()->create();
     $bank = Account::factory()->create([
         'name' => 'Rekening Bank',
         'type' => AccountType::Bank,
-        'opening_balance' => 5000000,
+        'opening_balance' => 300000,
         'opening_date' => '2026-01-01',
     ]);
     $cash = Account::factory()->create([
@@ -132,35 +132,43 @@ test('FR-TRX-08 & BR-06: kebijakan kas tunai negatif pada transfer (warn vs bloc
     $bos = FundSource::factory()->create(['name' => 'BOS']);
     $today = now('Asia/Jakarta')->format('Y-m-d');
 
-    // Mode warn: endpoint check-warnings mendeteksi negatif
+    // check-warnings selalu mendeteksi dan mengembalikan policy block untuk Kas Tunai
     $this->actingAs($bendahara)->postJson('/transfers/check-warnings', [
         'trx_date' => $today,
         'from_account_id' => $cash->id,
         'amount' => 250000,
     ])->assertOk()
         ->assertJsonPath('cash_negative.is_negative', true)
-        ->assertJsonPath('cash_negative.policy', 'warn')
+        ->assertJsonPath('cash_negative.policy', 'block')
         ->assertJsonPath('cash_negative.min_balance', -150000);
 
-    // Mode warn tanpa konfirmasi ditolak
+    // check-warnings juga mendeteksi dan memblokir untuk Rekening Bank
+    $this->actingAs($bendahara)->postJson('/transfers/check-warnings', [
+        'trx_date' => $today,
+        'from_account_id' => $bank->id,
+        'amount' => 500000,
+    ])->assertOk()
+        ->assertJsonPath('cash_negative.is_negative', true)
+        ->assertJsonPath('cash_negative.policy', 'block')
+        ->assertJsonPath('cash_negative.min_balance', -200000);
+
+    // Transfer Kas Tunai melebihi saldo ditolak meskipun confirm_negative_cash = true
     $this->actingAs($bendahara)->post('/transfers', [
         'trx_date' => $today,
         'from_account_id' => $cash->id,
         'to_account_id' => $bank->id,
         'fund_source_id' => $bos->id,
         'amount' => 250000,
-        'confirm_negative_cash' => false,
-    ])->assertSessionHasErrors(['confirm_negative_cash']);
+        'confirm_negative_cash' => true,
+    ])->assertSessionHasErrors(['amount']);
 
-    // Mode block: ditolak meski confirm_negative_cash = true
-    AppSetting::query()->whereKey(1)->update(['cash_negative_policy' => CashNegativePolicy::Block->value]);
-
+    // Transfer Rekening Bank melebihi saldo juga ditolak otomatis
     $this->actingAs($bendahara)->post('/transfers', [
         'trx_date' => $today,
-        'from_account_id' => $cash->id,
-        'to_account_id' => $bank->id,
+        'from_account_id' => $bank->id,
+        'to_account_id' => $cash->id,
         'fund_source_id' => $bos->id,
-        'amount' => 250000,
+        'amount' => 500000,
         'confirm_negative_cash' => true,
     ])->assertSessionHasErrors(['amount']);
 

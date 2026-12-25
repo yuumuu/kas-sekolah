@@ -14,6 +14,6 @@ class AccountingPeriodPolicy
 
     public function manage(User $user, ?AccountingPeriod $period = null): bool
     {
-        return $user->isBendahara();
+        return $user->canManageBookkeeping();
     }
 }

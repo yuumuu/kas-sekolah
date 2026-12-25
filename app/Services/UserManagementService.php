@@ -4,12 +4,13 @@ namespace App\Services;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
- * FR-AUTH-04: Pengelolaan akun bendahara cadangan & pembaca oleh bendahara.
+ * FR-AUTH-04: Pengelolaan akun Admin Sistem, Bendahara & Pembaca.
  */
 class UserManagementService
 {
@@ -22,12 +23,19 @@ class UserManagementService
      */
     public function create(array $data, User $actor, ?string $ip = null): User
     {
-        return DB::transaction(function () use ($data, $actor, $ip): User {
+        $role = UserRole::from($data['role']);
+
+        // Bendahara tidak diizinkan membuat akun Admin Sistem.
+        if ($role === UserRole::Admin && ! $actor->isAdmin()) {
+            throw new AuthorizationException('Hanya Admin Sistem yang dapat membuat akun Admin Sistem.');
+        }
+
+        return DB::transaction(function () use ($data, $role, $actor, $ip): User {
             $user = User::query()->create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
-                'role' => UserRole::from($data['role']),
+                'role' => $role,
                 'is_active' => true,
                 'email_verified_at' => now(),
             ]);
@@ -54,11 +62,16 @@ class UserManagementService
      */
     public function update(User $target, array $data, User $actor, ?string $ip = null): User
     {
-        return DB::transaction(function () use ($target, $data, $actor, $ip): User {
-            $newRole = UserRole::from($data['role']);
-            $newActive = (bool) $data['is_active'];
+        $newRole = UserRole::from($data['role']);
+        $newActive = (bool) $data['is_active'];
 
-            // FR-AUTH-04: tidak boleh menonaktifkan diri sendiri
+        // Bendahara tidak boleh mengubah akun Admin atau menaikkan peran menjadi Admin.
+        if (($target->isAdmin() || $newRole === UserRole::Admin) && ! $actor->isAdmin()) {
+            throw new AuthorizationException('Hanya Admin Sistem yang dapat mengelola akun ber-peran Admin Sistem.');
+        }
+
+        return DB::transaction(function () use ($target, $data, $newRole, $newActive, $actor, $ip): User {
+            // Tidak boleh menonaktifkan diri sendiri
             if ($target->id === $actor->id && ! $newActive) {
                 throw ValidationException::withMessages([
                     'is_active' => 'Anda tidak dapat menonaktifkan akun Anda sendiri.',
@@ -68,7 +81,7 @@ class UserManagementService
             $wasActiveBendahara = $target->isBendahara() && $target->is_active;
             $staysActiveBendahara = $newRole === UserRole::Bendahara && $newActive;
 
-            // FR-AUTH-04: tidak boleh menonaktifkan atau menurunkan bendahara aktif terakhir
+            // Tidak boleh menonaktifkan atau menurunkan bendahara aktif terakhir
             if ($wasActiveBendahara && ! $staysActiveBendahara) {
                 $otherActiveBendaharaCount = User::query()
                     ->where('role', UserRole::Bendahara->value)
@@ -80,6 +93,25 @@ class UserManagementService
                 if ($otherActiveBendaharaCount === 0) {
                     throw ValidationException::withMessages([
                         'role' => 'Tidak dapat menonaktifkan atau mengubah peran bendahara aktif terakhir.',
+                    ]);
+                }
+            }
+
+            $wasActiveAdmin = $target->isAdmin() && $target->is_active;
+            $staysActiveAdmin = $newRole === UserRole::Admin && $newActive;
+
+            // Tidak boleh menonaktifkan atau menurunkan Admin Sistem aktif terakhir
+            if ($wasActiveAdmin && ! $staysActiveAdmin) {
+                $otherActiveAdminCount = User::query()
+                    ->where('role', UserRole::Admin->value)
+                    ->where('is_active', true)
+                    ->where('id', '!=', $target->id)
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($otherActiveAdminCount === 0) {
+                    throw ValidationException::withMessages([
+                        'role' => 'Tidak dapat menonaktifkan atau mengubah peran Admin Sistem aktif terakhir.',
                     ]);
                 }
             }

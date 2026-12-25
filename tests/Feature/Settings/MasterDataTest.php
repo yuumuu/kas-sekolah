@@ -107,17 +107,20 @@ test('FR-MST-03 & NFR-04: profil sekolah dan logo PNG disanitasi tanpa error', f
 test('FR-MST-04: pengaturan umum dan seeder produksi default ocr_enabled=false serta threshold 100000', function () {
     $this->seed(DatabaseSeeder::class);
 
+    $admin = User::query()->where('email', 'admin@sekolah.sch.id')->firstOrFail();
     $bendaharaUtama = User::query()->where('email', 'bendahara@sekolah.sch.id')->firstOrFail();
     $bendaharaCadangan = User::query()->where('email', 'bendahara2@sekolah.sch.id')->firstOrFail();
     $pembaca = User::query()->where('email', 'pembaca@sekolah.sch.id')->firstOrFail();
 
+    expect($admin->role)->toBe(UserRole::Admin);
+    expect($admin->is_active)->toBeTrue();
     expect($bendaharaUtama->role)->toBe(UserRole::Bendahara);
     expect($bendaharaUtama->is_active)->toBeTrue();
     expect($bendaharaCadangan->role)->toBe(UserRole::Bendahara);
     expect($bendaharaCadangan->is_active)->toBeTrue();
     expect($pembaca->role)->toBe(UserRole::Pembaca);
     expect($pembaca->is_active)->toBeTrue();
-    expect(User::query()->count())->toBe(3);
+    expect(User::query()->count())->toBe(4);
 
     $setting = AppSetting::query()->firstOrFail();
     expect($setting->ocr_enabled)->toBeFalse();

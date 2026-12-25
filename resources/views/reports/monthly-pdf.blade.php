@@ -5,17 +5,23 @@
     <title>{{ $report['config']['title'] }} — {{ $report['period_label'] }}</title>
     <style>
         @page {
-            margin: 14mm 12mm;
+            size: A4 {{ ($orientation ?? 'landscape') === 'portrait' ? 'portrait' : 'landscape' }};
+            margin: 12mm 10mm;
         }
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: 9px;
+            font-size: {{ ($orientation ?? 'landscape') === 'portrait' ? '8px' : '8.5px' }};
             color: #1b1d21;
             line-height: 1.38;
         }
         table {
             width: 100%;
             border-collapse: collapse;
+        }
+        .grid {
+            table-layout: fixed;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
         .header-table {
             border-bottom: 2px solid #1b1d21;
@@ -228,15 +234,15 @@
         <table class="grid">
             <thead>
                 <tr>
-                    <th style="width: 10%;">Tanggal</th>
-                    <th style="width: 11%;">No. Bukti</th>
-                    <th style="width: 24%;">Uraian</th>
+                    <th style="width: 9%;">Tanggal</th>
+                    <th style="width: 10%;">No. Bukti</th>
+                    <th style="width: 22%;">Uraian</th>
                     <th style="width: 11%;">Kategori</th>
-                    <th style="width: 9%;">Sumber</th>
+                    <th style="width: 8%;">Sumber</th>
                     <th style="width: 10%;">Akun</th>
-                    <th style="width: 8%;" class="text-right">Masuk</th>
-                    <th style="width: 8%;" class="text-right">Keluar</th>
-                    <th style="width: 9%;" class="text-right">Saldo</th>
+                    <th style="width: 10%;" class="text-right">Masuk</th>
+                    <th style="width: 10%;" class="text-right">Keluar</th>
+                    <th style="width: 10%;" class="text-right">Saldo</th>
                 </tr>
             </thead>
             <tbody>
@@ -372,7 +378,7 @@
                 @endforelse
             </tbody>
         </table>
-        <p class="note-small">Catatan BR-10: Rekap per sumber dana hanya memuat arus masuk dan keluar periode berjalan (tanpa saldo berjalan terpisah).</p>
+        <p class="note-small">Catatan: Rekap per sumber dana hanya memuat arus masuk dan keluar periode berjalan (tanpa saldo berjalan terpisah).</p>
     @endif
 
     {{-- Daftar Nomor Bukti & Lampiran (FR-RPT-06) --}}

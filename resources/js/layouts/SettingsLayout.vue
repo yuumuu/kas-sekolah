@@ -1,23 +1,30 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
-import { Link } from '@inertiajs/vue3';
-import { Building2, CalendarCheck2, FileSpreadsheet, SlidersHorizontal, Users } from 'lucide-vue-next';
+import type { SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/vue3';
+import { Building2, CalendarCheck2, FileSpreadsheet, ServerCog, SlidersHorizontal, Users } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const props = defineProps<{
     title: string;
-    activeTab: 'profile' | 'general' | 'users' | 'templates' | 'periods';
+    activeTab: 'profile' | 'general' | 'users' | 'templates' | 'periods' | 'system';
 }>();
 
-const tabs = [
-    { key: 'profile', label: 'Profil Sekolah', href: '/pengaturan/profil', icon: Building2 },
-    { key: 'general', label: 'Umum & OCR', href: '/pengaturan/umum', icon: SlidersHorizontal },
-    { key: 'users', label: 'Pengguna & Peran', href: '/pengaturan/pengguna', icon: Users },
-    { key: 'templates', label: 'Template Laporan', href: '/pengaturan/template', icon: FileSpreadsheet },
-    { key: 'periods', label: 'Tutup Periode', href: '/pengaturan/periode', icon: CalendarCheck2 },
+const page = usePage<SharedData>();
+const isAdmin = computed(() => page.props.auth?.user?.role === 'admin');
+
+const allTabs = [
+    { key: 'profile', label: 'Profil Sekolah', href: '/pengaturan/profil', icon: Building2, adminOnly: false },
+    { key: 'general', label: 'Aturan Pembukuan', href: '/pengaturan/umum', icon: SlidersHorizontal, adminOnly: false },
+    { key: 'users', label: 'Pengguna & Peran', href: '/pengaturan/pengguna', icon: Users, adminOnly: false },
+    { key: 'templates', label: 'Template Laporan', href: '/pengaturan/template', icon: FileSpreadsheet, adminOnly: false },
+    { key: 'periods', label: 'Tutup Periode', href: '/pengaturan/periode', icon: CalendarCheck2, adminOnly: false },
+    { key: 'system', label: 'Pengaturan Sistem', href: '/pengaturan/sistem', icon: ServerCog, adminOnly: true },
 ] as const;
 
-const activeLabel = computed(() => tabs.find((t) => t.key === props.activeTab)?.label ?? 'Pengaturan');
+const tabs = computed(() => allTabs.filter((tab) => !tab.adminOnly || isAdmin.value));
+
+const activeLabel = computed(() => tabs.value.find((t) => t.key === props.activeTab)?.label ?? 'Pengaturan');
 </script>
 
 <template>
@@ -45,12 +52,12 @@ const activeLabel = computed(() => tabs.find((t) => t.key === props.activeTab)?.
             </Link>
         </div>
 
-        <!-- Desktop: Sub-sidebar vertikal yang lega & High-Fidelity -->
+        <!-- Desktop: Sub-sidebar vertikal -->
         <div class="p-4 md:p-5 flex flex-col lg:flex-row gap-6 flex-1">
             <aside class="hidden lg:block w-52 shrink-0 no-print">
                 <div class="sticky top-[60px] space-y-1">
                     <div class="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                        Pengaturan Sekolah
+                        Pengaturan
                     </div>
                     <nav class="flex flex-col gap-0.5">
                         <Link

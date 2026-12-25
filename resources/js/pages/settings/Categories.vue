@@ -45,7 +45,7 @@ const columns: DataTableColumn[] = [
     { key: 'name', label: 'Nama Kategori', sortable: true },
     { key: 'type', label: 'Tipe', sortable: true },
     { key: 'keywords', label: 'Kata Kunci OCR' },
-    { key: 'is_active', label: 'Status' },
+    { key: 'is_active', label: 'Status', sortable: true },
     { key: 'actions', label: 'Aksi', align: 'right' },
 ];
 
@@ -122,6 +122,10 @@ function submit() {
     }
 }
 
+function toggleActive(item: CategoryItem) {
+    router.patch(route('settings.categories.toggle-active', { category: item.id }), {}, { preserveScroll: true });
+}
+
 function confirmDestroy() {
     if (!deletingItem.value) return;
     const id = deletingItem.value.id;
@@ -169,6 +173,7 @@ function confirmDestroy() {
                 :rows="tableRows"
                 row-key="id"
                 client-side
+                :page-size="10"
                 searchable
                 search-placeholder="Cari kategori..."
                 empty-title="Belum ada kategori"
@@ -211,6 +216,9 @@ function confirmDestroy() {
                 <template #cell-actions="{ row }">
                     <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
                         <Button size="xs" variant="secondary" @click="openEdit(asCategory(row))">Ubah</Button>
+                        <Button size="xs" variant="secondary" @click="toggleActive(asCategory(row))">
+                            {{ asCategory(row).is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                        </Button>
                         <Button
                             v-if="!asCategory(row).is_used"
                             size="xs"
@@ -219,6 +227,13 @@ function confirmDestroy() {
                         >
                             Hapus
                         </Button>
+                        <span
+                            v-else
+                            class="text-[11px] text-[var(--text-muted)] px-1"
+                            title="Kategori sudah dipakai transaksi sehingga tidak dapat dihapus, hanya dapat dinonaktifkan."
+                        >
+                            Dipakai
+                        </span>
                     </div>
                 </template>
             </DataTable>

@@ -19,10 +19,14 @@ export function isValidIconPack(value: unknown): value is IconPack {
     return typeof value === 'string' && VALID_PACKS.includes(value as IconPack);
 }
 
-export function useIconPack() {
+export function useIconPack(defaultPack?: IconPack) {
     if (!initialized && typeof window !== 'undefined') {
         const saved = window.localStorage.getItem(STORAGE_KEY);
-        iconPack.value = isValidIconPack(saved) ? saved : 'sticker';
+        iconPack.value = isValidIconPack(saved)
+            ? saved
+            : defaultPack && isValidIconPack(defaultPack)
+              ? defaultPack
+              : 'sticker';
         initialized = true;
     }
 

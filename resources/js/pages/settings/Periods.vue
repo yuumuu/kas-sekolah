@@ -132,6 +132,7 @@ function formatDateTimeWib(iso: string | null): string {
                 :columns="columns"
                 :rows="tableRows"
                 row-key="period"
+                client-side
                 :searchable="false"
                 empty-title="Belum ada periode"
                 empty-description="Tidak ada data periode untuk tahun ini."
