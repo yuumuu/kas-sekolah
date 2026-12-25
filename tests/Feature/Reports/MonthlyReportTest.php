@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Services\LedgerService;
 use App\Services\ReportService;
 use App\Services\ReportTemplateService;
+use App\Services\TransactionService;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -165,6 +167,78 @@ test('FR-RPT-05 & BR-11: ekspor PDF dan Excel menghasilkan berkas valid dengan a
     $attachmentSheet = $spreadsheet->getSheetByName('Daftar Bukti');
     expect($attachmentSheet)->not->toBeNull();
     expect($attachmentSheet->getHighestRow())->toBe(3); // 1 header + 2 baris bukti
+});
+
+test('ekspor PDF mendukung orientasi landscape & portrait, watermark, nomor halaman, dan halaman lampiran gambar', function () {
+    Storage::fake('private_proofs');
+    $bendahara = User::factory()->bendahara()->create();
+    seedSampleReportTransactions($bendahara);
+
+    // Simpan berkas PNG nyata untuk diuji pada halaman lampiran foto PDF
+    $im = imagecreatetruecolor(120, 80);
+    ob_start();
+    imagepng($im);
+    $png = (string) ob_get_clean();
+    imagedestroy($im);
+    Storage::disk('private_proofs')->put('dummy/nota.png', $png);
+
+    $cfg = ReportTemplateService::defaultConfig();
+    $cfg['watermark_enabled'] = true;
+    $cfg['watermark_text'] = 'ARSIP RESMI';
+    $cfg['watermark_opacity'] = 12;
+    $cfg['header_align'] = 'center';
+    $cfg['header_text'] = 'NPSN 20401234';
+    $cfg['show_attachment_images'] = true;
+    $cfg['show_page_numbers'] = true;
+    $cfg['page_number_position'] = 'center';
+
+    $tpl = ReportTemplate::query()->create([
+        'name' => 'Template Lengkap',
+        'is_default' => false,
+        'config' => $cfg,
+    ]);
+
+    $report = app(ReportService::class)->buildMonthlyReport('2026-12', null, $tpl->id, true);
+    expect($report['attachment_images'])->toHaveCount(1);
+
+    $html = view('reports.monthly-pdf', ['report' => $report, 'orientation' => 'portrait'])->render();
+    expect($html)->toContain('ARSIP RESMI');
+    expect($html)->toContain('NPSN 20401234');
+    expect($html)->toContain('LAMPIRAN FOTO BUKTI TRANSAKSI');
+    expect($html)->toContain('size: A4 portrait');
+
+    foreach (['landscape', 'portrait'] as $orientation) {
+        $resp = $this->actingAs($bendahara)
+            ->get("/laporan/bulanan/export?format=pdf&period=2026-12&template_id={$tpl->id}&orientation={$orientation}")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        expect(substr((string) $resp->getContent(), 0, 5))->toBe('%PDF-');
+    }
+});
+
+test('penomoran bukti otomatis mengisi BKK/BKM berurutan saat reference_no dikosongkan', function () {
+    $date = '2026-12-15';
+    $first = TransactionService::generateReferenceNo('BKK', $date);
+    expect($first)->toBe('BKK-2612-001');
+
+    $bendahara = User::factory()->bendahara()->create();
+    $cash = Account::factory()->create(['type' => AccountType::Cash, 'opening_balance' => 1000000, 'opening_date' => '2026-01-01']);
+    $cat = Category::factory()->expense()->create();
+    $fund = FundSource::factory()->create();
+
+    Transaction::factory()->create([
+        'account_id' => $cash->id,
+        'category_id' => $cat->id,
+        'fund_source_id' => $fund->id,
+        'type' => TransactionType::Out,
+        'trx_date' => $date,
+        'amount' => 50000,
+        'reference_no' => 'BKK-2612-001',
+        'created_by' => $bendahara->id,
+    ]);
+
+    $second = TransactionService::generateReferenceNo('BKK', $date);
+    expect($second)->toBe('BKK-2612-002');
 });
 
 test('FR-RPT-07 & BR-11: mengganti template hanya mengubah tampilan, angka ringkasan tetap identik', function () {

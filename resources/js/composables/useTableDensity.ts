@@ -6,10 +6,16 @@ const STORAGE_KEY = 'kas_table_density';
 const density = ref<TableDensity>('compact');
 let initialized = false;
 
-export function useTableDensity() {
+export function useTableDensity(defaultDensity?: TableDensity) {
     if (!initialized && typeof window !== 'undefined') {
         const saved = window.localStorage.getItem(STORAGE_KEY);
-        density.value = saved === 'comfortable' ? 'comfortable' : 'compact';
+        if (saved === 'comfortable' || saved === 'compact') {
+            density.value = saved;
+        } else if (defaultDensity === 'comfortable' || defaultDensity === 'compact') {
+            density.value = defaultDensity;
+        } else {
+            density.value = 'compact';
+        }
         initialized = true;
     }
 

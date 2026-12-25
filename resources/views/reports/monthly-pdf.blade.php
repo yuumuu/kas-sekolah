@@ -3,94 +3,140 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $report['config']['title'] }} — {{ $report['period_label'] }}</title>
+    @php
+        $isPortrait = ($orientation ?? 'landscape') === 'portrait';
+        $cfg = $report['config'];
+        $sum = $report['summary'];
+        $rp = fn (int $amount): string => ($amount < 0 ? '-' : '').'Rp'.number_format(abs($amount), 0, ',', '.');
+        $headerAlign = ($cfg['header_align'] ?? 'left') === 'center' ? 'center' : 'left';
+        $showHeader = ! array_key_exists('show_header', $cfg) || ! empty($cfg['show_header']);
+        $showFooter = ! array_key_exists('show_footer', $cfg) || ! empty($cfg['show_footer']);
+        $showPageNumbers = ! array_key_exists('show_page_numbers', $cfg) || ! empty($cfg['show_page_numbers']);
+        $showTimestamp = ! array_key_exists('show_print_timestamp', $cfg) || ! empty($cfg['show_print_timestamp']);
+        $watermarkEnabled = ! empty($cfg['watermark_enabled']) && trim((string) ($cfg['watermark_text'] ?? '')) !== '';
+        $watermarkOpacity = min(30, max(5, (int) ($cfg['watermark_opacity'] ?? 10))) / 100;
+        $attachmentImages = $report['attachment_images'] ?? [];
+        $imgCols = $isPortrait ? 2 : 3;
+    @endphp
     <style>
         @page {
-            size: A4 {{ ($orientation ?? 'landscape') === 'portrait' ? 'portrait' : 'landscape' }};
-            margin: 12mm 10mm;
+            size: A4 {{ $isPortrait ? 'portrait' : 'landscape' }};
+            margin: {{ $isPortrait ? '10mm 8mm 14mm 8mm' : '11mm 10mm 14mm 10mm' }};
         }
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: {{ ($orientation ?? 'landscape') === 'portrait' ? '8px' : '8.5px' }};
+            font-size: {{ $isPortrait ? '7.5px' : '8.5px' }};
             color: #1b1d21;
-            line-height: 1.38;
+            line-height: 1.35;
+            margin: 0;
+            padding: 0;
         }
         table {
             width: 100%;
             border-collapse: collapse;
         }
-        .grid {
-            table-layout: fixed;
-            word-wrap: break-word;
-            overflow-wrap: break-word;
+        tr {
+            page-break-inside: avoid;
+        }
+        .watermark {
+            position: fixed;
+            top: 42%;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: {{ $isPortrait ? '42px' : '54px' }};
+            font-weight: bold;
+            letter-spacing: 4px;
+            color: #64748b;
+            opacity: {{ number_format($watermarkOpacity, 2, '.', '') }};
+            transform: rotate(-30deg);
+            z-index: -1;
+        }
+        .pdf-footer {
+            position: fixed;
+            bottom: -9mm;
+            left: 0;
+            right: 0;
+            border-top: 0.5pt solid #d0d5dd;
+            padding-top: 3px;
+            font-size: 7px;
+            color: #667085;
         }
         .header-table {
-            border-bottom: 2px solid #1b1d21;
-            padding-bottom: 8px;
-            margin-bottom: 10px;
+            border-bottom: 1.5pt solid #1b1d21;
+            padding-bottom: 7px;
+            margin-bottom: 9px;
         }
         .header-table td {
             vertical-align: middle;
         }
         .logo-cell {
-            width: 58px;
+            width: 54px;
             padding-right: 10px;
         }
         .logo-img {
-            max-width: 50px;
-            max-height: 50px;
+            max-width: 46px;
+            max-height: 46px;
         }
         .school-name {
-            font-size: 13px;
+            font-size: {{ $isPortrait ? '12px' : '13px' }};
             font-weight: bold;
             margin: 0 0 2px 0;
         }
         .school-addr {
-            font-size: 8.5px;
+            font-size: 8px;
             color: #555e6d;
             margin: 0;
         }
+        .header-extra {
+            font-size: 7.5px;
+            color: #667085;
+            margin: 2px 0 0 0;
+        }
         .doc-title {
             text-align: center;
-            font-size: 12px;
+            font-size: {{ $isPortrait ? '11px' : '12px' }};
             font-weight: bold;
-            letter-spacing: 0.4px;
-            margin: 8px 0 2px 0;
+            letter-spacing: 0.3px;
+            margin: 7px 0 2px 0;
         }
         .doc-subtitle {
             text-align: center;
-            font-size: 9px;
+            font-size: 8.5px;
             color: #555e6d;
-            margin: 0 0 10px 0;
+            margin: 0 0 8px 0;
         }
         .meta-table {
-            margin-bottom: 10px;
-            font-size: 8.5px;
+            margin-bottom: 8px;
+            font-size: {{ $isPortrait ? '7.5px' : '8.5px' }};
         }
         .meta-table td {
-            padding: 2px 4px;
+            padding: 2px 3px;
         }
         .kpi-table {
-            margin-bottom: 12px;
-            border: 1px solid #d0d5dd;
+            margin-bottom: 10px;
+            border: 0.75pt solid #d0d5dd;
+            table-layout: fixed;
         }
         .kpi-table td {
             width: 25%;
-            padding: 6px 8px;
-            border-right: 1px solid #d0d5dd;
+            padding: 5px 7px;
+            border-right: 0.75pt solid #d0d5dd;
             background-color: #fafafa;
         }
         .kpi-table td:last-child {
             border-right: none;
         }
         .kpi-label {
-            font-size: 7.5px;
+            font-size: 7px;
             color: #667085;
             text-transform: uppercase;
         }
         .kpi-value {
-            font-size: 11px;
+            font-size: {{ $isPortrait ? '9.5px' : '11px' }};
             font-weight: bold;
             margin-top: 2px;
+            word-wrap: break-word;
         }
         .text-in { color: #047857; }
         .text-out { color: #be123c; }
@@ -98,25 +144,38 @@
         .text-right { text-align: right; }
         .text-center { text-align: center; }
         .section-title {
-            font-size: 9.5px;
+            font-size: {{ $isPortrait ? '8.5px' : '9.5px' }};
             font-weight: bold;
-            margin: 12px 0 4px 0;
+            margin: 11px 0 4px 0;
             padding-bottom: 2px;
-            border-bottom: 1px solid #e4e7ec;
+            border-bottom: 0.75pt solid #d0d5dd;
+            page-break-after: avoid;
+        }
+        .grid {
+            table-layout: fixed;
+            width: 100%;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
         .grid th {
             background-color: #f4f5f7;
-            border: 1px solid #d0d5dd;
-            padding: 4px 5px;
-            font-size: 8px;
+            border: 0.5pt solid #d0d5dd;
+            padding: {{ $isPortrait ? '3px 2.5px' : '4px 5px' }};
+            font-size: {{ $isPortrait ? '6.6px' : '7.8px' }};
             font-weight: bold;
             text-align: left;
+            overflow-wrap: break-word;
+            word-break: break-word;
         }
+        .grid th.text-right { text-align: right; }
         .grid td {
-            border: 1px solid #e4e7ec;
-            padding: 3.5px 5px;
-            font-size: 8px;
+            border: 0.5pt solid #e4e7ec;
+            padding: {{ $isPortrait ? '2.5px 2.5px' : '3.5px 5px' }};
+            font-size: {{ $isPortrait ? '6.5px' : '7.8px' }};
             vertical-align: top;
+            overflow-wrap: break-word;
+            word-break: break-word;
+            overflow: hidden;
         }
         .row-opening td {
             background-color: #f9fafb;
@@ -125,69 +184,136 @@
         .row-total td {
             background-color: #f4f5f7;
             font-weight: bold;
-            border-top: 1.5px solid #98a2b3;
+            border-top: 1pt solid #98a2b3;
         }
         .row-void td {
             color: #64748b;
             text-decoration: line-through;
         }
         .note-small {
-            font-size: 7.5px;
+            font-size: 7px;
             color: #667085;
             margin: 3px 0 0 0;
         }
         .sign-table {
-            margin-top: 20px;
+            margin-top: 18px;
             page-break-inside: avoid;
         }
         .sign-table td {
             width: 50%;
             text-align: center;
             vertical-align: top;
-            font-size: 8.5px;
+            font-size: 8px;
         }
         .sign-space {
-            height: 46px;
+            height: 44px;
         }
         .sign-name {
             font-weight: bold;
             text-decoration: underline;
         }
-        .footer-note {
-            margin-top: 12px;
-            padding-top: 6px;
-            border-top: 1px dashed #d0d5dd;
+        .attachment-page {
+            page-break-before: always;
+        }
+        .att-grid {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: separate;
+            border-spacing: 6px;
+        }
+        .att-card {
+            border: 0.75pt solid #d0d5dd;
+            padding: 6px;
+            vertical-align: top;
+            background-color: #fafafa;
+            page-break-inside: avoid;
+        }
+        .att-img-box {
+            text-align: center;
+            background-color: #ffffff;
+            border: 0.5pt solid #e4e7ec;
+            padding: 4px;
+            margin-bottom: 5px;
+        }
+        .att-img {
+            max-width: 100%;
+            max-height: {{ $isPortrait ? '210px' : '165px' }};
+        }
+        .att-meta-title {
             font-size: 7.5px;
-            color: #667085;
+            font-weight: bold;
+            margin: 0 0 2px 0;
+            color: #1b1d21;
+        }
+        .att-meta-text {
+            font-size: 6.8px;
+            color: #555e6d;
+            margin: 0;
+            overflow-wrap: break-word;
+            word-break: break-word;
         }
     </style>
 </head>
 <body>
-@php
-    $rp = fn (int $amount): string => ($amount < 0 ? '-' : '').'Rp'.number_format(abs($amount), 0, ',', '.');
-    $cfg = $report['config'];
-    $sum = $report['summary'];
-@endphp
+    @if ($watermarkEnabled)
+        <div class="watermark">{{ $cfg['watermark_text'] }}</div>
+    @endif
 
-    {{-- Kop Sekolah --}}
-    <table class="header-table">
-        <tr>
-            @if ($cfg['show_logo'] && !empty($report['school']['logo_data_uri']))
-                <td class="logo-cell">
-                    <img src="{{ $report['school']['logo_data_uri'] }}" alt="Logo" class="logo-img">
-                </td>
+    @if ($showFooter && (! empty($cfg['footer_note']) || $showTimestamp))
+        <div class="pdf-footer">
+            @if (! empty($cfg['footer_note']))
+                <span>{{ $cfg['footer_note'] }}</span>
             @endif
-            <td>
+            @if (! empty($cfg['footer_note']) && $showTimestamp)
+                <span> · </span>
+            @endif
+            @if ($showTimestamp)
+                <span>Dicetak {{ $report['generated_at'] }}</span>
+            @endif
+        </div>
+    @endif
+
+    {{-- Header / Kop Sekolah --}}
+    @if ($showHeader)
+        @if ($headerAlign === 'center')
+            <div class="header-table" style="text-align: center;">
+                @if ($cfg['show_logo'] && ! empty($report['school']['logo_data_uri']))
+                    <div style="margin-bottom: 4px;">
+                        <img src="{{ $report['school']['logo_data_uri'] }}" alt="Logo" class="logo-img">
+                    </div>
+                @endif
                 <div class="school-name">{{ $report['school']['name'] }}</div>
-                @if (!empty($report['school']['address']))
+                @if (! empty($report['school']['address']))
                     <div class="school-addr">{{ $report['school']['address'] }}</div>
                 @endif
-            </td>
-        </tr>
-    </table>
+                @if (! empty($cfg['header_text']))
+                    <div class="header-extra">{{ $cfg['header_text'] }}</div>
+                @endif
+            </div>
+        @else
+            <table class="header-table">
+                <tr>
+                    @if ($cfg['show_logo'] && ! empty($report['school']['logo_data_uri']))
+                        <td class="logo-cell">
+                            <img src="{{ $report['school']['logo_data_uri'] }}" alt="Logo" class="logo-img">
+                        </td>
+                    @endif
+                    <td>
+                        <div class="school-name">{{ $report['school']['name'] }}</div>
+                        @if (! empty($report['school']['address']))
+                            <div class="school-addr">{{ $report['school']['address'] }}</div>
+                        @endif
+                        @if (! empty($cfg['header_text']))
+                            <div class="header-extra">{{ $cfg['header_text'] }}</div>
+                        @endif
+                    </td>
+                </tr>
+            </table>
+        @endif
+    @endif
 
     <div class="doc-title">{{ $cfg['title'] }}</div>
-    @if (!empty($cfg['subtitle']))
+    @if (! empty($cfg['subtitle']))
         <div class="doc-subtitle">{{ $cfg['subtitle'] }}</div>
     @endif
 
@@ -196,7 +322,7 @@
             <td style="width: 15%;"><strong>Periode</strong></td>
             <td style="width: 35%;">: {{ $report['period_label'] }} ({{ $report['period'] }})</td>
             <td style="width: 18%;"><strong>Status Periode</strong></td>
-            <td style="width: 32%;">: {{ $report['is_period_closed'] ? 'Tertutup (Terkunci)' : 'Terbuka' }}</td>
+            <td style="width: 32%;">: {{ $report['is_period_closed'] ? 'Tertutup (Dikunci)' : 'Aktif' }}</td>
         </tr>
         <tr>
             <td><strong>Cakupan Akun</strong></td>
@@ -234,15 +360,27 @@
         <table class="grid">
             <thead>
                 <tr>
-                    <th style="width: 9%;">Tanggal</th>
-                    <th style="width: 10%;">No. Bukti</th>
-                    <th style="width: 22%;">Uraian</th>
-                    <th style="width: 11%;">Kategori</th>
-                    <th style="width: 8%;">Sumber</th>
-                    <th style="width: 10%;">Akun</th>
-                    <th style="width: 10%;" class="text-right">Masuk</th>
-                    <th style="width: 10%;" class="text-right">Keluar</th>
-                    <th style="width: 10%;" class="text-right">Saldo</th>
+                    @if ($isPortrait)
+                        <th style="width: 9%;">Tanggal</th>
+                        <th style="width: 10%;">No. Bukti</th>
+                        <th style="width: 21%;">Uraian</th>
+                        <th style="width: 10%;">Kategori</th>
+                        <th style="width: 7%;">Sumber</th>
+                        <th style="width: 9%;">Akun</th>
+                        <th style="width: 11%;" class="text-right">Masuk</th>
+                        <th style="width: 11%;" class="text-right">Keluar</th>
+                        <th style="width: 12%;" class="text-right">Saldo</th>
+                    @else
+                        <th style="width: 9%;">Tanggal</th>
+                        <th style="width: 10%;">No. Bukti</th>
+                        <th style="width: 22%;">Uraian</th>
+                        <th style="width: 11%;">Kategori</th>
+                        <th style="width: 8%;">Sumber</th>
+                        <th style="width: 10%;">Akun</th>
+                        <th style="width: 10%;" class="text-right">Masuk</th>
+                        <th style="width: 10%;" class="text-right">Keluar</th>
+                        <th style="width: 10%;" class="text-right">Saldo</th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -260,24 +398,24 @@
                         <td>{{ $row['reference_no'] ?: '#'.$row['id'] }}</td>
                         <td>
                             {{ $row['description'] }}
-                            @if (!empty($row['counterparty']))
+                            @if (! empty($row['counterparty']))
                                 <br><span class="text-muted">{{ $row['counterparty'] }}</span>
                             @endif
-                            @if ($row['status'] === 'void' && !empty($row['void_reason']))
+                            @if ($row['status'] === 'void' && ! empty($row['void_reason']))
                                 <br><span>[BATAL: {{ $row['void_reason'] }}]</span>
                             @endif
                         </td>
-                        <td>{{ $row['category']['name'] ?? '—' }}</td>
-                        <td>{{ $row['fund_source']['name'] ?? '—' }}</td>
-                        <td>{{ $row['account']['name'] ?? '—' }}</td>
+                        <td>{{ $row['category']['name'] ?? '-' }}</td>
+                        <td>{{ $row['fund_source']['name'] ?? '-' }}</td>
+                        <td>{{ $row['account']['name'] ?? '-' }}</td>
                         <td class="text-right {{ $row['type'] === 'in' && $row['status'] === 'posted' ? 'text-in' : '' }}">
-                            {{ $row['type'] === 'in' ? $rp((int) $row['amount']) : '—' }}
+                            {{ $row['type'] === 'in' ? $rp((int) $row['amount']) : '-' }}
                         </td>
                         <td class="text-right {{ $row['type'] === 'out' && $row['status'] === 'posted' ? 'text-out' : '' }}">
-                            {{ $row['type'] === 'out' ? $rp((int) $row['amount']) : '—' }}
+                            {{ $row['type'] === 'out' ? $rp((int) $row['amount']) : '-' }}
                         </td>
                         <td class="text-right">
-                            {{ $row['running_balance'] !== null ? $rp((int) $row['running_balance']) : '—' }}
+                            {{ $row['running_balance'] !== null ? $rp((int) $row['running_balance']) : '-' }}
                         </td>
                     </tr>
                 @empty
@@ -301,10 +439,10 @@
         <table class="grid">
             <thead>
                 <tr>
-                    <th style="width: 15%;">Jenis</th>
-                    <th>Kategori</th>
+                    <th style="width: 16%;">Jenis</th>
+                    <th style="width: 48%;">Kategori</th>
                     <th style="width: 12%;" class="text-right">Jumlah</th>
-                    <th style="width: 22%;" class="text-right">Total Nominal</th>
+                    <th style="width: 24%;" class="text-right">Total Nominal</th>
                 </tr>
             </thead>
             <tbody>
@@ -328,12 +466,12 @@
         <table class="grid">
             <thead>
                 <tr>
-                    <th>Nama Akun</th>
-                    <th style="width: 12%;">Tipe</th>
-                    <th style="width: 18%;" class="text-right">Saldo Awal</th>
-                    <th style="width: 17%;" class="text-right">Masuk</th>
-                    <th style="width: 17%;" class="text-right">Keluar</th>
-                    <th style="width: 18%;" class="text-right">Saldo Akhir</th>
+                    <th style="width: 24%;">Nama Akun</th>
+                    <th style="width: 14%;">Tipe</th>
+                    <th style="width: 15.5%;" class="text-right">Saldo Awal</th>
+                    <th style="width: 15.5%;" class="text-right">Masuk</th>
+                    <th style="width: 15.5%;" class="text-right">Keluar</th>
+                    <th style="width: 15.5%;" class="text-right">Saldo Akhir</th>
                 </tr>
             </thead>
             <tbody>
@@ -351,17 +489,17 @@
         </table>
     @endif
 
-    {{-- Rekap per Sumber Dana (BR-10: hanya arus masuk & keluar, tanpa saldo berjalan) --}}
+    {{-- Rekap per Sumber Dana --}}
     @if ($cfg['show_fund_source_recap'])
         <div class="section-title">Rekap Arus per Sumber Dana</div>
         <table class="grid">
             <thead>
                 <tr>
-                    <th>Sumber Dana</th>
-                    <th style="width: 12%;" class="text-right">Transaksi</th>
-                    <th style="width: 20%;" class="text-right">Arus Masuk</th>
-                    <th style="width: 20%;" class="text-right">Arus Keluar</th>
-                    <th style="width: 20%;" class="text-right">Selisih Periode</th>
+                    <th style="width: 24%;">Sumber Dana</th>
+                    <th style="width: 13%;" class="text-right">Transaksi</th>
+                    <th style="width: 21%;" class="text-right">Arus Masuk</th>
+                    <th style="width: 21%;" class="text-right">Arus Keluar</th>
+                    <th style="width: 21%;" class="text-right">Selisih Periode</th>
                 </tr>
             </thead>
             <tbody>
@@ -381,17 +519,17 @@
         <p class="note-small">Catatan: Rekap per sumber dana hanya memuat arus masuk dan keluar periode berjalan (tanpa saldo berjalan terpisah).</p>
     @endif
 
-    {{-- Daftar Nomor Bukti & Lampiran (FR-RPT-06) --}}
+    {{-- Daftar Nomor Bukti & Lampiran --}}
     @if ($cfg['show_attachment_list'])
         <div class="section-title">Daftar Nomor Bukti &amp; Lampiran</div>
         <table class="grid">
             <thead>
                 <tr>
-                    <th style="width: 14%;">No. Bukti</th>
-                    <th style="width: 11%;">Tanggal</th>
-                    <th>Uraian</th>
+                    <th style="width: 15%;">No. Bukti</th>
+                    <th style="width: 12%;">Tanggal</th>
+                    <th style="width: 29%;">Uraian</th>
                     <th style="width: 16%;" class="text-right">Nominal</th>
-                    <th style="width: 26%;">Nama Berkas Lampiran</th>
+                    <th style="width: 28%;">Nama Berkas Lampiran</th>
                 </tr>
             </thead>
             <tbody>
@@ -416,7 +554,7 @@
         </table>
     @endif
 
-    {{-- Blok Tanda Tangan (FR-RPT-03) --}}
+    {{-- Blok Tanda Tangan --}}
     <table class="sign-table">
         <tr>
             <td>
@@ -425,16 +563,64 @@
                 <div class="sign-name">{{ $report['signers']['left_name'] ?: '______________________' }}</div>
             </td>
             <td>
-                <div>Dicetak pada {{ $report['generated_at'] }}</div>
+                @if ($showTimestamp)
+                    <div>Dicetak pada {{ $report['generated_at'] }}</div>
+                @endif
                 <div>{!! nl2br(e($report['signers']['right_label'])) !!}</div>
-                <div class="sign-space" style="height: 34px;"></div>
+                <div class="sign-space" style="height: {{ $showTimestamp ? '34px' : '44px' }};"></div>
                 <div class="sign-name">{{ $report['signers']['right_name'] ?: '______________________' }}</div>
             </td>
         </tr>
     </table>
 
-    @if (!empty($cfg['footer_note']))
-        <div class="footer-note">{{ $cfg['footer_note'] }}</div>
+    {{-- Halaman Lampiran Foto Bukti Transaksi --}}
+    @if (! empty($cfg['show_attachment_images']) && count($attachmentImages) > 0)
+        <div class="attachment-page">
+            <div class="doc-title" style="margin-top: 0;">LAMPIRAN FOTO BUKTI TRANSAKSI</div>
+            <div class="doc-subtitle">{{ $report['period_label'] }} · {{ count($attachmentImages) }} foto bukti terlampir</div>
+
+            <table class="att-grid">
+                @foreach (array_chunk($attachmentImages, $imgCols) as $rowChunk)
+                    <tr>
+                        @foreach ($rowChunk as $img)
+                            <td class="att-card" style="width: {{ round(100 / $imgCols, 2) }}%;">
+                                @if (! empty($img['data_uri']))
+                                    <div class="att-img-box">
+                                        <img src="{{ $img['data_uri'] }}" alt="{{ $img['original_name'] }}" class="att-img">
+                                    </div>
+                                @endif
+                                <p class="att-meta-title">{{ $img['reference_no'] }} · {{ $img['trx_date'] }}</p>
+                                <p class="att-meta-text">{{ $img['description'] }}</p>
+                                <p class="att-meta-text"><strong>{{ $rp((int) $img['amount']) }}</strong> · {{ $img['original_name'] }}</p>
+                            </td>
+                        @endforeach
+                        @for ($empty = count($rowChunk); $empty < $imgCols; $empty++)
+                            <td style="width: {{ round(100 / $imgCols, 2) }}%;"></td>
+                        @endfor
+                    </tr>
+                @endforeach
+            </table>
+        </div>
+    @endif
+
+    @if ($showFooter && $showPageNumbers)
+        <script type="text/php">
+            if (isset($pdf)) {
+                $font = $fontMetrics->get_font("DejaVu Sans", "normal");
+                $size = 7;
+                $text = "Halaman {PAGE_NUM} dari {PAGE_COUNT}";
+                $w = $pdf->get_width();
+                $h = $pdf->get_height();
+                $pos = "{{ $cfg['page_number_position'] ?? 'right' }}";
+                $textWidth = $fontMetrics->get_text_width("Halaman 99 dari 99", $font, $size);
+                $x = match ($pos) {
+                    'left' => 24,
+                    'center' => ($w - $textWidth) / 2,
+                    default => $w - $textWidth - 24,
+                };
+                $pdf->page_text($x, $h - 24, $text, $font, $size, [0.4, 0.44, 0.52]);
+            }
+        </script>
     @endif
 </body>
 </html>

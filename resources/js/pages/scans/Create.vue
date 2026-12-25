@@ -8,6 +8,7 @@ import {
     DataTable,
     Stepper,
     StickerIcon,
+    Tooltip,
     UiAlert,
     type DataTableColumn,
     type StepItem,
@@ -451,18 +452,25 @@ onBeforeUnmount(() => {
                     </template>
 
                     <template #cell-actions="{ row }">
-                        <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-                            <Link :href="`/scans/${asDraft(row).id}`">
-                                <Button size="xs" variant="secondary">Lanjutkan</Button>
-                            </Link>
-                            <Button
-                                size="xs"
-                                variant="ghost"
-                                class="text-[var(--danger-fg)]"
-                                @click="discardingDraft = asDraft(row)"
-                            >
-                                Buang
-                            </Button>
+                        <div class="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                            <Tooltip text="Lanjutkan pemeriksaan draf">
+                                <Link :href="`/scans/${asDraft(row).id}`">
+                                    <Button size="icon" variant="ghost" class="!h-7 !w-7" aria-label="Lanjutkan pemeriksaan draf">
+                                        <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
+                                    </Button>
+                                </Link>
+                            </Tooltip>
+                            <Tooltip text="Buang draf">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    class="!h-7 !w-7 text-[var(--danger-fg)] hover:bg-[var(--danger-bg)]"
+                                    aria-label="Buang draf"
+                                    @click="discardingDraft = asDraft(row)"
+                                >
+                                    <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+                                </Button>
+                            </Tooltip>
                         </div>
                     </template>
                 </DataTable>

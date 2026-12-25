@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
+use App\Models\SchoolProfile;
 use App\Services\SystemSettingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,11 +21,18 @@ class SystemSettingController extends Controller
         $setting = AppSetting::query()->firstOrCreate(['id' => 1]);
         Gate::authorize('manageSystem', $setting);
 
+        $schoolProfile = SchoolProfile::query()->first();
+
         return Inertia::render('settings/System', [
             'system' => [
                 'system_name' => $setting->system_name ?: config('app.name', 'Buku Kas Sekolah'),
+                'sidebar_brand_mode' => $setting->sidebar_brand_mode ?: 'school',
+                'system_short_code' => $setting->system_short_code ?: 'KS',
                 'default_theme' => $setting->default_theme ?: 'light',
                 'default_icon_pack' => $setting->default_icon_pack ?: 'sticker',
+                'default_table_density' => $setting->default_table_density ?: 'compact',
+                'table_striped' => (bool) $setting->table_striped,
+                'auto_reference_no' => (bool) $setting->auto_reference_no,
                 'ocr_enabled' => $setting->ocr_enabled,
                 'ocr_driver' => $setting->ocr_driver ?? (string) config('ocr.driver', 'fake'),
                 'ocr_execution_mode' => $setting->ocr_execution_mode ?? (string) config('ocr.execution_mode', 'queue'),
@@ -38,6 +47,10 @@ class SystemSettingController extends Controller
                 'has_env_gemini_api_key' => trim((string) config('ocr.gemini.api_key', '')) !== '',
                 'masked_gemini_api_key' => $setting->maskedGeminiApiKey(),
             ],
+            'schoolPreview' => [
+                'name' => $schoolProfile?->name ?? 'Nama Sekolah',
+                'logo_url' => $schoolProfile?->logo_path ? Storage::disk('public')->url($schoolProfile->logo_path) : null,
+            ],
         ]);
     }
 
@@ -48,8 +61,13 @@ class SystemSettingController extends Controller
 
         $validated = $request->validate([
             'system_name' => ['required', 'string', 'max:120'],
+            'sidebar_brand_mode' => ['sometimes', Rule::in(['school', 'system', 'both'])],
+            'system_short_code' => ['sometimes', 'nullable', 'string', 'max:4'],
             'default_theme' => ['required', Rule::in(['light', 'dark', 'system'])],
             'default_icon_pack' => ['required', Rule::in(['sticker', 'solar', 'vadivam', 'pixelarticons'])],
+            'default_table_density' => ['sometimes', Rule::in(['compact', 'comfortable'])],
+            'table_striped' => ['sometimes', 'boolean'],
+            'auto_reference_no' => ['sometimes', 'boolean'],
             'ocr_enabled' => ['required', 'boolean'],
             'ocr_driver' => ['required', Rule::in(['gemini', 'manual', 'fake'])],
             'ocr_execution_mode' => ['required', Rule::in(['queue', 'sync'])],

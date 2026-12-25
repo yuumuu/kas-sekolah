@@ -24,8 +24,13 @@ class SystemSettingService
         return DB::transaction(function () use ($setting, $data, $actor, $ip): AppSetting {
             $oldValues = [
                 'system_name' => $setting->system_name,
+                'sidebar_brand_mode' => $setting->sidebar_brand_mode,
+                'system_short_code' => $setting->system_short_code,
                 'default_theme' => $setting->default_theme,
                 'default_icon_pack' => $setting->default_icon_pack,
+                'default_table_density' => $setting->default_table_density,
+                'table_striped' => $setting->table_striped,
+                'auto_reference_no' => $setting->auto_reference_no,
                 'ocr_enabled' => $setting->ocr_enabled,
                 'ocr_driver' => $setting->ocr_driver,
                 'ocr_execution_mode' => $setting->ocr_execution_mode,
@@ -38,10 +43,20 @@ class SystemSettingService
                 'maintenance_notice' => $setting->maintenance_notice,
             ];
 
+            $shortCode = strtoupper(trim((string) ($data['system_short_code'] ?? $setting->system_short_code ?? 'KS')));
+            if ($shortCode === '') {
+                $shortCode = 'KS';
+            }
+
             $payload = [
                 'system_name' => trim((string) $data['system_name']),
+                'sidebar_brand_mode' => (string) ($data['sidebar_brand_mode'] ?? $setting->sidebar_brand_mode ?? 'school'),
+                'system_short_code' => mb_substr($shortCode, 0, 4),
                 'default_theme' => (string) $data['default_theme'],
                 'default_icon_pack' => (string) $data['default_icon_pack'],
+                'default_table_density' => (string) ($data['default_table_density'] ?? $setting->default_table_density ?? 'compact'),
+                'table_striped' => (bool) ($data['table_striped'] ?? $setting->table_striped ?? true),
+                'auto_reference_no' => (bool) ($data['auto_reference_no'] ?? $setting->auto_reference_no ?? true),
                 'ocr_enabled' => (bool) $data['ocr_enabled'],
                 'ocr_driver' => $this->nullableTrim($data['ocr_driver'] ?? null),
                 'ocr_execution_mode' => $this->nullableTrim($data['ocr_execution_mode'] ?? null),
@@ -71,8 +86,13 @@ class SystemSettingService
 
             $newValues = [
                 'system_name' => $setting->system_name,
+                'sidebar_brand_mode' => $setting->sidebar_brand_mode,
+                'system_short_code' => $setting->system_short_code,
                 'default_theme' => $setting->default_theme,
                 'default_icon_pack' => $setting->default_icon_pack,
+                'default_table_density' => $setting->default_table_density,
+                'table_striped' => $setting->table_striped,
+                'auto_reference_no' => $setting->auto_reference_no,
                 'ocr_enabled' => $setting->ocr_enabled,
                 'ocr_driver' => $setting->ocr_driver,
                 'ocr_execution_mode' => $setting->ocr_execution_mode,

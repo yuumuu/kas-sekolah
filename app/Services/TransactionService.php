@@ -238,6 +238,12 @@ class TransactionService
                 confirmed: (bool) ($data['confirm_negative_cash'] ?? false),
             );
 
+            $referenceNo = $this->nullableTrim($data['reference_no'] ?? null);
+            if ($referenceNo === null && ($setting->auto_reference_no ?? true)) {
+                $prefix = $type === TransactionType::In ? 'BKM' : 'BKK';
+                $referenceNo = self::generateReferenceNo($prefix, $trxDate);
+            }
+
             $transaction = Transaction::query()->create([
                 'account_id' => $account->id,
                 'category_id' => $category->id,
@@ -247,7 +253,7 @@ class TransactionService
                 'amount' => $amount,
                 'description' => trim($data['description']),
                 'counterparty' => $this->nullableTrim($data['counterparty'] ?? null),
-                'reference_no' => $this->nullableTrim($data['reference_no'] ?? null),
+                'reference_no' => $referenceNo,
                 'status' => TransactionStatus::Posted,
                 'source' => TransactionSource::Manual,
                 'created_by' => $actor->id,
@@ -324,6 +330,11 @@ class TransactionService
                 confirmed: (bool) ($data['confirm_negative_cash'] ?? false),
             );
 
+            $referenceNo = $this->nullableTrim($data['reference_no'] ?? null);
+            if ($referenceNo === null && ($setting->auto_reference_no ?? true)) {
+                $referenceNo = self::generateReferenceNo('BKK', $trxDate);
+            }
+
             $transaction = Transaction::query()->create([
                 'account_id' => $account->id,
                 'category_id' => $category->id,
@@ -333,7 +344,7 @@ class TransactionService
                 'amount' => $amount,
                 'description' => trim($data['description']),
                 'counterparty' => $this->nullableTrim($data['counterparty'] ?? null),
-                'reference_no' => $this->nullableTrim($data['reference_no'] ?? null),
+                'reference_no' => $referenceNo,
                 'status' => TransactionStatus::Posted,
                 'source' => TransactionSource::Ocr,
                 'created_by' => $actor->id,
@@ -812,6 +823,34 @@ class TransactionService
             'transfer_pair_id' => $transaction->transfer_pair_id,
             'void_reason' => $transaction->void_reason,
         ];
+    }
+
+    public static function generateReferenceNo(string $prefix, string $trxDate): string
+    {
+        $ym = CarbonImmutable::createFromFormat('Y-m-d', substr($trxDate, 0, 10), 'Asia/Jakarta')->format('ym');
+        $pattern = "{$prefix}-{$ym}-";
+
+        $existing = Transaction::query()
+            ->where('reference_no', 'like', $pattern.'%')
+            ->pluck('reference_no');
+
+        $maxSeq = 0;
+        foreach ($existing as $ref) {
+            if (is_string($ref) && preg_match('/^'.preg_quote($pattern, '/').'(\d+)$/', $ref, $m) === 1) {
+                $seq = (int) $m[1];
+                if ($seq > $maxSeq) {
+                    $maxSeq = $seq;
+                }
+            }
+        }
+
+        $nextSeq = $maxSeq + 1;
+        do {
+            $candidate = sprintf('%s%03d', $pattern, $nextSeq);
+            $nextSeq++;
+        } while (Transaction::query()->where('reference_no', $candidate)->exists());
+
+        return $candidate;
     }
 
     private function nullableTrim(?string $value): ?string

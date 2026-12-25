@@ -12,9 +12,11 @@ import {
     Modal,
     Textarea,
     Timeline,
+    Tooltip,
     UiAlert,
     type TimelineItem,
 } from '@/components/ui/kit';
+import ReceiptPhotoViewer from '@/components/scans/ReceiptPhotoViewer.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AttachmentItem, OcrBreakdown, SharedData, TransactionSource, TransactionStatus, TransactionType } from '@/types';
 import {
@@ -27,7 +29,7 @@ import {
 import { formatDateId, formatRupiah } from '@/utils/format';
 import { formatFileSize } from '@/utils/transactionRules';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, ArrowLeftRight, Download, ExternalLink, Lock, Pencil, Trash2 } from 'lucide-vue-next';
+import { ArrowLeft, ArrowLeftRight, Download, ExternalLink, Lock, Maximize2, Pencil, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface AuditEntry {
@@ -83,6 +85,8 @@ const canModify = computed(() => isBendahara.value && props.transaction.status =
 
 const showVoidModal = ref(false);
 const deletingAttachment = ref<AttachmentItem | null>(null);
+const showPhotoLightbox = ref(false);
+const imageAttachments = computed(() => props.transaction.attachments.filter((a) => a.mime.startsWith('image/')));
 
 const voidForm = useForm({
     void_reason: '',
@@ -412,9 +416,15 @@ const timelineItems = computed<TimelineItem[]>(() =>
                         :key="att.id"
                         class="border border-[var(--border-default)] rounded-[var(--radius-md)] overflow-hidden bg-[var(--bg-canvas)] flex flex-col"
                     >
-                        <div v-if="att.mime.startsWith('image/')" class="h-44 bg-[var(--bg-subtle)] flex items-center justify-center overflow-hidden">
+                        <button
+                            v-if="att.mime.startsWith('image/')"
+                            type="button"
+                            class="h-44 w-full bg-[var(--bg-subtle)] flex items-center justify-center overflow-hidden hover:opacity-95 transition"
+                            aria-label="Perbesar foto bukti"
+                            @click="showPhotoLightbox = true"
+                        >
                             <img :src="att.url" :alt="att.original_name" class="max-h-full max-w-full object-contain" />
-                        </div>
+                        </button>
                         <div v-else class="h-24 bg-[var(--bg-subtle)] flex items-center justify-center text-[13px] font-medium text-[var(--text-secondary)]">
                             Dokumen PDF
                         </div>
@@ -425,30 +435,36 @@ const timelineItems = computed<TimelineItem[]>(() =>
                                 <div class="text-[11px] text-[var(--text-muted)] font-sans tabular-nums">{{ formatFileSize(att.size) }}</div>
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
-                                <a :href="att.url" target="_blank" rel="noopener">
-                                    <Button size="xs" variant="secondary">
-                                        <template #icon-left>
-                                            <ExternalLink class="w-3 h-3" aria-hidden="true" />
-                                        </template>
-                                        Lihat
+                                <Tooltip v-if="att.mime.startsWith('image/')" text="Perbesar foto (Zoom)">
+                                    <Button size="icon" variant="ghost" class="!h-7 !w-7" aria-label="Perbesar foto" @click="showPhotoLightbox = true">
+                                        <Maximize2 class="w-3.5 h-3.5" aria-hidden="true" />
                                     </Button>
-                                </a>
-                                <a :href="att.download_url">
-                                    <Button size="xs" variant="secondary">
-                                        <template #icon-left>
-                                            <Download class="w-3 h-3" aria-hidden="true" />
-                                        </template>
-                                        Unduh
+                                </Tooltip>
+                                <Tooltip text="Buka di tab baru">
+                                    <a :href="att.url" target="_blank" rel="noopener">
+                                        <Button size="icon" variant="ghost" class="!h-7 !w-7" aria-label="Buka di tab baru">
+                                            <ExternalLink class="w-3.5 h-3.5" aria-hidden="true" />
+                                        </Button>
+                                    </a>
+                                </Tooltip>
+                                <Tooltip text="Unduh berkas">
+                                    <a :href="att.download_url">
+                                        <Button size="icon" variant="ghost" class="!h-7 !w-7" aria-label="Unduh berkas">
+                                            <Download class="w-3.5 h-3.5" aria-hidden="true" />
+                                        </Button>
+                                    </a>
+                                </Tooltip>
+                                <Tooltip v-if="canModify" text="Hapus lampiran">
+                                    <Button
+                                        size="icon"
+                                        variant="ghost"
+                                        class="!h-7 !w-7 text-[var(--danger-fg)] hover:bg-[var(--danger-bg)]"
+                                        aria-label="Hapus lampiran"
+                                        @click="deletingAttachment = att"
+                                    >
+                                        <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
                                     </Button>
-                                </a>
-                                <Button
-                                    v-if="canModify"
-                                    size="xs"
-                                    variant="danger"
-                                    @click="deletingAttachment = att"
-                                >
-                                    Hapus
-                                </Button>
+                                </Tooltip>
                             </div>
                         </div>
                     </div>
@@ -522,6 +538,18 @@ const timelineItems = computed<TimelineItem[]>(() =>
                 <Button type="submit" form="void-transaction-form" variant="danger" :loading="voidForm.processing">
                     Ya, Batalkan Transaksi
                 </Button>
+            </template>
+        </Modal>
+
+        <Modal
+            :open="showPhotoLightbox"
+            :title="`Pratinjau Bukti · ${transaction.reference_no || `#${transaction.id}`}`"
+            size="xl"
+            @close="showPhotoLightbox = false"
+        >
+            <ReceiptPhotoViewer :attachments="imageAttachments" />
+            <template #footer>
+                <Button variant="secondary" @click="showPhotoLightbox = false">Tutup</Button>
             </template>
         </Modal>
 

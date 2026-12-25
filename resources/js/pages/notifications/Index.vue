@@ -4,13 +4,14 @@ import {
     Button,
     Card,
     Tabs,
+    Tooltip,
     UiEmptyState,
     UiPagination,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AppNotificationItem } from '@/types';
 import { Head, router } from '@inertiajs/vue3';
-import { CheckCheck, ExternalLink } from 'lucide-vue-next';
+import { Check, CheckCheck, ExternalLink } from 'lucide-vue-next';
 
 const props = defineProps<{
     notifications: {
@@ -164,26 +165,29 @@ function formatDateTimeWib(iso: string | null): string {
                             </p>
                         </div>
 
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <Button
-                                v-if="!item.is_read"
-                                size="xs"
-                                variant="ghost"
-                                @click="markOneRead(item, false)"
-                            >
-                                Tandai Dibaca
-                            </Button>
-                            <Button
-                                v-if="item.link_url"
-                                size="xs"
-                                variant="secondary"
-                                @click="markOneRead(item, true)"
-                            >
-                                Buka
-                                <template #icon-right>
-                                    <ExternalLink class="w-3 h-3" aria-hidden="true" />
-                                </template>
-                            </Button>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <Tooltip v-if="!item.is_read" text="Tandai sudah dibaca">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    class="!h-7 !w-7"
+                                    aria-label="Tandai sudah dibaca"
+                                    @click="markOneRead(item, false)"
+                                >
+                                    <Check class="w-3.5 h-3.5" aria-hidden="true" />
+                                </Button>
+                            </Tooltip>
+                            <Tooltip v-if="item.link_url" text="Buka halaman terkait">
+                                <Button
+                                    size="icon"
+                                    variant="secondary"
+                                    class="!h-7 !w-7"
+                                    aria-label="Buka halaman terkait"
+                                    @click="markOneRead(item, true)"
+                                >
+                                    <ExternalLink class="w-3.5 h-3.5" aria-hidden="true" />
+                                </Button>
+                            </Tooltip>
                         </div>
                     </div>
                 </Card>

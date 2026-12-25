@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {
     FiscalPeriodSelector,
-    Tabs,
+    Tooltip,
     UiSelect,
     type FiscalPeriodValue,
 } from '@/components/ui/kit';
 import { useTableDensity } from '@/composables/useTableDensity';
 import type { AccountOption } from '@/types';
+import { AlignJustify, List } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const props = withDefaults(
@@ -29,11 +30,6 @@ const emit = defineEmits<{
 }>();
 
 const { density, setDensity } = useTableDensity();
-
-const densityTabs = [
-    { key: 'compact', label: 'Padat' },
-    { key: 'comfortable', label: 'Nyaman' },
-];
 
 const accountOptions = computed(() => [
     { value: '', label: 'Semua Akun' },
@@ -92,14 +88,35 @@ function onAccountChange(raw: string) {
             </div>
         </div>
 
-        <div v-if="showDensityToggle" class="flex items-center gap-1.5">
-            <span class="text-[var(--text-muted)] hidden sm:inline">Tampilan:</span>
-            <Tabs
-                :model-value="density"
-                variant="pills"
-                :items="densityTabs"
-                @update:model-value="(val) => setDensity(val as 'compact' | 'comfortable')"
-            />
+        <div v-if="showDensityToggle" class="flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-0.5" role="group" aria-label="Kerapatan baris tabel">
+            <Tooltip text="Tampilan baris padat">
+                <button
+                    type="button"
+                    aria-label="Tampilan baris padat"
+                    :aria-pressed="density === 'compact'"
+                    class="h-7 w-7 rounded-[var(--radius-xs)] grid place-items-center transition"
+                    :class="density === 'compact'
+                        ? 'bg-[var(--bg-surface)] text-[var(--link-fg)] shadow-attio-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                    @click="setDensity('compact')"
+                >
+                    <AlignJustify class="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+            </Tooltip>
+            <Tooltip text="Tampilan baris lega (nyaman dibaca)">
+                <button
+                    type="button"
+                    aria-label="Tampilan baris lega"
+                    :aria-pressed="density === 'comfortable'"
+                    class="h-7 w-7 rounded-[var(--radius-xs)] grid place-items-center transition"
+                    :class="density === 'comfortable'
+                        ? 'bg-[var(--bg-surface)] text-[var(--link-fg)] shadow-attio-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
+                    @click="setDensity('comfortable')"
+                >
+                    <List class="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+            </Tooltip>
         </div>
     </div>
 </template>

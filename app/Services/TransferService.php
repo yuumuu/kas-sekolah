@@ -182,6 +182,9 @@ class TransferService
             $outDescription = $rawDescription !== '' ? $rawDescription : "Transfer ke {$toAccount->name}";
             $inDescription = $rawDescription !== '' ? $rawDescription : "Transfer dari {$fromAccount->name}";
             $referenceNo = $this->nullableTrim($data['reference_no'] ?? null);
+            if ($referenceNo === null && ($setting->auto_reference_no ?? true)) {
+                $referenceNo = TransactionService::generateReferenceNo('TRF', $trxDate);
+            }
 
             $groupId = (string) Str::uuid();
 

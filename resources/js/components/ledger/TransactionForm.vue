@@ -438,10 +438,11 @@ const formErrorList = computed(() => {
                             <Input
                                 id="trx-ref"
                                 v-model="form.reference_no"
-                                label="Nomor Bukti / Referensi (Opsional)"
+                                label="Nomor Bukti (Opsional)"
                                 :maxlength="100"
                                 tabular-nums
-                                placeholder="Contoh: BKK-2612-001"
+                                placeholder="Otomatis dibuat jika dikosongkan"
+                                hint="Boleh dikosongkan; sistem akan mengisi nomor urut otomatis."
                                 :disabled="isPeriodClosed"
                                 :error="form.errors.reference_no"
                             />

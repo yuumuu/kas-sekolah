@@ -106,6 +106,7 @@ const shortcutItems = [
     { label: 'Ke Kas Masuk', keys: ['G', 'I'] },
     { label: 'Ke Kas Keluar', keys: ['G', 'O'] },
     { label: 'Ke Buku Kas', keys: ['G', 'B'] },
+    { label: 'Ke Galeri Bukti', keys: ['G', 'G'] },
     { label: 'Ke Laporan Bulanan', keys: ['G', 'L'] },
     { label: 'Ke Riwayat Aktivitas', keys: ['G', 'A'] },
     { label: 'Pindai Kuitansi (Bendahara)', keys: ['G', 'P'] },

@@ -7,13 +7,14 @@ import {
     Input,
     Modal,
     Switch,
+    Tooltip,
     UiSelect,
     type DataTableColumn,
 } from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import type { SharedData, User, UserRole } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { Plus } from 'lucide-vue-next';
+import { Pencil, Plus, UserCheck, UserX } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -161,7 +162,9 @@ function toggleActive(user: User) {
                     <Badge v-else-if="asUser(row).role === 'bendahara'" variant="info" size="sm">
                         Bendahara
                     </Badge>
-                    <span v-else class="text-[12px] text-[var(--text-secondary)]">Pembaca</span>
+                    <Badge v-else variant="neutral" size="sm">
+                        Pembaca
+                    </Badge>
                 </template>
 
                 <template #cell-is_active="{ row }">
@@ -175,19 +178,26 @@ function toggleActive(user: User) {
                 </template>
 
                 <template #cell-actions="{ row }">
-                    <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1 whitespace-nowrap">
                         <template v-if="canManageRow(asUser(row))">
-                            <Button size="xs" variant="secondary" @click="openEdit(asUser(row))">
-                                Ubah
-                            </Button>
-                            <Button
-                                v-if="asUser(row).id !== currentUserId"
-                                size="xs"
-                                variant="secondary"
-                                @click="toggleActive(asUser(row))"
-                            >
-                                {{ asUser(row).is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                            </Button>
+                            <Tooltip text="Ubah pengguna">
+                                <Button size="icon" variant="ghost" class="!h-7 !w-7" aria-label="Ubah pengguna" @click="openEdit(asUser(row))">
+                                    <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
+                                </Button>
+                            </Tooltip>
+                            <Tooltip v-if="asUser(row).id !== currentUserId" :text="asUser(row).is_active ? 'Nonaktifkan pengguna' : 'Aktifkan pengguna'">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    class="!h-7 !w-7"
+                                    :class="asUser(row).is_active ? 'text-[var(--warn-fg)] hover:bg-[var(--warn-bg)]' : 'text-[var(--in-fg)] hover:bg-[var(--in-bg)]'"
+                                    :aria-label="asUser(row).is_active ? 'Nonaktifkan pengguna' : 'Aktifkan pengguna'"
+                                    @click="toggleActive(asUser(row))"
+                                >
+                                    <UserX v-if="asUser(row).is_active" class="w-3.5 h-3.5" aria-hidden="true" />
+                                    <UserCheck v-else class="w-3.5 h-3.5" aria-hidden="true" />
+                                </Button>
+                            </Tooltip>
                         </template>
                         <span v-else class="text-[11.5px] text-[var(--text-muted)]">
                             Khusus Admin

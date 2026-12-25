@@ -81,10 +81,11 @@ class ReportController extends Controller
             ? (int) $validated['template_id']
             : null;
 
-        $report = $reportService->buildMonthlyReport($period, $accountId, $templateId);
+        $isPdf = $validated['format'] === 'pdf';
+        $report = $reportService->buildMonthlyReport($period, $accountId, $templateId, $isPdf);
         $suffix = $accountId !== null ? "-akun-{$accountId}" : '-semua-akun';
 
-        if ($validated['format'] === 'pdf') {
+        if ($isPdf) {
             $orientation = in_array($validated['orientation'] ?? null, ['landscape', 'portrait'], true)
                 ? (string) $validated['orientation']
                 : 'landscape';
@@ -95,6 +96,7 @@ class ReportController extends Controller
                 'orientation' => $orientation,
             ])
                 ->setPaper('a4', $orientation)
+                ->setOption('isPhpEnabled', true)
                 ->setWarnings(false)
                 ->download($filename);
         }

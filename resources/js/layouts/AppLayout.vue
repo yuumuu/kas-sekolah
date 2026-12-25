@@ -74,9 +74,26 @@ const page = usePage<SharedData>();
 const user = computed(() => page.props.auth?.user);
 const schoolName = computed(() => page.props.schoolProfile?.name ?? page.props.appSettings?.system_name ?? 'Buku Kas Sekolah');
 const systemName = computed(() => page.props.appSettings?.system_name ?? page.props.name ?? 'Buku Kas Sekolah');
+const sidebarBrandMode = computed(() => page.props.appSettings?.sidebar_brand_mode ?? 'school');
+const systemShortCode = computed(() => (page.props.appSettings?.system_short_code || 'KS').slice(0, 3).toUpperCase());
+const schoolLogoUrl = computed(() =>
+    page.props.schoolProfile?.logo_path ? `/storage/${page.props.schoolProfile.logo_path}` : null,
+);
+const sidebarTitle = computed(() => (sidebarBrandMode.value === 'system' ? systemName.value : schoolName.value));
+const sidebarSubtitle = computed(() => (sidebarBrandMode.value === 'both' ? systemName.value : ''));
 const maintenanceNotice = computed(() => page.props.appSettings?.maintenance_notice ?? '');
 const isAdmin = computed(() => user.value?.role === 'admin');
 const isBendahara = computed(() => user.value?.role === 'bendahara' || user.value?.role === 'admin');
+
+watch(
+    () => page.props.appSettings?.table_striped,
+    (striped) => {
+        if (typeof document !== 'undefined') {
+            document.documentElement.classList.toggle('table-striped', striped !== false);
+        }
+    },
+    { immediate: true },
+);
 const ocrEnabled = computed(() => Boolean(page.props.appSettings?.ocr_enabled));
 const notificationSummary = computed(() => page.props.notifications ?? { unread_count: 0, recent: [] });
 const unreadNotificationCount = computed(() => notificationSummary.value.unread_count ?? 0);
@@ -134,6 +151,7 @@ const mainNavItems = computed<NavEntry[]>(() => {
         { label: 'Kas Keluar', href: '/kas-keluar', prefix: '/kas-keluar', icon: 'cash-out', shortcut: 'O' },
         { label: 'Buku Kas', href: '/buku-kas', prefix: '/buku-kas', icon: 'ledger', shortcut: 'B' },
         { label: 'Anggaran', href: '/anggaran', prefix: '/anggaran', icon: 'safe', shortcut: 'N' },
+        { label: 'Galeri Bukti', href: '/galeri-bukti', prefix: '/galeri-bukti', icon: 'empty-folder', shortcut: 'G' },
         { label: 'Laporan Bulanan', href: '/laporan/bulanan', prefix: '/laporan', icon: 'report', shortcut: 'L' },
         { label: 'Riwayat Aktivitas', href: '/audit-log', prefix: '/audit-log', icon: 'audit', shortcut: 'A' },
     ];
@@ -170,6 +188,7 @@ const commandItems = computed<CommandItem[]>(() => {
         { id: 'nav-expense', label: 'Kas Keluar', group: 'Navigasi', icon: BookOpen, shortcut: ['G', 'O'], href: '/kas-keluar' },
         { id: 'nav-ledger', label: 'Buku Kas', group: 'Navigasi', icon: BookOpen, shortcut: ['G', 'B'], href: '/buku-kas' },
         { id: 'nav-budgets', label: 'Anggaran & Realisasi', group: 'Navigasi', icon: PiggyBank, shortcut: ['G', 'N'], href: '/anggaran', keywords: ['budget', 'pagu', 'realisasi'] },
+        { id: 'nav-gallery', label: 'Galeri Bukti Transaksi', group: 'Navigasi', icon: FolderKanban, shortcut: ['G', 'G'], href: '/galeri-bukti', keywords: ['foto', 'lampiran', 'kuitansi', 'struk'] },
         { id: 'nav-report', label: 'Laporan Bulanan', group: 'Navigasi', icon: FileSpreadsheet, shortcut: ['G', 'L'], href: '/laporan/bulanan' },
         { id: 'nav-notifications', label: 'Notifikasi', group: 'Navigasi', icon: Bell, href: '/notifikasi' },
         { id: 'nav-audit', label: 'Riwayat Aktivitas', group: 'Navigasi', icon: ShieldCheck, shortcut: ['G', 'A'], href: '/audit-log' },
@@ -324,14 +343,28 @@ onBeforeUnmount(() => {
                     <Link
                         href="/dashboard"
                         class="flex items-center gap-2 min-w-0"
-                        :title="schoolName"
+                        :title="sidebarTitle"
                     >
-                        <div class="w-6 h-6 rounded-md bg-[#266df0] text-white grid place-items-center text-[10.5px] font-bold shrink-0">
-                            KS
+                        <img
+                            v-if="schoolLogoUrl"
+                            :src="schoolLogoUrl"
+                            alt="Logo"
+                            class="w-6 h-6 rounded object-contain bg-white shrink-0"
+                        />
+                        <div
+                            v-else
+                            class="w-6 h-6 rounded-md bg-[#266df0] text-white grid place-items-center text-[10px] font-bold shrink-0"
+                        >
+                            {{ systemShortCode }}
                         </div>
-                        <span v-if="!isCollapsed" class="truncate text-[13px] font-semibold leading-tight text-[var(--text-primary)]">
-                            {{ schoolName }}
-                        </span>
+                        <div v-if="!isCollapsed" class="min-w-0 leading-tight">
+                            <div class="truncate text-[13px] font-semibold text-[var(--text-primary)]">
+                                {{ sidebarTitle }}
+                            </div>
+                            <div v-if="sidebarSubtitle" class="truncate text-[10.5px] text-[var(--text-muted)]">
+                                {{ sidebarSubtitle }}
+                            </div>
+                        </div>
                     </Link>
 
                     <Tooltip

@@ -351,6 +351,36 @@ class DemoSeeder extends Seeder
                     $entry['discount'] ?? 0,
                     $entry['tax'] ?? 0,
                 );
+
+                // Tambahkan foto lampiran kedua untuk beberapa transaksi bulan ini agar efek stack Galeri Bukti langsung terlihat.
+                if (in_array($entry['reference_no'], ["BKK-{$pCurr}-001", "BKK-{$pCurr}-004"], true)) {
+                    $extraBinary = $this->renderReceiptPng(
+                        storeName: (string) ($trx->counterparty ?: 'Toko Rekanan Sekolah'),
+                        date: $trx->trx_date->format('d/m/Y'),
+                        referenceNo: $trx->reference_no.'-B',
+                        items: [
+                            ['name' => 'Lembar lanjutan / kwitansi serah terima barang', 'qty' => 1, 'unit_price' => $trx->amount],
+                        ],
+                        discount: 0,
+                        tax: 0,
+                        total: $trx->amount,
+                    );
+                    $extraPath = 'receipts/'.Str::uuid().'.png';
+                    Storage::disk('private_proofs')->put($extraPath, $extraBinary);
+
+                    Attachment::query()->create([
+                        'transaction_id' => $trx->id,
+                        'ocr_scan_id' => null,
+                        'sort_order' => 1,
+                        'disk' => 'private_proofs',
+                        'path' => $extraPath,
+                        'original_name' => 'serah-terima-'.strtolower((string) $trx->reference_no).'.png',
+                        'mime' => 'image/png',
+                        'size' => strlen($extraBinary),
+                        'sha256' => hash('sha256', $extraBinary),
+                        'uploaded_by' => $actor->id,
+                    ]);
+                }
             }
 
             // Buat catatan riwayat perubahan awal

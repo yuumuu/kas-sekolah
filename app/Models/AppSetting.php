@@ -9,13 +9,18 @@ class AppSetting extends Model
 {
     protected $attributes = [
         'system_name' => 'Buku Kas Sekolah',
+        'sidebar_brand_mode' => 'school',
+        'system_short_code' => 'KS',
         'default_theme' => 'light',
         'default_icon_pack' => 'sticker',
+        'default_table_density' => 'compact',
+        'table_striped' => true,
         'receipt_required_threshold' => 100000,
         'max_upload_size_mb' => 10,
         'max_scan_photos' => 5,
         'cash_negative_policy' => 'warn',
         'allow_future_transaction_date' => false,
+        'auto_reference_no' => true,
         'ocr_enabled' => false,
         'ocr_draft_retention_days' => 14,
     ];
@@ -27,13 +32,18 @@ class AppSetting extends Model
     protected $fillable = [
         'id',
         'system_name',
+        'sidebar_brand_mode',
+        'system_short_code',
         'default_theme',
         'default_icon_pack',
+        'default_table_density',
+        'table_striped',
         'receipt_required_threshold',
         'max_upload_size_mb',
         'max_scan_photos',
         'cash_negative_policy',
         'allow_future_transaction_date',
+        'auto_reference_no',
         'ocr_enabled',
         'ocr_driver',
         'ocr_execution_mode',
@@ -48,6 +58,8 @@ class AppSetting extends Model
     protected function casts(): array
     {
         return [
+            'table_striped' => 'boolean',
+            'auto_reference_no' => 'boolean',
             'receipt_required_threshold' => 'integer',
             'max_upload_size_mb' => 'integer',
             'max_scan_photos' => 'integer',

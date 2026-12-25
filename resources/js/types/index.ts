@@ -30,13 +30,18 @@ export interface SchoolProfile {
 
 export interface AppSettings {
     system_name?: string;
+    sidebar_brand_mode?: 'school' | 'system' | 'both';
+    system_short_code?: string;
     default_theme?: 'light' | 'dark' | 'system';
     default_icon_pack?: 'sticker' | 'solar' | 'vadivam' | 'pixelarticons';
+    default_table_density?: 'compact' | 'comfortable';
+    table_striped?: boolean;
     receipt_required_threshold: number;
     max_upload_size_mb: number;
     max_scan_photos: number;
     cash_negative_policy: 'warn' | 'block';
     allow_future_transaction_date: boolean;
+    auto_reference_no?: boolean;
     ocr_enabled: boolean;
     ocr_draft_retention_days: number;
     maintenance_notice?: string | null;

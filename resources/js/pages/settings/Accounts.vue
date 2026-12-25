@@ -10,6 +10,7 @@ import {
     Input,
     Modal,
     Switch,
+    Tooltip,
     UiAlert,
     UiSelect,
     type DataTableColumn,
@@ -17,7 +18,7 @@ import {
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateId } from '@/utils/format';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Lock, Plus } from 'lucide-vue-next';
+import { Lock, Pencil, Plus, Power, PowerOff, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface AccountItem {
@@ -198,26 +199,47 @@ function confirmDestroy() {
                 </template>
 
                 <template #cell-actions="{ row }">
-                    <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-                        <Button size="xs" variant="secondary" @click="openEdit(asAccount(row))">Ubah</Button>
-                        <Button size="xs" variant="secondary" @click="toggleActive(asAccount(row))">
-                            {{ asAccount(row).is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                        </Button>
-                        <Button
-                            v-if="!asAccount(row).is_opening_locked"
-                            size="xs"
-                            variant="danger"
-                            @click="deletingItem = asAccount(row)"
-                        >
-                            Hapus
-                        </Button>
-                        <span
-                            v-else
-                            class="text-[11px] text-[var(--text-muted)] px-1"
-                            title="Akun sudah memiliki transaksi sehingga tidak dapat dihapus, hanya dapat dinonaktifkan."
-                        >
-                            Dipakai
-                        </span>
+                    <div class="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                        <Tooltip text="Ubah akun">
+                            <Button size="icon" variant="ghost" class="!h-7 !w-7" aria-label="Ubah akun" @click="openEdit(asAccount(row))">
+                                <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip :text="asAccount(row).is_active ? 'Nonaktifkan akun' : 'Aktifkan akun'">
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                class="!h-7 !w-7"
+                                :class="asAccount(row).is_active ? 'text-[var(--warn-fg)] hover:bg-[var(--warn-bg)]' : 'text-[var(--in-fg)] hover:bg-[var(--in-bg)]'"
+                                :aria-label="asAccount(row).is_active ? 'Nonaktifkan akun' : 'Aktifkan akun'"
+                                @click="toggleActive(asAccount(row))"
+                            >
+                                <PowerOff v-if="asAccount(row).is_active" class="w-3.5 h-3.5" aria-hidden="true" />
+                                <Power v-else class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip v-if="!asAccount(row).is_opening_locked" text="Hapus akun">
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                class="!h-7 !w-7 text-[var(--danger-fg)] hover:bg-[var(--danger-bg)]"
+                                aria-label="Hapus akun"
+                                @click="deletingItem = asAccount(row)"
+                            >
+                                <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip v-else text="Sudah memiliki transaksi — cukup nonaktifkan">
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                class="!h-7 !w-7 opacity-40"
+                                disabled
+                                aria-label="Akun tidak dapat dihapus karena sudah memiliki transaksi"
+                            >
+                                <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
                     </div>
                 </template>
             </DataTable>

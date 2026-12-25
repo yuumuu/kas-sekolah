@@ -7,11 +7,12 @@ import {
     Input,
     Modal,
     Switch,
+    Tooltip,
     type DataTableColumn,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Plus } from 'lucide-vue-next';
+import { Pencil, Plus, Power, PowerOff, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface FundSourceItem {
@@ -145,26 +146,47 @@ function confirmDestroy() {
                 </template>
 
                 <template #cell-actions="{ row }">
-                    <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-                        <Button size="xs" variant="secondary" @click="openEdit(asFundSource(row))">Ubah</Button>
-                        <Button size="xs" variant="secondary" @click="toggleActive(asFundSource(row))">
-                            {{ asFundSource(row).is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                        </Button>
-                        <Button
-                            v-if="!asFundSource(row).is_used"
-                            size="xs"
-                            variant="danger"
-                            @click="deletingItem = asFundSource(row)"
-                        >
-                            Hapus
-                        </Button>
-                        <span
-                            v-else
-                            class="text-[11px] text-[var(--text-muted)] px-1"
-                            title="Sumber dana sudah dipakai transaksi sehingga tidak dapat dihapus, hanya dapat dinonaktifkan."
-                        >
-                            Dipakai
-                        </span>
+                    <div class="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                        <Tooltip text="Ubah sumber dana">
+                            <Button size="icon" variant="ghost" class="!h-7 !w-7" aria-label="Ubah sumber dana" @click="openEdit(asFundSource(row))">
+                                <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip :text="asFundSource(row).is_active ? 'Nonaktifkan sumber dana' : 'Aktifkan sumber dana'">
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                class="!h-7 !w-7"
+                                :class="asFundSource(row).is_active ? 'text-[var(--warn-fg)] hover:bg-[var(--warn-bg)]' : 'text-[var(--in-fg)] hover:bg-[var(--in-bg)]'"
+                                :aria-label="asFundSource(row).is_active ? 'Nonaktifkan sumber dana' : 'Aktifkan sumber dana'"
+                                @click="toggleActive(asFundSource(row))"
+                            >
+                                <PowerOff v-if="asFundSource(row).is_active" class="w-3.5 h-3.5" aria-hidden="true" />
+                                <Power v-else class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip v-if="!asFundSource(row).is_used" text="Hapus sumber dana">
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                class="!h-7 !w-7 text-[var(--danger-fg)] hover:bg-[var(--danger-bg)]"
+                                aria-label="Hapus sumber dana"
+                                @click="deletingItem = asFundSource(row)"
+                            >
+                                <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip v-else text="Sudah dipakai transaksi — cukup nonaktifkan">
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                class="!h-7 !w-7 opacity-40"
+                                disabled
+                                aria-label="Sumber dana tidak dapat dihapus karena sudah dipakai transaksi"
+                            >
+                                <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
                     </div>
                 </template>
             </DataTable>

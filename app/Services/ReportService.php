@@ -24,7 +24,7 @@ class ReportService
     /**
      * @return array<string, mixed>
      */
-    public function buildMonthlyReport(string $period, ?int $accountId = null, ?int $templateId = null): array
+    public function buildMonthlyReport(string $period, ?int $accountId = null, ?int $templateId = null, bool $includeImageDataUri = false): array
     {
         $resolvedPeriod = $this->ledgerService->resolvePeriod($period);
         $ledger = $this->ledgerService->getLedger($resolvedPeriod, $accountId);
@@ -80,6 +80,9 @@ class ReportService
         // BR-10: Rekap per sumber dana hanya memuat arus masuk dan keluar periode (tanpa saldo berjalan terpisah).
         $fundSourceRecap = $this->buildFundSourceRecap($recapRows);
         $attachmentList = $this->buildAttachmentList($postedRows);
+        $attachmentImages = ! empty($config['show_attachment_images'])
+            ? $this->buildAttachmentImages($postedRows, $includeImageDataUri)
+            : [];
 
         $periodLabel = CarbonImmutable::createFromFormat('Y-m-d', $resolvedPeriod.'-01', 'Asia/Jakarta')
             ->locale('id')
@@ -123,6 +126,7 @@ class ReportService
             'account_recap' => $accountRecap,
             'fund_source_recap' => $fundSourceRecap,
             'attachment_list' => $attachmentList,
+            'attachment_images' => $attachmentImages,
             'signers' => [
                 'left_label' => (string) ($config['left_signer_label'] ?? "Mengetahui,\nKepala Sekolah"),
                 'left_name' => $leftName !== '' ? $leftName : (string) ($schoolProfile?->principal_name ?? ''),
@@ -257,6 +261,110 @@ class ReportService
         }
 
         return $list;
+    }
+
+    /**
+     * Daftar gambar bukti untuk halaman lampiran foto pada pratinjau cetak & PDF.
+     *
+     * @param  array<int, array<string, mixed>>  $postedRows
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildAttachmentImages(array $postedRows, bool $includeDataUri): array
+    {
+        if ($postedRows === []) {
+            return [];
+        }
+
+        $rowMap = [];
+        foreach ($postedRows as $row) {
+            $rowMap[(int) $row['id']] = $row;
+        }
+
+        $attachments = Attachment::query()
+            ->whereIn('transaction_id', array_keys($rowMap))
+            ->where('mime', 'like', 'image/%')
+            ->orderBy('transaction_id')
+            ->orderBy('sort_order')
+            ->get(['id', 'transaction_id', 'disk', 'path', 'original_name', 'mime']);
+
+        $images = [];
+        foreach ($attachments as $att) {
+            $row = $rowMap[$att->transaction_id] ?? null;
+            if ($row === null) {
+                continue;
+            }
+
+            $dataUri = null;
+            if ($includeDataUri) {
+                $dataUri = $this->encodeAttachmentAsPdfDataUri($att->disk, $att->path);
+                if ($dataUri === null) {
+                    continue;
+                }
+            }
+
+            $images[] = [
+                'id' => $att->id,
+                'transaction_id' => $att->transaction_id,
+                'reference_no' => $row['reference_no'] ?: "#{$att->transaction_id}",
+                'trx_date' => $row['trx_date'],
+                'description' => $row['description'],
+                'amount' => (int) $row['amount'],
+                'original_name' => $att->original_name,
+                'url' => route('attachments.show', ['attachment' => $att->id]),
+                'data_uri' => $dataUri,
+            ];
+        }
+
+        return $images;
+    }
+
+    private function encodeAttachmentAsPdfDataUri(string $diskName, string $path): ?string
+    {
+        $disk = Storage::disk($diskName);
+        if (! $disk->exists($path)) {
+            return null;
+        }
+
+        $binary = $disk->get($path);
+        if ($binary === null || $binary === '') {
+            return null;
+        }
+
+        if (function_exists('imagecreatefromstring')) {
+            $src = @imagecreatefromstring($binary);
+            if ($src !== false) {
+                $width = imagesx($src);
+                $height = imagesy($src);
+                $maxWidth = 900;
+
+                if ($width > $maxWidth && $height > 0) {
+                    $newHeight = (int) round(($height / $width) * $maxWidth);
+                    $resized = imagecreatetruecolor($maxWidth, $newHeight);
+                    $white = imagecolorallocate($resized, 255, 255, 255);
+                    imagefill($resized, 0, 0, $white);
+                    imagecopyresampled($resized, $src, 0, 0, 0, 0, $maxWidth, $newHeight, $width, $height);
+                    imagedestroy($src);
+                    $src = $resized;
+                }
+
+                ob_start();
+                imagejpeg($src, null, 78);
+                $jpeg = (string) ob_get_clean();
+                imagedestroy($src);
+
+                if ($jpeg !== '') {
+                    return 'data:image/jpeg;base64,'.base64_encode($jpeg);
+                }
+            }
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = (string) $finfo->buffer($binary);
+        if (! str_starts_with($mime, 'image/')) {
+            return null;
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode($binary);
     }
 
     private function resolveLogoDataUri(?string $logoPath): ?string

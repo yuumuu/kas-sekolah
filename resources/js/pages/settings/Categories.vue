@@ -8,12 +8,13 @@ import {
     Modal,
     Switch,
     Tabs,
+    Tooltip,
     UiSelect,
     type DataTableColumn,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Plus } from 'lucide-vue-next';
+import { Pencil, Plus, Power, PowerOff, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface CategoryItem {
@@ -214,26 +215,47 @@ function confirmDestroy() {
                 </template>
 
                 <template #cell-actions="{ row }">
-                    <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-                        <Button size="xs" variant="secondary" @click="openEdit(asCategory(row))">Ubah</Button>
-                        <Button size="xs" variant="secondary" @click="toggleActive(asCategory(row))">
-                            {{ asCategory(row).is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                        </Button>
-                        <Button
-                            v-if="!asCategory(row).is_used"
-                            size="xs"
-                            variant="danger"
-                            @click="deletingItem = asCategory(row)"
-                        >
-                            Hapus
-                        </Button>
-                        <span
-                            v-else
-                            class="text-[11px] text-[var(--text-muted)] px-1"
-                            title="Kategori sudah dipakai transaksi sehingga tidak dapat dihapus, hanya dapat dinonaktifkan."
-                        >
-                            Dipakai
-                        </span>
+                    <div class="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                        <Tooltip text="Ubah kategori">
+                            <Button size="icon" variant="ghost" class="!h-7 !w-7" aria-label="Ubah kategori" @click="openEdit(asCategory(row))">
+                                <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip :text="asCategory(row).is_active ? 'Nonaktifkan kategori' : 'Aktifkan kategori'">
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                class="!h-7 !w-7"
+                                :class="asCategory(row).is_active ? 'text-[var(--warn-fg)] hover:bg-[var(--warn-bg)]' : 'text-[var(--in-fg)] hover:bg-[var(--in-bg)]'"
+                                :aria-label="asCategory(row).is_active ? 'Nonaktifkan kategori' : 'Aktifkan kategori'"
+                                @click="toggleActive(asCategory(row))"
+                            >
+                                <PowerOff v-if="asCategory(row).is_active" class="w-3.5 h-3.5" aria-hidden="true" />
+                                <Power v-else class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip v-if="!asCategory(row).is_used" text="Hapus kategori">
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                class="!h-7 !w-7 text-[var(--danger-fg)] hover:bg-[var(--danger-bg)]"
+                                aria-label="Hapus kategori"
+                                @click="deletingItem = asCategory(row)"
+                            >
+                                <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip v-else text="Sudah dipakai transaksi — cukup nonaktifkan">
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                class="!h-7 !w-7 opacity-40"
+                                disabled
+                                aria-label="Kategori tidak dapat dihapus karena sudah dipakai transaksi"
+                            >
+                                <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
                     </div>
                 </template>
             </DataTable>

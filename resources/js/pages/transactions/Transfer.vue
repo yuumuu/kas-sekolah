@@ -371,7 +371,8 @@ const formErrorList = computed(() => {
                                     label="Nomor Bukti / Slip (Opsional)"
                                     :maxlength="100"
                                     tabular-nums
-                                    placeholder="Contoh: TRF-2612-001"
+                                    placeholder="Otomatis dibuat jika dikosongkan"
+                                    hint="Boleh dikosongkan"
                                     :error="form.errors.reference_no"
                                 />
                             </div>

@@ -12,6 +12,7 @@ import {
     Modal,
     StatCard,
     Tabs,
+    Tooltip,
     UiAlert,
     UiProgress,
     UiSelect,
@@ -22,7 +23,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { BudgetPeriodType, BudgetRow, BudgetSummary, CategoryOption, SharedData } from '@/types';
 import { formatRupiah } from '@/utils/format';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -358,9 +359,17 @@ function confirmDelete() {
                 </template>
 
                 <template #cell-actions="{ row }">
-                    <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-                        <Button size="xs" variant="secondary" @click="openEdit(asBudgetRow(row))">Ubah</Button>
-                        <Button size="xs" variant="danger" @click="deletingRow = asBudgetRow(row)">Hapus</Button>
+                    <div class="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                        <Tooltip text="Ubah anggaran">
+                            <Button size="icon" variant="ghost" class="!h-7 !w-7" aria-label="Ubah anggaran" @click="openEdit(asBudgetRow(row))">
+                                <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip text="Hapus anggaran">
+                            <Button size="icon" variant="ghost" class="!h-7 !w-7 text-[var(--danger-fg)] hover:bg-[var(--danger-bg)]" aria-label="Hapus anggaran" @click="deletingRow = asBudgetRow(row)">
+                                <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                        </Tooltip>
                     </div>
                 </template>
             </DataTable>

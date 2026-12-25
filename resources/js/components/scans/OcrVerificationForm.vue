@@ -665,9 +665,10 @@ function handleDiscardConfirmed() {
                     <Input
                         id="ocr-ref"
                         v-model="form.reference_no"
-                        label="No. Bukti / Ref (opsional)"
+                        label="No. Bukti (opsional)"
                         :maxlength="100"
-                        placeholder="Mis. BKK-2612-001"
+                        placeholder="Otomatis jika kosong"
+                        hint="Boleh dikosongkan"
                         :error="form.errors.reference_no"
                     />
                 </div>

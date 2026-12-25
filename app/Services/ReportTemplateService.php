@@ -25,6 +25,9 @@ class ReportTemplateService
         return [
             'title' => 'LAPORAN KAS BULANAN',
             'subtitle' => 'Penerimaan dan Pengeluaran Kas Sekolah',
+            'show_header' => true,
+            'header_align' => 'left',
+            'header_text' => '',
             'show_logo' => true,
             'show_opening_balance' => true,
             'show_transactions' => true,
@@ -33,6 +36,14 @@ class ReportTemplateService
             'show_account_recap' => true,
             'show_fund_source_recap' => true,
             'show_attachment_list' => true,
+            'show_attachment_images' => true,
+            'show_footer' => true,
+            'show_page_numbers' => true,
+            'page_number_position' => 'right',
+            'show_print_timestamp' => true,
+            'watermark_enabled' => false,
+            'watermark_text' => '',
+            'watermark_opacity' => 10,
             'left_signer_label' => "Mengetahui,\nKepala Sekolah",
             'left_signer_name' => '',
             'right_signer_label' => 'Bendahara Sekolah',
@@ -212,15 +223,27 @@ class ReportTemplateService
 
     /**
      * @param  array<string, mixed>  $raw
-     * @return array<string, bool|string>
+     * @return array<string, bool|int|string>
      */
     private function normalizeConfig(array $raw): array
     {
         $defaults = self::defaultConfig();
+        $headerAlign = in_array($raw['header_align'] ?? null, ['left', 'center'], true)
+            ? (string) $raw['header_align']
+            : (string) $defaults['header_align'];
+        $pageNumPos = in_array($raw['page_number_position'] ?? null, ['left', 'center', 'right'], true)
+            ? (string) $raw['page_number_position']
+            : (string) $defaults['page_number_position'];
+        $watermarkOpacity = isset($raw['watermark_opacity']) && is_numeric($raw['watermark_opacity'])
+            ? min(30, max(5, (int) $raw['watermark_opacity']))
+            : (int) $defaults['watermark_opacity'];
 
         return [
             'title' => trim((string) ($raw['title'] ?? $defaults['title'])) ?: (string) $defaults['title'],
             'subtitle' => trim((string) ($raw['subtitle'] ?? $defaults['subtitle'])),
+            'show_header' => (bool) ($raw['show_header'] ?? $defaults['show_header']),
+            'header_align' => $headerAlign,
+            'header_text' => trim((string) ($raw['header_text'] ?? $defaults['header_text'])),
             'show_logo' => (bool) ($raw['show_logo'] ?? $defaults['show_logo']),
             'show_opening_balance' => (bool) ($raw['show_opening_balance'] ?? $defaults['show_opening_balance']),
             'show_transactions' => (bool) ($raw['show_transactions'] ?? $defaults['show_transactions']),
@@ -229,6 +252,14 @@ class ReportTemplateService
             'show_account_recap' => (bool) ($raw['show_account_recap'] ?? $defaults['show_account_recap']),
             'show_fund_source_recap' => (bool) ($raw['show_fund_source_recap'] ?? $defaults['show_fund_source_recap']),
             'show_attachment_list' => (bool) ($raw['show_attachment_list'] ?? $defaults['show_attachment_list']),
+            'show_attachment_images' => (bool) ($raw['show_attachment_images'] ?? $defaults['show_attachment_images']),
+            'show_footer' => (bool) ($raw['show_footer'] ?? $defaults['show_footer']),
+            'show_page_numbers' => (bool) ($raw['show_page_numbers'] ?? $defaults['show_page_numbers']),
+            'page_number_position' => $pageNumPos,
+            'show_print_timestamp' => (bool) ($raw['show_print_timestamp'] ?? $defaults['show_print_timestamp']),
+            'watermark_enabled' => (bool) ($raw['watermark_enabled'] ?? $defaults['watermark_enabled']),
+            'watermark_text' => trim((string) ($raw['watermark_text'] ?? $defaults['watermark_text'])),
+            'watermark_opacity' => $watermarkOpacity,
             'left_signer_label' => trim((string) ($raw['left_signer_label'] ?? $defaults['left_signer_label'])),
             'left_signer_name' => trim((string) ($raw['left_signer_name'] ?? $defaults['left_signer_name'])),
             'right_signer_label' => trim((string) ($raw['right_signer_label'] ?? $defaults['right_signer_label'])),

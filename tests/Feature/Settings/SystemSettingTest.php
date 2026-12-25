@@ -45,8 +45,13 @@ test('admin dapat menyimpan pengaturan sistem dan api key terenkripsi tanpa boco
 
     $this->actingAs($admin)->put('/pengaturan/sistem', [
         'system_name' => 'Kas SD Harapan',
+        'sidebar_brand_mode' => 'both',
+        'system_short_code' => 'sdh',
         'default_theme' => 'dark',
         'default_icon_pack' => 'solar',
+        'default_table_density' => 'comfortable',
+        'table_striped' => false,
+        'auto_reference_no' => true,
         'ocr_enabled' => true,
         'ocr_driver' => 'gemini',
         'ocr_execution_mode' => 'sync',
@@ -62,8 +67,13 @@ test('admin dapat menyimpan pengaturan sistem dan api key terenkripsi tanpa boco
 
     $setting = AppSetting::query()->findOrFail(1);
     expect($setting->system_name)->toBe('Kas SD Harapan');
+    expect($setting->sidebar_brand_mode)->toBe('both');
+    expect($setting->system_short_code)->toBe('SDH');
     expect($setting->default_theme)->toBe('dark');
     expect($setting->default_icon_pack)->toBe('solar');
+    expect($setting->default_table_density)->toBe('comfortable');
+    expect($setting->table_striped)->toBeFalse();
+    expect($setting->auto_reference_no)->toBeTrue();
     expect($setting->effectiveGeminiApiKey())->toBe($secretKey);
     expect($setting->maskedGeminiApiKey())->not->toContain($secretKey);
 

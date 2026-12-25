@@ -4,6 +4,7 @@ import {
     Button,
     DateRangePicker,
     ExpandableDataTable,
+    Tooltip,
     UiPagination,
     UiSelect,
     type DateRangeValue,
@@ -18,7 +19,7 @@ import {
     formatAuditValue,
 } from '@/utils/auditFormatters';
 import { Head, router } from '@inertiajs/vue3';
-import { RotateCcw } from 'lucide-vue-next';
+import { Eye, EyeOff, RotateCcw } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface AuditRow {
@@ -178,12 +179,11 @@ function formatDateTimeWib(iso: string | null): string {
             </div>
             <div class="flex items-center gap-1.5 pb-0.5">
                 <Button type="submit" variant="primary" size="md">Terapkan</Button>
-                <Button type="button" variant="secondary" size="md" @click="resetFilter">
-                    <template #icon-left>
-                        <RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />
-                    </template>
-                    Reset
-                </Button>
+                <Tooltip text="Reset filter">
+                    <Button type="button" variant="secondary" size="icon" class="!h-9 !w-9" aria-label="Reset filter" @click="resetFilter">
+                        <RotateCcw class="w-4 h-4" aria-hidden="true" />
+                    </Button>
+                </Tooltip>
             </div>
         </form>
 
@@ -240,13 +240,18 @@ function formatDateTimeWib(iso: string | null): string {
                 </template>
 
                 <template #actions="{ row, expanded }">
-                    <Button
-                        size="xs"
-                        variant="secondary"
-                        @click="toggleExpanded(asAuditRow(row).id)"
-                    >
-                        {{ expanded ? 'Tutup' : 'Lihat Rincian' }}
-                    </Button>
+                    <Tooltip :text="expanded ? 'Tutup rincian' : 'Lihat rincian perubahan'">
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            class="!h-7 !w-7"
+                            :aria-label="expanded ? 'Tutup rincian' : 'Lihat rincian perubahan'"
+                            @click="toggleExpanded(asAuditRow(row).id)"
+                        >
+                            <EyeOff v-if="expanded" class="w-3.5 h-3.5" aria-hidden="true" />
+                            <Eye v-else class="w-3.5 h-3.5" aria-hidden="true" />
+                        </Button>
+                    </Tooltip>
                 </template>
 
                 <template #expanded="{ row }">
