@@ -177,7 +177,6 @@ const mainNavItems = computed<NavEntry[]>(() => {
         { label: 'Galeri Bukti', href: '/galeri-bukti', prefix: '/galeri-bukti', icon: 'empty-folder', shortcut: 'G' },
         { label: 'Laporan Bulanan', href: '/laporan/bulanan', prefix: '/laporan', icon: 'report', shortcut: 'L' },
         { label: 'Riwayat Aktivitas', href: '/audit-log', prefix: '/audit-log', icon: 'audit', shortcut: 'A' },
-        { label: 'Presentasi', href: '/presentasi', prefix: '/presentasi', icon: 'report', shortcut: 'V' },
     ];
     if (isBendahara.value) {
         base.push({ label: 'Pindai Kuitansi', href: '/scans/create', prefix: '/scans', icon: 'scan', shortcut: 'P' });

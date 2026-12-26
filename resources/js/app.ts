@@ -7,6 +7,7 @@ import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { useIconPack } from './composables/useIconPack';
 import { useTableDensity } from './composables/useTableDensity';
+import { useTextScale } from './composables/useTextScale';
 import { useTheme } from './composables/useTheme';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Buku Kas Sekolah';
@@ -26,6 +27,7 @@ createInertiaApp({
         useTheme(initialSettings?.default_theme);
         useIconPack(initialSettings?.default_icon_pack);
         useTableDensity(initialSettings?.default_table_density);
+        useTextScale();
         if (typeof document !== 'undefined') {
             document.documentElement.classList.toggle('table-striped', initialSettings?.table_striped !== false);
         }

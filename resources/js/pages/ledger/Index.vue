@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PeriodAccountFilterBar from '@/components/ledger/PeriodAccountFilterBar.vue';
+import ReceiptPhotoViewer from '@/components/scans/ReceiptPhotoViewer.vue';
 import {
     AccountingNumber,
     AreaTrendChart,
@@ -7,6 +8,7 @@ import {
     Button,
     CurrencyInput,
     DonutChart,
+    Drawer,
     Input,
     Tag,
     Tooltip,
@@ -19,7 +21,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, CategoryOption, FundSourceOption, LedgerRow, SharedData } from '@/types';
 import { formatDateId, formatPeriodLabel, formatRupiah, formatRupiahCompact } from '@/utils/format';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowLeftRight, BarChart3, Filter, Paperclip, Plus, RotateCcw, Search } from 'lucide-vue-next';
+import { ArrowLeftRight, BarChart3, ExternalLink, Eye, FileText, Filter, Paperclip, Pencil, Plus, RotateCcw, Search } from 'lucide-vue-next';
 import { computed, reactive, ref, watch } from 'vue';
 
 interface LedgerFilters {
@@ -62,6 +64,15 @@ const page = usePage<SharedData>();
 const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara' || page.props.auth.user?.role === 'admin');
 const { density } = useTableDensity();
 const showVisualPanel = ref(props.ledger.rows.length > 0);
+const isNavigating = ref(false);
+const previewRow = ref<LedgerRow | null>(null);
+
+const previewImageAttachments = computed(() =>
+    (previewRow.value?.attachments ?? []).filter((a) => a.mime.startsWith('image/')),
+);
+const previewPdfAttachments = computed(() =>
+    (previewRow.value?.attachments ?? []).filter((a) => !a.mime.startsWith('image/')),
+);
 
 const balanceTrend = computed(() => {
     const labels: string[] = ['Awal'];
@@ -245,6 +256,8 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
     router.get(pageMeta.value.path, buildQueryParams(nextPeriod, nextAccountId), {
         preserveState: true,
         preserveScroll: true,
+        onStart: () => { isNavigating.value = true; },
+        onFinish: () => { isNavigating.value = false; },
     });
 }
 
@@ -260,7 +273,12 @@ function applyAdvancedFilters() {
             max_amount: localFilters.max_amount > 0 ? localFilters.max_amount : null,
             transfer: localFilters.transfer || null,
         }),
-        { preserveState: true, preserveScroll: true },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            onStart: () => { isNavigating.value = true; },
+            onFinish: () => { isNavigating.value = false; },
+        },
     );
 }
 
@@ -466,6 +484,7 @@ function resetAdvancedFilters() {
                     label="Nominal Min."
                     placeholder="Rp 0"
                     :show-stepper="false"
+                    :show-terbilang="false"
                     :min="0"
                 />
                 <CurrencyInput
@@ -474,6 +493,7 @@ function resetAdvancedFilters() {
                     label="Nominal Maks."
                     placeholder="Tanpa batas"
                     :show-stepper="false"
+                    :show-terbilang="false"
                     :min="0"
                 />
                 <div class="sm:col-span-2 lg:col-span-6 flex items-center justify-end gap-2 pt-1">
@@ -587,7 +607,10 @@ function resetAdvancedFilters() {
         </div>
 
         <!-- Data Grid Edge-to-Edge ala Attio -->
-        <div class="flex-1 overflow-x-auto bg-[var(--bg-canvas)]">
+        <div
+            class="flex-1 overflow-x-auto bg-[var(--bg-canvas)] transition-opacity duration-150"
+            :class="isNavigating ? 'opacity-60 pointer-events-none' : ''"
+        >
             <table class="attio-grid" :class="density === 'comfortable' ? 'density-comfortable' : ''">
                 <thead>
                     <tr>
@@ -710,16 +733,28 @@ function resetAdvancedFilters() {
                             </span>
                         </td>
                         <td class="text-center whitespace-nowrap">
-                            <Link
-                                v-if="row.attachments_count > 0"
-                                :href="`/transactions/${row.id}`"
-                                class="inline-flex items-center gap-1 text-[12px] font-medium font-sans tabular-nums text-[var(--link-fg)] hover:underline"
-                                :aria-label="`${row.attachments_count} lampiran bukti`"
-                            >
-                                <Paperclip class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                <span>{{ row.attachments_count }}</span>
-                            </Link>
-                            <span v-else class="text-[var(--text-muted)] text-[11.5px]">-</span>
+                            <div class="inline-flex items-center justify-center gap-1">
+                                <Tooltip text="Pratinjau cepat">
+                                    <button
+                                        type="button"
+                                        class="w-6 h-6 rounded-[var(--radius-xs)] inline-flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition"
+                                        :aria-label="`Pratinjau cepat ${row.reference_no || `#${row.id}`}`"
+                                        @click="previewRow = row"
+                                    >
+                                        <Eye class="w-3.5 h-3.5" aria-hidden="true" />
+                                    </button>
+                                </Tooltip>
+                                <button
+                                    v-if="row.attachments_count > 0"
+                                    type="button"
+                                    class="inline-flex items-center gap-1 text-[12px] font-medium font-sans tabular-nums text-[var(--link-fg)] hover:underline"
+                                    :aria-label="`Lihat ${row.attachments_count} lampiran bukti`"
+                                    @click="previewRow = row"
+                                >
+                                    <Paperclip class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span>{{ row.attachments_count }}</span>
+                                </button>
+                            </div>
                         </td>
                         <td
                             class="text-right whitespace-nowrap"
@@ -795,5 +830,127 @@ function resetAdvancedFilters() {
                 </span>
             </div>
         </footer>
+
+        <!-- Drawer Pratinjau Cepat Transaksi -->
+        <Drawer
+            :open="previewRow !== null"
+            side="right"
+            size="md"
+            :title="previewRow ? `Pratinjau ${previewRow.reference_no || `#${previewRow.id}`}` : 'Pratinjau Transaksi'"
+            :description="previewRow ? formatDateId(previewRow.trx_date, 'long') : ''"
+            @close="previewRow = null"
+        >
+            <div v-if="previewRow" class="space-y-4 text-[13px]">
+                <div class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[11px] font-medium text-[var(--text-muted)]">
+                            {{ previewRow.type === 'in' ? 'Kas Masuk' : 'Kas Keluar' }}
+                        </div>
+                        <AccountingNumber
+                            :value="previewRow.type === 'in' ? previewRow.amount : -previewRow.amount"
+                            show-sign
+                            negative-format="minus"
+                            bold
+                            :color-mode="previewRow.status === 'void' ? 'none' : previewRow.type === 'in' ? 'income' : 'expense'"
+                            class="text-lg"
+                        />
+                    </div>
+                    <Badge :variant="previewRow.status === 'posted' ? 'success' : 'danger'" size="sm" dot>
+                        {{ previewRow.status === 'posted' ? 'Aktif' : 'Dibatalkan' }}
+                    </Badge>
+                </div>
+
+                <div>
+                    <div class="text-[11px] font-medium text-[var(--text-muted)]">Uraian</div>
+                    <div class="font-medium text-[var(--text-primary)] mt-0.5">{{ previewRow.description }}</div>
+                    <div v-if="previewRow.void_reason" class="mt-1.5 text-[12px] text-[var(--danger-fg)]">
+                        Alasan pembatalan: {{ previewRow.void_reason }}
+                    </div>
+                </div>
+
+                <dl class="grid grid-cols-2 gap-3 text-[12.5px] border-t border-[var(--border-subtle)] pt-3">
+                    <div>
+                        <dt class="text-[11px] text-[var(--text-muted)]">Akun Kas</dt>
+                        <dd class="font-medium text-[var(--text-primary)]">{{ previewRow.account?.name ?? '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-[11px] text-[var(--text-muted)]">Kategori</dt>
+                        <dd class="font-medium text-[var(--text-primary)]">{{ previewRow.category?.name ?? '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-[11px] text-[var(--text-muted)]">Sumber Dana</dt>
+                        <dd class="font-medium text-[var(--text-primary)]">{{ previewRow.fund_source?.name ?? '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-[11px] text-[var(--text-muted)]">Pihak Terkait</dt>
+                        <dd class="font-medium text-[var(--text-primary)]">{{ previewRow.counterparty || '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-[11px] text-[var(--text-muted)]">Saldo Berjalan</dt>
+                        <dd class="font-semibold font-sans tabular-nums text-[var(--text-primary)]">
+                            {{ previewRow.running_balance !== null ? formatRupiah(previewRow.running_balance) : '-' }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-[11px] text-[var(--text-muted)]">Dicatat oleh</dt>
+                        <dd class="font-medium text-[var(--text-primary)]">{{ previewRow.creator_name || '-' }}</dd>
+                    </div>
+                </dl>
+
+                <div v-if="previewImageAttachments.length > 0" class="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                    <div class="text-[12px] font-semibold text-[var(--text-primary)]">Foto Bukti ({{ previewImageAttachments.length }})</div>
+                    <ReceiptPhotoViewer :attachments="previewImageAttachments" />
+                </div>
+
+                <div v-if="previewPdfAttachments.length > 0" class="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                    <div class="text-[12px] font-semibold text-[var(--text-primary)]">Dokumen PDF ({{ previewPdfAttachments.length }})</div>
+                    <div
+                        v-for="pdf in previewPdfAttachments"
+                        :key="pdf.id"
+                        class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2 text-[12px]"
+                    >
+                        <span class="inline-flex items-center gap-2 min-w-0">
+                            <FileText class="w-4 h-4 text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
+                            <span class="truncate">{{ pdf.original_name }}</span>
+                        </span>
+                        <a :href="pdf.url" target="_blank" rel="noopener" class="text-[var(--link-fg)] font-medium hover:underline shrink-0">
+                            Buka
+                        </a>
+                    </div>
+                </div>
+
+                <div
+                    v-if="previewImageAttachments.length === 0 && previewPdfAttachments.length === 0"
+                    class="rounded-[var(--radius-sm)] border border-dashed border-[var(--border-default)] p-3 text-center text-[12px] text-[var(--text-muted)]"
+                >
+                    Belum ada lampiran bukti pada transaksi ini.
+                </div>
+            </div>
+
+            <template #footer>
+                <div class="w-full flex flex-wrap items-center justify-end gap-2">
+                    <Button variant="secondary" size="sm" @click="previewRow = null">Tutup</Button>
+                    <Link
+                        v-if="previewRow && isBendahara && previewRow.status === 'posted' && !ledger.is_period_closed && !previewRow.is_transfer"
+                        :href="`/transactions/${previewRow.id}/edit`"
+                    >
+                        <Button variant="secondary" size="sm">
+                            <template #icon-left>
+                                <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
+                            </template>
+                            Ubah
+                        </Button>
+                    </Link>
+                    <Link v-if="previewRow" :href="`/transactions/${previewRow.id}`">
+                        <Button variant="primary" size="sm">
+                            <template #icon-left>
+                                <ExternalLink class="w-3.5 h-3.5" aria-hidden="true" />
+                            </template>
+                            Halaman Detail
+                        </Button>
+                    </Link>
+                </div>
+            </template>
+        </Drawer>
     </AppLayout>
 </template>

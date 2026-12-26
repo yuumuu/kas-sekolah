@@ -130,6 +130,7 @@ export interface LedgerRow {
     fund_source: { id: number; name: string } | null;
     creator_name: string | null;
     attachments_count: number;
+    attachments?: AttachmentItem[];
     running_balance: number | null;
 }
 
@@ -284,12 +285,25 @@ export interface BudgetSummary {
     period_type: BudgetPeriodType;
     period_key: string;
     period_label: string;
+    prev_period_key?: string;
+    prev_period_label?: string;
+    prev_total_realized?: number;
+    prev_budget_count?: number;
+    realized_change_pct?: number | null;
+    realized_sparkline?: number[];
     total_budget: number;
     total_realized: number;
     total_remaining: number;
     overall_pct: number;
+    ok_count?: number;
     warning_count: number;
     exceeded_count: number;
+    unbudgeted_count?: number;
+    days_in_month?: number | null;
+    days_elapsed?: number | null;
+    remaining_days?: number | null;
+    month_progress_pct?: number | null;
+    daily_remaining_allowance?: number | null;
     rows: BudgetRow[];
     unbudgeted: UnbudgetedRow[];
 }

@@ -65,6 +65,30 @@ class BudgetController extends Controller
         return back()->with('success', 'Anggaran kategori berhasil disimpan.');
     }
 
+    public function copyPrevious(Request $request, BudgetService $service): RedirectResponse
+    {
+        Gate::authorize('create', Budget::class);
+
+        $validated = $request->validate([
+            'period_type' => ['required', 'in:monthly,yearly'],
+            'period_key' => ['required', 'string', 'max:7'],
+        ]);
+
+        $periodType = BudgetPeriodType::from($validated['period_type']);
+        $copied = $service->copyFromPreviousPeriod(
+            periodType: $periodType,
+            targetPeriodKey: $validated['period_key'],
+            actor: $request->user(),
+            ip: $request->ip(),
+        );
+
+        if ($copied === 0) {
+            return back()->with('error', 'Tidak ada pagu baru untuk disalin dari periode sebelumnya.');
+        }
+
+        return back()->with('success', "Berhasil menyalin {$copied} pagu anggaran dari periode sebelumnya.");
+    }
+
     public function destroy(Request $request, Budget $budget, BudgetService $service): RedirectResponse
     {
         Gate::authorize('delete', $budget);

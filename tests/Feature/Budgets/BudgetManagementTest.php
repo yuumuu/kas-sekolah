@@ -237,3 +237,61 @@ test('F2-M3 (A4): transaksi mencapai 80% dan 100% anggaran memicu notifikasi in-
     expect(AppNotification::query()->where('type', 'budget_exceeded')->count())->toBe(2);
     expect(AppNotification::query()->where('user_id', $pembaca->id)->whereNull('read_at')->count())->toBe(2);
 });
+
+test('ringkasan anggaran menyertakan sparkline, status counts, dan fitur salin pagu bulan sebelumnya', function () {
+    $bendahara = User::factory()->bendahara()->create();
+    $atk = Category::factory()->expense()->create(['name' => 'ATK & Perlengkapan']);
+    $listrik = Category::factory()->expense()->create(['name' => 'Listrik & Internet']);
+
+    Budget::query()->create([
+        'category_id' => $atk->id,
+        'period_type' => BudgetPeriodType::Monthly,
+        'period_key' => '2026-11',
+        'amount' => 1000000,
+        'created_by' => $bendahara->id,
+    ]);
+    Budget::query()->create([
+        'category_id' => $listrik->id,
+        'period_type' => BudgetPeriodType::Monthly,
+        'period_key' => '2026-11',
+        'amount' => 1500000,
+        'created_by' => $bendahara->id,
+    ]);
+    // Sudah ada di Desember → tidak boleh tertimpa saat salin
+    Budget::query()->create([
+        'category_id' => $atk->id,
+        'period_type' => BudgetPeriodType::Monthly,
+        'period_key' => '2026-12',
+        'amount' => 1200000,
+        'created_by' => $bendahara->id,
+    ]);
+
+    $this->actingAs($bendahara)
+        ->get('/anggaran?period_type=monthly&period_key=2026-12')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.prev_budget_count', 2)
+            ->where('summary.ok_count', 1)
+            ->has('summary.realized_sparkline', 6)
+        );
+
+    $this->actingAs($bendahara)
+        ->post('/anggaran/salin-sebelumnya', [
+            'period_type' => 'monthly',
+            'period_key' => '2026-12',
+        ])
+        ->assertRedirect();
+
+    $decAtk = Budget::query()
+        ->where('category_id', $atk->id)
+        ->where('period_key', '2026-12')
+        ->firstOrFail();
+    $decListrik = Budget::query()
+        ->where('category_id', $listrik->id)
+        ->where('period_key', '2026-12')
+        ->firstOrFail();
+
+    expect($decAtk->amount)->toBe(1200000);
+    expect($decListrik->amount)->toBe(1500000);
+    expect(AuditLog::query()->where('action', 'budget.copied_from_previous')->count())->toBe(1);
+});

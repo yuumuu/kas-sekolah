@@ -15,6 +15,7 @@ import {
 import { useIconPack, type IconPack } from '@/composables/useIconPack';
 import { useSidebarState } from '@/composables/useSidebarState';
 import { useTableDensity } from '@/composables/useTableDensity';
+import { useTextScale, type TextScale } from '@/composables/useTextScale';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
@@ -63,7 +64,13 @@ const passwordForm = useForm({
 
 const { iconPack, setIconPack } = useIconPack();
 const { density, setDensity } = useTableDensity();
+const { textScale, setTextScale } = useTextScale();
 const { isCollapsed, setCollapsed } = useSidebarState();
+
+const textScaleTabs = [
+    { key: 'normal', label: 'Normal (Standar)' },
+    { key: 'large', label: 'Besar (Ramah Baca)' },
+];
 
 const previewIcons: AppIconName[] = ['dashboard', 'cash-in', 'cash-out', 'ledger', 'scan'];
 
@@ -394,6 +401,19 @@ function submitPassword() {
                                 :items="densityTabs"
                                 @update:model-value="(val) => setDensity(val as 'compact' | 'comfortable')"
                             />
+                        </div>
+
+                        <div class="space-y-2 pt-3 border-t border-[var(--border-subtle)]">
+                            <div class="text-[12.5px] font-medium text-[var(--text-secondary)]">Ukuran Teks Aplikasi</div>
+                            <Tabs
+                                :model-value="textScale"
+                                variant="pills"
+                                :items="textScaleTabs"
+                                @update:model-value="(val) => setTextScale(val as TextScale)"
+                            />
+                            <p class="text-[11.5px] text-[var(--text-muted)]">
+                                Pilih mode Besar bila ingin huruf sedikit lebih lega saat membaca nominal dan laporan.
+                            </p>
                         </div>
 
                         <div class="pt-3 border-t border-[var(--border-subtle)]">

@@ -1,5 +1,6 @@
 import { resetIconPackForTest, useIconPack } from '@/composables/useIconPack';
 import { resetTableDensityForTest, useTableDensity } from '@/composables/useTableDensity';
+import { useTextScale } from '@/composables/useTextScale';
 import { useAppearance } from '@/composables/useAppearance';
 import { resetThemeForTest, useTheme } from '@/composables/useTheme';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,5 +88,19 @@ describe('Preferensi UI Attio & paket ikon dinamis', () => {
         expect(appearance.value).toBe('light');
         expect(theme.value).toBe('light');
         expect(document.documentElement.classList.contains('dark')).toBe(false);
+    });
+
+    it('mengatur ukuran teks normal/large dan menyimpannya ke localStorage', () => {
+        const { textScale, setTextScale } = useTextScale();
+        expect(textScale.value).toBe('normal');
+        expect(document.documentElement.classList.contains('text-scale-large')).toBe(false);
+
+        setTextScale('large');
+        expect(textScale.value).toBe('large');
+        expect(window.localStorage.getItem('kas_text_scale')).toBe('large');
+        expect(document.documentElement.classList.contains('text-scale-large')).toBe(true);
+
+        setTextScale('normal');
+        expect(document.documentElement.classList.contains('text-scale-large')).toBe(false);
     });
 });

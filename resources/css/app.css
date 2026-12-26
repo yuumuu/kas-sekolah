@@ -317,6 +317,14 @@ html.dark.table-striped .attio-grid tbody tr:nth-child(even) {
     background-color: rgba(255, 255, 255, 0.025);
 }
 
+html.text-scale-large {
+    font-size: 112.5%;
+}
+
+html.text-scale-large .attio-grid td {
+    font-size: 14.5px;
+}
+
 .attio-grid tbody tr:hover {
     background-color: var(--bg-hover) !important;
 }

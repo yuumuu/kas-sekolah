@@ -119,6 +119,7 @@ const props = defineProps<{
 
 const page = usePage<SharedData>();
 const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara' || page.props.auth.user?.role === 'admin');
+const isNavigating = ref(false);
 
 function formatTrendLabel(pct: number | null | undefined, prevLabel?: string): string | undefined {
     if (pct === null || pct === undefined || !prevLabel) return undefined;
@@ -250,7 +251,12 @@ const cashflowSeries = computed(() => [
 function applyFilters(nextPeriod: string, nextAccountId: number | null) {
     const query: Record<string, string | number> = { period: nextPeriod };
     if (nextAccountId !== null) query.account_id = nextAccountId;
-    router.get('/dashboard', query, { preserveState: true, preserveScroll: true });
+    router.get('/dashboard', query, {
+        preserveState: true,
+        preserveScroll: true,
+        onStart: () => { isNavigating.value = true; },
+        onFinish: () => { isNavigating.value = false; },
+    });
 }
 </script>
 
@@ -271,7 +277,10 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
             @update:account-id="(a) => applyFilters(filters.period, a)"
         />
 
-        <div class="p-4 md:p-5 space-y-5">
+        <div
+            class="p-4 md:p-5 space-y-5 transition-opacity duration-150"
+            :class="isNavigating ? 'opacity-60 pointer-events-none' : ''"
+        >
             <!-- Page Header & Action Bar (CTA utama berada di dalam konten) -->
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>

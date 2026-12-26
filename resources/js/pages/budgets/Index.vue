@@ -25,7 +25,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { BudgetPeriodType, BudgetRow, BudgetSummary, CategoryOption, SharedData } from '@/types';
 import { formatRupiah, formatRupiahCompact } from '@/utils/format';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Copy, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -39,8 +39,52 @@ const props = defineProps<{
 
 const page = usePage<SharedData>();
 const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara' || page.props.auth.user?.role === 'admin');
+const isNavigating = ref(false);
+const copyingPrevious = ref(false);
 const sortBy = ref<string | null>('usage_pct');
 const sortDir = ref<'asc' | 'desc'>('desc');
+
+const okCount = computed(() =>
+    props.summary.ok_count ?? Math.max(0, props.summary.rows.length - props.summary.warning_count - props.summary.exceeded_count),
+);
+
+const totalBudgetSubtitle = computed(() => {
+    const unbudgetedCount = props.summary.unbudgeted_count ?? props.summary.unbudgeted.length;
+    if (unbudgetedCount > 0) {
+        return `${props.summary.rows.length} kategori berpagu · ${unbudgetedCount} belum dianggarkan`;
+    }
+    return `${props.summary.rows.length} kategori berpagu`;
+});
+
+const remainingBudgetSubtitle = computed(() => {
+    if (props.summary.total_remaining < 0) {
+        return `Terlampaui ${formatRupiah(Math.abs(props.summary.total_remaining))}`;
+    }
+    if (
+        props.summary.daily_remaining_allowance !== null &&
+        props.summary.daily_remaining_allowance !== undefined &&
+        props.summary.remaining_days
+    ) {
+        return `±${formatRupiah(props.summary.daily_remaining_allowance)}/hari (${props.summary.remaining_days} hari tersisa)`;
+    }
+    return undefined;
+});
+
+const usagePctSubtitle = computed(() => {
+    const parts = [
+        `${okCount.value} aman`,
+        `${props.summary.warning_count} mendekati`,
+        `${props.summary.exceeded_count} terlampaui`,
+    ];
+    if (props.summary.month_progress_pct !== null && props.summary.month_progress_pct !== undefined) {
+        parts.push(`Waktu bulan ${props.summary.month_progress_pct}%`);
+    }
+    return parts.join(' · ');
+});
+
+const canCopyPrevious = computed(
+    () => isBendahara.value && (props.summary.prev_budget_count ?? 0) > 0,
+);
 
 const modeTabs = [
     { key: 'monthly', label: 'Bulanan' },
@@ -101,7 +145,31 @@ const categoryOptions = computed(() =>
 );
 
 function navigatePeriod(nextType: BudgetPeriodType, nextKey: string) {
-    router.get('/anggaran', { period_type: nextType, period_key: nextKey }, { preserveState: true, preserveScroll: true });
+    router.get(
+        '/anggaran',
+        { period_type: nextType, period_key: nextKey },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            onStart: () => { isNavigating.value = true; },
+            onFinish: () => { isNavigating.value = false; },
+        },
+    );
+}
+
+function copyFromPrevious() {
+    copyingPrevious.value = true;
+    router.post(
+        route('budgets.copy-previous'),
+        {
+            period_type: props.filters.period_type,
+            period_key: props.filters.period_key,
+        },
+        {
+            preserveScroll: true,
+            onFinish: () => { copyingPrevious.value = false; },
+        },
+    );
 }
 
 function onModeChange(next: string) {
@@ -201,12 +269,26 @@ function confirmDelete() {
                     </p>
                 </div>
 
-                <Button v-if="isBendahara" variant="primary" size="sm" @click="openCreate()">
-                    <template #icon-left>
-                        <Plus class="w-3.5 h-3.5" aria-hidden="true" />
-                    </template>
-                    Atur Anggaran
-                </Button>
+                <div v-if="isBendahara" class="flex flex-wrap items-center gap-2">
+                    <Button
+                        v-if="canCopyPrevious"
+                        variant="secondary"
+                        size="sm"
+                        :loading="copyingPrevious"
+                        @click="copyFromPrevious"
+                    >
+                        <template #icon-left>
+                            <Copy class="w-3.5 h-3.5" aria-hidden="true" />
+                        </template>
+                        Salin Pagu {{ summary.prev_period_label }}
+                    </Button>
+                    <Button variant="primary" size="sm" @click="openCreate()">
+                        <template #icon-left>
+                            <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+                        </template>
+                        Atur Anggaran
+                    </Button>
+                </div>
             </div>
 
             <!-- Filter Strip: Mode Bulanan / Tahunan & Pemilih Periode -->
@@ -248,13 +330,17 @@ function confirmDelete() {
                 Terdapat <strong>{{ summary.warning_count }}</strong> kategori yang serapan anggarannya sudah mencapai 80% atau lebih pada {{ summary.period_label }}.
             </UiAlert>
 
-            <!-- 4 Kartu KPI -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- 4 Kartu KPI Kontekstual Anggaran -->
+            <div
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 transition-opacity duration-150"
+                :class="isNavigating ? 'opacity-60 pointer-events-none' : ''"
+            >
                 <StatCard
                     title="Total Anggaran"
                     :value="formatRupiah(summary.total_budget)"
                     :numeric-value="summary.total_budget"
                     :format-numeric="formatRupiah"
+                    :subtitle="totalBudgetSubtitle"
                     tone="brand"
                     sticker="safe"
                 />
@@ -263,6 +349,10 @@ function confirmDelete() {
                     :value="formatRupiah(summary.total_realized)"
                     :numeric-value="summary.total_realized"
                     :format-numeric="formatRupiah"
+                    :trend="summary.realized_change_pct ?? undefined"
+                    :trend-label="summary.prev_period_label && summary.realized_change_pct !== null && summary.realized_change_pct !== undefined ? `dari ${summary.prev_period_label}` : undefined"
+                    :sparkline="summary.realized_sparkline"
+                    invert-trend
                     tone="danger"
                     sticker="minus-circle"
                 />
@@ -271,6 +361,7 @@ function confirmDelete() {
                     :value="formatRupiah(summary.total_remaining)"
                     :numeric-value="summary.total_remaining"
                     :format-numeric="formatRupiah"
+                    :subtitle="remainingBudgetSubtitle"
                     :tone="summary.total_remaining < 0 ? 'danger' : 'success'"
                     sticker="wallet"
                 />
@@ -279,6 +370,7 @@ function confirmDelete() {
                     :value="`${summary.overall_pct}%`"
                     :numeric-value="summary.overall_pct"
                     :format-numeric="(val) => `${Number(val.toFixed(1)).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}%`"
+                    :subtitle="usagePctSubtitle"
                     :tone="summary.overall_pct >= 100 ? 'danger' : summary.overall_pct >= 80 ? 'warning' : 'neutral'"
                     sticker="dashboard"
                 />
@@ -347,12 +439,26 @@ function confirmDelete() {
                 empty-sticker="safe"
             >
                 <template v-if="isBendahara" #empty>
-                    <Button variant="primary" size="sm" @click="openCreate()">
-                        <template #icon-left>
-                            <Plus class="w-3.5 h-3.5" aria-hidden="true" />
-                        </template>
-                        Atur Anggaran Pertama
-                    </Button>
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <Button
+                            v-if="canCopyPrevious"
+                            variant="secondary"
+                            size="sm"
+                            :loading="copyingPrevious"
+                            @click="copyFromPrevious"
+                        >
+                            <template #icon-left>
+                                <Copy class="w-3.5 h-3.5" aria-hidden="true" />
+                            </template>
+                            Salin Pagu {{ summary.prev_period_label }}
+                        </Button>
+                        <Button variant="primary" size="sm" @click="openCreate()">
+                            <template #icon-left>
+                                <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+                            </template>
+                            Atur Anggaran Pertama
+                        </Button>
+                    </div>
                 </template>
 
                 <template #cell-category_name="{ row }">

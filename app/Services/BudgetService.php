@@ -168,20 +168,212 @@ class BudgetService
         }
 
         $overallPct = $totalBudget > 0 ? round(($totalRealized / $totalBudget) * 100, 1) : 0.0;
+        $totalRemaining = $totalBudget - $totalRealized;
+        $okCount = max(0, count($rows) - $warningCount - $exceededCount);
+
+        $prevPeriodKey = $this->getPreviousPeriodKey($periodType, $periodKey);
+        $prevBounds = $this->getPeriodBounds($periodType, $prevPeriodKey);
+
+        $prevTotalRealized = (int) Transaction::query()
+            ->where('status', TransactionStatus::Posted->value)
+            ->where('type', TransactionType::Out->value)
+            ->where('source', '!=', TransactionSource::Transfer->value)
+            ->whereBetween('trx_date', [$prevBounds['start'], $prevBounds['end']])
+            ->sum('amount');
+
+        $prevBudgetCount = Budget::query()
+            ->where('period_type', $periodType->value)
+            ->where('period_key', $prevPeriodKey)
+            ->count();
+
+        $realizedChangePct = $prevTotalRealized > 0
+            ? round((($totalRealized - $prevTotalRealized) / $prevTotalRealized) * 100, 1)
+            : null;
+
+        $realizedSparkline = $this->buildRealizedSparkline($periodType, $periodKey);
+
+        $daysInMonth = null;
+        $daysElapsed = null;
+        $remainingDays = null;
+        $monthProgressPct = null;
+        $dailyRemainingAllowance = null;
+
+        if ($periodType === BudgetPeriodType::Monthly) {
+            $today = CarbonImmutable::now('Asia/Jakarta');
+            $periodStart = CarbonImmutable::createFromFormat('Y-m-d', $periodKey.'-01', 'Asia/Jakarta');
+            $daysInMonth = $periodStart->daysInMonth;
+
+            if ($periodKey === $today->format('Y-m')) {
+                $daysElapsed = (int) $today->format('j');
+                $remainingDays = max(0, $daysInMonth - $daysElapsed);
+                $monthProgressPct = round(($daysElapsed / $daysInMonth) * 100, 1);
+                if ($remainingDays > 0 && $totalRemaining > 0) {
+                    $dailyRemainingAllowance = intdiv($totalRemaining, $remainingDays);
+                }
+            }
+        }
 
         return [
             'period_type' => $periodType->value,
             'period_key' => $periodKey,
             'period_label' => $bounds['label'],
+            'prev_period_key' => $prevPeriodKey,
+            'prev_period_label' => $prevBounds['label'],
+            'prev_total_realized' => $prevTotalRealized,
+            'prev_budget_count' => $prevBudgetCount,
+            'realized_change_pct' => $realizedChangePct,
+            'realized_sparkline' => $realizedSparkline,
             'total_budget' => $totalBudget,
             'total_realized' => $totalRealized,
-            'total_remaining' => $totalBudget - $totalRealized,
+            'total_remaining' => $totalRemaining,
             'overall_pct' => $overallPct,
+            'ok_count' => $okCount,
             'warning_count' => $warningCount,
             'exceeded_count' => $exceededCount,
+            'unbudgeted_count' => count($unbudgeted),
+            'days_in_month' => $daysInMonth,
+            'days_elapsed' => $daysElapsed,
+            'remaining_days' => $remainingDays,
+            'month_progress_pct' => $monthProgressPct,
+            'daily_remaining_allowance' => $dailyRemainingAllowance,
             'rows' => $rows,
             'unbudgeted' => $unbudgeted,
         ];
+    }
+
+    public function copyFromPreviousPeriod(
+        BudgetPeriodType $periodType,
+        string $targetPeriodKey,
+        User $actor,
+        ?string $ip = null,
+    ): int {
+        $targetPeriodKey = trim($targetPeriodKey);
+        $this->assertValidPeriodKey($periodType, $targetPeriodKey);
+        $prevPeriodKey = $this->getPreviousPeriodKey($periodType, $targetPeriodKey);
+
+        $copiedBudgets = DB::transaction(function () use ($periodType, $prevPeriodKey, $targetPeriodKey, $actor, $ip): array {
+            $sourceBudgets = Budget::query()
+                ->where('period_type', $periodType->value)
+                ->where('period_key', $prevPeriodKey)
+                ->get();
+
+            if ($sourceBudgets->isEmpty()) {
+                return [];
+            }
+
+            $existingCategoryIds = Budget::query()
+                ->where('period_type', $periodType->value)
+                ->where('period_key', $targetPeriodKey)
+                ->lockForUpdate()
+                ->pluck('category_id')
+                ->all();
+
+            $created = [];
+            foreach ($sourceBudgets as $source) {
+                if (in_array($source->category_id, $existingCategoryIds, true)) {
+                    continue;
+                }
+
+                $created[] = Budget::query()->create([
+                    'category_id' => $source->category_id,
+                    'period_type' => $periodType,
+                    'period_key' => $targetPeriodKey,
+                    'amount' => $source->amount,
+                    'notes' => $source->notes,
+                    'created_by' => $actor->id,
+                ]);
+            }
+
+            if ($created !== []) {
+                $this->auditService->record(
+                    actor: $actor,
+                    entity: $created[0],
+                    action: 'budget.copied_from_previous',
+                    newValues: [
+                        'period_type' => $periodType->value,
+                        'from_period' => $prevPeriodKey,
+                        'to_period' => $targetPeriodKey,
+                        'copied_count' => count($created),
+                    ],
+                    ip: $ip,
+                );
+            }
+
+            return $created;
+        });
+
+        foreach ($copiedBudgets as $budget) {
+            $this->evaluateThresholdAlertsForBudget($budget);
+        }
+
+        return count($copiedBudgets);
+    }
+
+    private function getPreviousPeriodKey(BudgetPeriodType $periodType, string $periodKey): string
+    {
+        if ($periodType === BudgetPeriodType::Yearly) {
+            return (string) ((int) $periodKey - 1);
+        }
+
+        return CarbonImmutable::createFromFormat('Y-m-d', $periodKey.'-01', 'Asia/Jakarta')
+            ->subMonthNoOverflow()
+            ->format('Y-m');
+    }
+
+    /**
+     * Portabel MySQL 8 / MariaDB: agregasi total realisasi belanja per bulan/tahun di PHP.
+     *
+     * @return array<int, int>
+     */
+    private function buildRealizedSparkline(BudgetPeriodType $periodType, string $periodKey): array
+    {
+        if ($periodType === BudgetPeriodType::Yearly) {
+            $endYear = (int) $periodKey;
+            $startYear = $endYear - 3;
+            $buckets = [];
+            for ($y = $startYear; $y <= $endYear; $y++) {
+                $buckets[(string) $y] = 0;
+            }
+
+            $rows = Transaction::query()
+                ->where('status', TransactionStatus::Posted->value)
+                ->where('type', TransactionType::Out->value)
+                ->where('source', '!=', TransactionSource::Transfer->value)
+                ->whereBetween('trx_date', [sprintf('%04d-01-01', $startYear), sprintf('%04d-12-31', $endYear)])
+                ->get(['trx_date', 'amount']);
+
+            foreach ($rows as $row) {
+                $key = $row->trx_date->format('Y');
+                if (isset($buckets[$key])) {
+                    $buckets[$key] += $row->amount;
+                }
+            }
+
+            return array_values($buckets);
+        }
+
+        $end = CarbonImmutable::createFromFormat('Y-m-d', $periodKey.'-01', 'Asia/Jakarta')->endOfMonth();
+        $start = $end->startOfMonth()->subMonths(5);
+        $buckets = [];
+        for ($i = 0; $i < 6; $i++) {
+            $buckets[$start->addMonths($i)->format('Y-m')] = 0;
+        }
+
+        $rows = Transaction::query()
+            ->where('status', TransactionStatus::Posted->value)
+            ->where('type', TransactionType::Out->value)
+            ->where('source', '!=', TransactionSource::Transfer->value)
+            ->whereBetween('trx_date', [$start->format('Y-m-d'), $end->format('Y-m-d')])
+            ->get(['trx_date', 'amount']);
+
+        foreach ($rows as $row) {
+            $key = $row->trx_date->format('Y-m');
+            if (isset($buckets[$key])) {
+                $buckets[$key] += $row->amount;
+            }
+        }
+
+        return array_values($buckets);
     }
 
     /**

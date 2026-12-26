@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { terbilangRupiah } from '@/utils/terbilang';
 import { Minus, Plus } from 'lucide-vue-next';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
@@ -20,6 +21,7 @@ const props = withDefaults(
         readonly?: boolean;
         required?: boolean;
         showStepper?: boolean;
+        showTerbilang?: boolean;
         holdDelay?: number;
         holdInterval?: number;
     }>(),
@@ -34,10 +36,18 @@ const props = withDefaults(
         readonly: false,
         required: false,
         showStepper: true,
+        showTerbilang: true,
         holdDelay: 380,
         holdInterval: 70,
     },
 );
+
+const terbilangText = computed(() => {
+    if (!props.showTerbilang || props.currency !== 'Rp' || !props.modelValue || !Number.isFinite(props.modelValue)) {
+        return '';
+    }
+    return terbilangRupiah(props.modelValue);
+});
 
 const emit = defineEmits<{
     (e: 'update:modelValue', value: number): void;
@@ -303,6 +313,9 @@ onBeforeUnmount(stopHold);
 
         <p v-if="error" :id="id ? `${id}-error` : undefined" role="alert" class="text-[12px] text-[var(--danger-fg)]">
             {{ error }}
+        </p>
+        <p v-else-if="terbilangText" class="text-[11px] italic text-[var(--text-muted)]">
+            Terbilang: {{ terbilangText }}
         </p>
         <p v-else-if="hint" :id="id ? `${id}-hint` : undefined" class="text-[11.5px] text-[var(--text-muted)]">
             {{ hint }}

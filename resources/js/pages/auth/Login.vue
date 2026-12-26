@@ -1,12 +1,23 @@
 <script setup lang="ts">
 import { Button, Card, Checkbox, Input, UiAlert } from '@/components/ui/kit';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import type { SharedData } from '@/types';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Lock, ShieldCheck, Wallet } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 defineProps<{
     canResetPassword?: boolean;
     status?: string;
 }>();
+
+const page = usePage<SharedData>();
+const systemName = computed(() => page.props.appSettings?.system_name || page.props.name || 'Buku Kas Sekolah');
+const schoolName = computed(() => page.props.schoolProfile?.name || systemName.value);
+const schoolAddress = computed(() => page.props.schoolProfile?.address || '');
+const schoolLogoUrl = computed(() =>
+    page.props.schoolProfile?.logo_path ? `/storage/${page.props.schoolProfile.logo_path}` : null,
+);
+const shortCode = computed(() => (page.props.appSettings?.system_short_code || 'KS').slice(0, 3).toUpperCase());
 
 const form = useForm({
     email: '',
@@ -22,7 +33,7 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Masuk · Buku Kas Sekolah" />
+    <Head :title="`Masuk · ${schoolName}`" />
 
     <div class="min-h-screen bg-[var(--bg-sidebar)] px-4 py-10 flex items-center justify-center">
         <div class="w-full max-w-[860px] grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
@@ -30,12 +41,23 @@ function submit() {
             <Card class="hidden md:flex flex-col justify-between !p-3">
                 <div class="space-y-6">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-[var(--radius-sm)] bg-[#266df0] text-white grid place-items-center font-bold text-xs">
-                            KS
+                        <img
+                            v-if="schoolLogoUrl"
+                            :src="schoolLogoUrl"
+                            :alt="`Logo ${schoolName}`"
+                            width="32"
+                            height="32"
+                            class="w-8 h-8 rounded-[var(--radius-sm)] object-contain bg-white border border-[var(--border-default)] p-0.5 shrink-0"
+                        />
+                        <div
+                            v-else
+                            class="w-8 h-8 rounded-[var(--radius-sm)] bg-[#266df0] text-white grid place-items-center font-bold text-xs shrink-0"
+                        >
+                            {{ shortCode }}
                         </div>
-                        <div>
-                            <div class="text-sm font-semibold text-[var(--text-primary)]">Buku Kas Sekolah</div>
-                            <div class="text-[11.5px] text-[var(--text-muted)]">Sistem Pencatatan Kas &amp; OCR</div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold text-[var(--text-primary)] truncate">{{ schoolName }}</div>
+                            <div class="text-[11.5px] text-[var(--text-muted)] truncate">{{ systemName }}</div>
                         </div>
                     </div>
                     <div>
@@ -44,6 +66,9 @@ function submit() {
                         </h2>
                         <p class="mt-2.5 text-[13px] text-[var(--text-secondary)]">
                             Foto kuitansi diubah menjadi draf pengeluaran yang wajib diperiksa bendahara sebelum masuk buku kas.
+                        </p>
+                        <p v-if="schoolAddress" class="mt-2 text-[12px] text-[var(--text-muted)]">
+                            {{ schoolAddress }}
                         </p>
                     </div>
                 </div>
@@ -67,10 +92,24 @@ function submit() {
             <!-- Kartu Form Login (FR-AUTH-07: tanpa tautan daftar publik) -->
             <Card class="flex flex-col justify-center !p-3">
                 <div class="flex items-center gap-2 md:hidden mb-5">
-                    <div class="w-7 h-7 rounded-[var(--radius-sm)] bg-[#266df0] text-white grid place-items-center font-bold text-[11px]">
-                        KS
+                    <img
+                        v-if="schoolLogoUrl"
+                        :src="schoolLogoUrl"
+                        :alt="`Logo ${schoolName}`"
+                        width="28"
+                        height="28"
+                        class="w-7 h-7 rounded-[var(--radius-sm)] object-contain bg-white border border-[var(--border-default)] p-0.5 shrink-0"
+                    />
+                    <div
+                        v-else
+                        class="w-7 h-7 rounded-[var(--radius-sm)] bg-[#266df0] text-white grid place-items-center font-bold text-[11px] shrink-0"
+                    >
+                        {{ shortCode }}
                     </div>
-                    <span class="text-sm font-semibold">Buku Kas Sekolah</span>
+                    <div class="min-w-0">
+                        <div class="text-sm font-semibold truncate">{{ schoolName }}</div>
+                        <div class="text-[11px] text-[var(--text-muted)] truncate">{{ systemName }}</div>
+                    </div>
                 </div>
 
                 <h1 class="text-lg font-semibold text-[var(--text-primary)]">Masuk ke Ruang Kerja</h1>

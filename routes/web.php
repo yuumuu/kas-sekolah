@@ -58,6 +58,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('anggaran', [BudgetController::class, 'index'])->name('budgets.index');
     Route::post('anggaran', [BudgetController::class, 'store'])->name('budgets.store');
+    Route::post('anggaran/salin-sebelumnya', [BudgetController::class, 'copyPrevious'])->name('budgets.copy-previous');
     Route::delete('anggaran/{budget}', [BudgetController::class, 'destroy'])->name('budgets.destroy');
 
     Route::get('notifikasi', [NotificationController::class, 'index'])->name('notifications.index');

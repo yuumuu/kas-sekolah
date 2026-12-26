@@ -130,6 +130,7 @@ class LedgerService
                 'creator:id,name',
                 'transferPair:id,account_id,type',
                 'transferPair.account:id,name',
+                'attachments:id,transaction_id,original_name,mime,size,sort_order',
             ])
             ->withCount('attachments')
             ->whereBetween('trx_date', [$bounds['start'], $bounds['end']])
@@ -199,6 +200,14 @@ class LedgerService
                 ] : null,
                 'creator_name' => $transaction->creator?->name,
                 'attachments_count' => (int) $transaction->attachments_count,
+                'attachments' => $transaction->attachments->map(fn ($att): array => [
+                    'id' => $att->id,
+                    'original_name' => $att->original_name,
+                    'mime' => $att->mime,
+                    'size' => $att->size,
+                    'url' => route('attachments.show', ['attachment' => $att->id]),
+                    'download_url' => route('attachments.show', ['attachment' => $att->id, 'download' => 1]),
+                ])->values()->all(),
                 'running_balance' => $rowRunning,
             ];
         }

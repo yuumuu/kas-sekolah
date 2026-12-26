@@ -80,7 +80,7 @@ const props = defineProps<{
 }>();
 
 const page = usePage<SharedData>();
-const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara');
+const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara' || page.props.auth.user?.role === 'admin');
 const canModify = computed(() => isBendahara.value && props.transaction.status === 'posted' && !props.isPeriodClosed);
 
 const showVoidModal = ref(false);

@@ -12,6 +12,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { AppNotificationItem } from '@/types';
 import { Head, router } from '@inertiajs/vue3';
 import { Check, CheckCheck, ExternalLink } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 const props = defineProps<{
     notifications: {
@@ -24,10 +25,47 @@ const props = defineProps<{
     filter: 'all' | 'unread';
 }>();
 
-const filterTabs = [
+const filterTabs = computed(() => [
     { key: 'all', label: 'Semua' },
-    { key: 'unread', label: 'Belum Dibaca' },
-];
+    {
+        key: 'unread',
+        label: props.unreadCount > 0 ? `Belum Dibaca (${props.unreadCount})` : 'Belum Dibaca',
+    },
+]);
+
+function wibDateKey(iso: string | null): string {
+    if (!iso) return 'older';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return 'older';
+    return new Intl.DateTimeFormat('en-CA', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        timeZone: 'Asia/Jakarta',
+    }).format(d);
+}
+
+const groupedNotifications = computed(() => {
+    const now = new Date();
+    const todayKey = wibDateKey(now.toISOString());
+    const yesterday = new Date(now.getTime() - 86_400_000);
+    const yesterdayKey = wibDateKey(yesterday.toISOString());
+
+    const buckets: Array<{ key: string; label: string; items: AppNotificationItem[] }> = [
+        { key: 'today', label: 'Hari Ini', items: [] },
+        { key: 'yesterday', label: 'Kemarin', items: [] },
+        { key: 'older', label: 'Lebih Lama', items: [] },
+    ];
+
+    for (const item of props.notifications.data) {
+        const key = wibDateKey(item.created_at);
+        if (key === todayKey) buckets[0].items.push(item);
+        else if (key === yesterdayKey) buckets[1].items.push(item);
+        else buckets[2].items.push(item);
+    }
+
+    return buckets.filter((group) => group.items.length > 0);
+});
 
 function switchFilter(next: string) {
     router.get('/notifikasi', next === 'unread' ? { filter: 'unread' } : {}, {
@@ -134,63 +172,69 @@ function formatDateTimeWib(iso: string | null): string {
                 />
             </Card>
 
-            <div v-else class="space-y-2.5 flex-1">
-                <Card
-                    v-for="item in notifications.data"
-                    :key="item.id"
-                    variant="bordered"
-                    padding="md"
-                    :class="!item.is_read ? 'border-[var(--brand-accent-border)] bg-[var(--brand-accent-soft)]/25' : ''"
-                >
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="space-y-1 min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span
-                                    v-if="!item.is_read"
-                                    class="w-2 h-2 rounded-full bg-[var(--brand-accent)] shrink-0"
-                                    aria-label="Belum dibaca"
-                                />
-                                <Badge :variant="badgeVariant(item.severity)" size="sm">
-                                    {{ severityLabel(item.severity) }}
-                                </Badge>
-                                <span class="text-[11.5px] text-[var(--text-muted)] font-sans tabular-nums">
-                                    {{ formatDateTimeWib(item.created_at) }}
-                                </span>
-                            </div>
-                            <h2 class="text-[13.5px] font-semibold text-[var(--text-primary)]">
-                                {{ item.title }}
-                            </h2>
-                            <p class="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
-                                {{ item.message }}
-                            </p>
-                        </div>
+            <div v-else class="space-y-5 flex-1">
+                <section v-for="group in groupedNotifications" :key="group.key" class="space-y-2.5">
+                    <h2 class="text-[12px] font-semibold text-[var(--text-muted)] px-0.5">
+                        {{ group.label }}
+                    </h2>
 
-                        <div class="flex items-center gap-1 shrink-0">
-                            <Tooltip v-if="!item.is_read" text="Tandai sudah dibaca">
-                                <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    class="!h-7 !w-7"
-                                    aria-label="Tandai sudah dibaca"
-                                    @click="markOneRead(item, false)"
-                                >
-                                    <Check class="w-3.5 h-3.5" aria-hidden="true" />
-                                </Button>
-                            </Tooltip>
-                            <Tooltip v-if="item.link_url" text="Buka halaman terkait">
-                                <Button
-                                    size="icon"
-                                    variant="secondary"
-                                    class="!h-7 !w-7"
-                                    aria-label="Buka halaman terkait"
-                                    @click="markOneRead(item, true)"
-                                >
-                                    <ExternalLink class="w-3.5 h-3.5" aria-hidden="true" />
-                                </Button>
-                            </Tooltip>
+                    <Card
+                        v-for="item in group.items"
+                        :key="item.id"
+                        variant="bordered"
+                        padding="md"
+                        :class="!item.is_read ? 'border-[var(--brand-accent-border)] bg-[var(--brand-accent-soft)]/25' : ''"
+                    >
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="space-y-1 min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span
+                                        v-if="!item.is_read"
+                                        class="w-2 h-2 rounded-full bg-[var(--brand-accent)] shrink-0"
+                                        aria-label="Belum dibaca"
+                                    />
+                                    <Badge :variant="badgeVariant(item.severity)" size="sm">
+                                        {{ severityLabel(item.severity) }}
+                                    </Badge>
+                                    <span class="text-[11.5px] text-[var(--text-muted)] font-sans tabular-nums">
+                                        {{ formatDateTimeWib(item.created_at) }}
+                                    </span>
+                                </div>
+                                <h3 class="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                                    {{ item.title }}
+                                </h3>
+                                <p class="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                                    {{ item.message }}
+                                </p>
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                <Tooltip v-if="!item.is_read" text="Tandai sudah dibaca">
+                                    <Button
+                                        size="icon"
+                                        variant="ghost"
+                                        class="!h-7 !w-7"
+                                        aria-label="Tandai sudah dibaca"
+                                        @click="markOneRead(item, false)"
+                                    >
+                                        <Check class="w-3.5 h-3.5" aria-hidden="true" />
+                                    </Button>
+                                </Tooltip>
+                                <Tooltip v-if="item.link_url" text="Buka halaman terkait">
+                                    <Button
+                                        size="icon"
+                                        variant="secondary"
+                                        class="!h-7 !w-7"
+                                        aria-label="Buka halaman terkait"
+                                        @click="markOneRead(item, true)"
+                                    >
+                                        <ExternalLink class="w-3.5 h-3.5" aria-hidden="true" />
+                                    </Button>
+                                </Tooltip>
+                            </div>
                         </div>
-                    </div>
-                </Card>
+                    </Card>
+                </section>
             </div>
 
             <div v-if="notifications.last_page > 1" class="pt-2">
