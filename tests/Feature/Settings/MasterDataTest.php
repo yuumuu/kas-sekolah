@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 
 test('FR-MST-01 & BR-12: saldo awal dan tanggal saldo awal akun dikunci setelah ada transaksi termasuk void', function () {
     $bendahara = User::factory()->bendahara()->create();
@@ -97,6 +98,15 @@ test('FR-MST-03 & NFR-04: profil sekolah dan logo PNG disanitasi tanpa error', f
         'principal_name' => 'Ahmad Fauzi',
         'logo' => $logo,
     ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $this->actingAs($bendahara)->get('/pengaturan/profil')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('settings/Profile')
+            ->has('users.0.name')
+            ->has('users.0.role')
+            ->has('users.0.position')
+        );
 
     $profile->refresh();
     expect($profile->name)->toBe('SD Muhammadiyah Harapan');

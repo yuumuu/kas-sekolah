@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue';
 import type { AppIconName } from '@/components/iconRegistry';
+import OnboardingTourModal from '@/components/layout/OnboardingTourModal.vue';
 import SidebarHelpfulBanner from '@/components/layout/SidebarHelpfulBanner.vue';
 import {
     Avatar,
@@ -108,8 +109,29 @@ const toast = useToast();
 
 const mobileMenuOpen = ref(false);
 const commandOpen = ref(false);
+const onboardingOpen = ref(false);
 const pendingGKey = ref(false);
 let gKeyTimer: ReturnType<typeof setTimeout> | null = null;
+
+function onboardingStorageKey(): string | null {
+    const id = user.value?.id;
+    return id ? `kas_onboarding_done_v1_${id}` : null;
+}
+
+function finishOnboarding() {
+    onboardingOpen.value = false;
+    const key = onboardingStorageKey();
+    if (!key) return;
+    try {
+        window.localStorage.setItem(key, '1');
+    } catch {
+        // Abaikan jika localStorage dibatasi.
+    }
+}
+
+function openOnboardingTour() {
+    onboardingOpen.value = true;
+}
 
 watch(
     flashSuccess,
@@ -220,6 +242,14 @@ const commandItems = computed<CommandItem[]>(() => {
     }
 
     items.push(
+        {
+            id: 'util-tour',
+            label: 'Panduan Tur Singkat (4 Langkah)',
+            group: 'Tampilan',
+            icon: BookOpen,
+            keywords: ['onboarding', 'bantuan', 'panduan', 'tur'],
+            action: openOnboardingTour,
+        },
         {
             id: 'util-theme',
             label: theme.value === 'dark' ? 'Pindah ke Mode Terang' : 'Pindah ke Mode Gelap',
@@ -333,9 +363,23 @@ function onKeydown(event: KeyboardEvent) {
     }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown));
+onMounted(() => {
+    window.addEventListener('keydown', onKeydown);
+    window.addEventListener('kas:open-onboarding-tour', openOnboardingTour);
+    const key = onboardingStorageKey();
+    if (key) {
+        try {
+            if (window.localStorage.getItem(key) !== '1') {
+                onboardingOpen.value = true;
+            }
+        } catch {
+            // Abaikan error storage.
+        }
+    }
+});
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKeydown);
+    window.removeEventListener('kas:open-onboarding-tour', openOnboardingTour);
     if (gKeyTimer) clearTimeout(gKeyTimer);
 });
 </script>
@@ -575,8 +619,8 @@ onBeforeUnmount(() => {
                             <div class="truncate text-[12.5px] font-semibold leading-tight text-[var(--text-primary)]">
                                 {{ user?.name }}
                             </div>
-                            <div class="text-[11px] text-[var(--text-muted)]">
-                                {{ user?.role === 'admin' ? 'Admin Sistem' : user?.role === 'bendahara' ? 'Bendahara' : 'Pembaca' }}
+                            <div class="text-[11px] text-[var(--text-muted)] truncate">
+                                {{ user?.position || (user?.role === 'admin' ? 'Admin Sistem' : user?.role === 'bendahara' ? 'Bendahara' : 'Pembaca') }}
                             </div>
                         </div>
                     </Link>
@@ -832,6 +876,13 @@ onBeforeUnmount(() => {
             v-model:open="commandOpen"
             :items="commandItems"
             placeholder="Ketik nama halaman, pengaturan, atau aksi cepat..."
+        />
+        <OnboardingTourModal
+            :open="onboardingOpen"
+            :is-bendahara="isBendahara"
+            :school-name="schoolName"
+            @close="finishOnboarding"
+            @complete="finishOnboarding"
         />
         <Toast position="bottom-right" />
     </div>

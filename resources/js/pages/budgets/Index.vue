@@ -253,24 +253,32 @@ function confirmDelete() {
                 <StatCard
                     title="Total Anggaran"
                     :value="formatRupiah(summary.total_budget)"
+                    :numeric-value="summary.total_budget"
+                    :format-numeric="formatRupiah"
                     tone="brand"
                     sticker="safe"
                 />
                 <StatCard
                     title="Realisasi"
                     :value="formatRupiah(summary.total_realized)"
+                    :numeric-value="summary.total_realized"
+                    :format-numeric="formatRupiah"
                     tone="danger"
                     sticker="minus-circle"
                 />
                 <StatCard
                     title="Sisa Anggaran"
                     :value="formatRupiah(summary.total_remaining)"
+                    :numeric-value="summary.total_remaining"
+                    :format-numeric="formatRupiah"
                     :tone="summary.total_remaining < 0 ? 'danger' : 'success'"
                     sticker="wallet"
                 />
                 <StatCard
                     title="Serapan Total"
                     :value="`${summary.overall_pct}%`"
+                    :numeric-value="summary.overall_pct"
+                    :format-numeric="(val) => `${Number(val.toFixed(1)).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}%`"
                     :tone="summary.overall_pct >= 100 ? 'danger' : summary.overall_pct >= 80 ? 'warning' : 'neutral'"
                     sticker="dashboard"
                 />

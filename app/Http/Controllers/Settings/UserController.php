@@ -30,6 +30,7 @@ class UserController extends Controller
                 'name' => $u->name,
                 'email' => $u->email,
                 'role' => $u->role->value,
+                'position' => $u->position,
                 'is_active' => $u->is_active,
                 'last_login_at' => $u->last_login_at?->toIso8601String(),
             ]);
@@ -52,6 +53,7 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', Password::min(8)],
             'role' => ['required', Rule::enum(UserRole::class)],
+            'position' => ['nullable', 'string', 'max:80'],
         ]);
 
         $service->create($validated, $request->user(), $request->ip());
@@ -67,6 +69,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::enum(UserRole::class)],
+            'position' => ['nullable', 'string', 'max:80'],
             'is_active' => ['required', 'boolean'],
             'password' => ['nullable', Password::min(8)],
         ]);

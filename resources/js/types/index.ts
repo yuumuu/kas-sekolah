@@ -7,6 +7,7 @@ export interface User {
     name: string;
     email: string;
     role: UserRole;
+    position?: string | null;
     is_active: boolean;
     last_login_at?: string | null;
     avatar?: string;

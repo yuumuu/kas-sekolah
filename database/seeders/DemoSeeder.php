@@ -40,18 +40,18 @@ class DemoSeeder extends Seeder
         $setting = AppSetting::query()->firstOrFail();
         $setting->update(['ocr_enabled' => true]);
 
-        // Perbarui nama pengguna & profil sekolah demo agar terasa realistis tanpa mengubah email/sandi.
+        // Perbarui nama & jabatan pengguna serta profil sekolah demo agar terasa realistis tanpa mengubah email/sandi.
         $admin = User::query()->where('email', 'admin@sekolah.sch.id')->first();
-        $admin?->update(['name' => 'Agus Setiawan, S.Kom.']);
+        $admin?->update(['name' => 'Agus Setiawan, S.Kom.', 'position' => 'Administrator Sistem']);
 
         $bendahara = User::query()->where('email', 'bendahara@sekolah.sch.id')->firstOrFail();
-        $bendahara->update(['name' => 'Siti Aminah, S.Pd.']);
+        $bendahara->update(['name' => 'Siti Aminah, S.Pd.', 'position' => 'Bendahara Utama']);
 
         $bendahara2 = User::query()->where('email', 'bendahara2@sekolah.sch.id')->firstOrFail();
-        $bendahara2->update(['name' => 'Rudi Hartono, S.E.']);
+        $bendahara2->update(['name' => 'Rudi Hartono, S.E.', 'position' => 'Bendahara Cadangan']);
 
         $pembaca = User::query()->where('email', 'pembaca@sekolah.sch.id')->firstOrFail();
-        $pembaca->update(['name' => 'Drs. Hendra Wijaya']);
+        $pembaca->update(['name' => 'Drs. Hendra Wijaya', 'position' => 'Kepala Sekolah']);
 
         SchoolProfile::query()->whereKey(1)->update([
             'name' => 'SD Muhammadiyah Harapan',

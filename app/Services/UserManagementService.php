@@ -19,23 +19,25 @@ class UserManagementService
     ) {}
 
     /**
-     * @param  array{name: string, email: string, password: string, role: string}  $data
+     * @param  array{name: string, email: string, password: string, role: string, position?: string|null}  $data
      */
     public function create(array $data, User $actor, ?string $ip = null): User
     {
         $role = UserRole::from($data['role']);
+        $position = $this->normalizePosition($data['position'] ?? null);
 
         // Bendahara tidak diizinkan membuat akun Admin Sistem.
         if ($role === UserRole::Admin && ! $actor->isAdmin()) {
             throw new AuthorizationException('Hanya Admin Sistem yang dapat membuat akun Admin Sistem.');
         }
 
-        return DB::transaction(function () use ($data, $role, $actor, $ip): User {
+        return DB::transaction(function () use ($data, $role, $position, $actor, $ip): User {
             $user = User::query()->create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
                 'role' => $role,
+                'position' => $position,
                 'is_active' => true,
                 'email_verified_at' => now(),
             ]);
@@ -48,6 +50,7 @@ class UserManagementService
                     'name' => $user->name,
                     'email' => $user->email,
                     'role' => $user->role->value,
+                    'position' => $user->position,
                     'is_active' => true,
                 ],
                 ip: $ip,
@@ -58,19 +61,22 @@ class UserManagementService
     }
 
     /**
-     * @param  array{name: string, email: string, role: string, is_active: bool, password?: string|null}  $data
+     * @param  array{name: string, email: string, role: string, position?: string|null, is_active: bool, password?: string|null}  $data
      */
     public function update(User $target, array $data, User $actor, ?string $ip = null): User
     {
         $newRole = UserRole::from($data['role']);
         $newActive = (bool) $data['is_active'];
+        $newPosition = array_key_exists('position', $data)
+            ? $this->normalizePosition($data['position'])
+            : $target->position;
 
         // Bendahara tidak boleh mengubah akun Admin atau menaikkan peran menjadi Admin.
         if (($target->isAdmin() || $newRole === UserRole::Admin) && ! $actor->isAdmin()) {
             throw new AuthorizationException('Hanya Admin Sistem yang dapat mengelola akun ber-peran Admin Sistem.');
         }
 
-        return DB::transaction(function () use ($target, $data, $newRole, $newActive, $actor, $ip): User {
+        return DB::transaction(function () use ($target, $data, $newRole, $newPosition, $newActive, $actor, $ip): User {
             // Tidak boleh menonaktifkan diri sendiri
             if ($target->id === $actor->id && ! $newActive) {
                 throw ValidationException::withMessages([
@@ -120,6 +126,7 @@ class UserManagementService
                 'name' => $target->name,
                 'email' => $target->email,
                 'role' => $target->role->value,
+                'position' => $target->position,
                 'is_active' => $target->is_active,
             ];
 
@@ -127,6 +134,7 @@ class UserManagementService
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'role' => $newRole,
+                'position' => $newPosition,
                 'is_active' => $newActive,
             ];
 
@@ -145,6 +153,7 @@ class UserManagementService
                     'name' => $target->name,
                     'email' => $target->email,
                     'role' => $target->role->value,
+                    'position' => $target->position,
                     'is_active' => $target->is_active,
                 ],
                 ip: $ip,
@@ -162,10 +171,22 @@ class UserManagementService
                 'name' => $target->name,
                 'email' => $target->email,
                 'role' => $target->role->value,
+                'position' => $target->position,
                 'is_active' => ! $target->is_active,
             ],
             actor: $actor,
             ip: $ip,
         );
+    }
+
+    private function normalizePosition(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed !== '' ? $trimmed : null;
     }
 }

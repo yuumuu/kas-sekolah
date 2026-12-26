@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -22,6 +23,13 @@ class DashboardTest extends TestCase
         $this->actingAs($user);
 
         $response = $this->get('/dashboard');
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Dashboard')
+                ->has('summary.cash_health.status')
+                ->has('summary.cash_health.avg_monthly_expense')
+                ->has('summary.cash_health.months_sampled')
+                ->has('summary.sparklines.balance', 6)
+            );
     }
 }

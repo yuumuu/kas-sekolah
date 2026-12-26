@@ -1,15 +1,66 @@
 <script setup lang="ts">
-import { Button, Card, FileUploader, Input, Textarea, type UploadFileItem } from '@/components/ui/kit';
+import { Button, Card, FileUploader, Input, Textarea, UiSelect, type UploadFileItem } from '@/components/ui/kit';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import type { SchoolProfile } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
-const props = defineProps<{
-    profile: SchoolProfile;
-}>();
+interface SignerUserOption {
+    id: number;
+    name: string;
+    role: string;
+    position: string | null;
+}
+
+const props = withDefaults(
+    defineProps<{
+        profile: SchoolProfile;
+        users?: SignerUserOption[];
+    }>(),
+    {
+        users: () => [],
+    },
+);
 
 const logoItems = ref<UploadFileItem[]>([]);
+const selectedTreasurerUser = ref('');
+const selectedPrincipalUser = ref('');
+
+function roleLabel(role: string): string {
+    if (role === 'admin') return 'Admin Sistem';
+    if (role === 'bendahara') return 'Bendahara';
+    return 'Pembaca';
+}
+
+const treasurerOptions = computed(() => {
+    const sorted = [...props.users].sort((a, b) => {
+        const score = (u: SignerUserOption) =>
+            (u.position?.toLowerCase().includes('bendahara') ? 0 : u.role === 'bendahara' ? 1 : 2);
+        return score(a) - score(b) || a.name.localeCompare(b.name);
+    });
+    return [
+        { value: '', label: 'Ambil cepat dari pengguna...' },
+        ...sorted.map((u) => ({
+            value: String(u.id),
+            label: `${u.name} · ${u.position || roleLabel(u.role)}`,
+        })),
+    ];
+});
+
+const principalOptions = computed(() => {
+    const sorted = [...props.users].sort((a, b) => {
+        const score = (u: SignerUserOption) =>
+            (u.position?.toLowerCase().includes('kepala') ? 0 : u.role === 'pembaca' ? 1 : 2);
+        return score(a) - score(b) || a.name.localeCompare(b.name);
+    });
+    return [
+        { value: '', label: 'Ambil cepat dari pengguna...' },
+        ...sorted.map((u) => ({
+            value: String(u.id),
+            label: `${u.name} · ${u.position || roleLabel(u.role)}`,
+        })),
+    ];
+});
 
 const form = useForm<{
     name: string;
@@ -24,6 +75,22 @@ const form = useForm<{
     principal_name: props.profile.principal_name ?? '',
     logo: null,
 });
+
+function pickTreasurer(userId: string) {
+    selectedTreasurerUser.value = userId;
+    const found = props.users.find((u) => String(u.id) === userId);
+    if (found) {
+        form.treasurer_name = found.name;
+    }
+}
+
+function pickPrincipal(userId: string) {
+    selectedPrincipalUser.value = userId;
+    const found = props.users.find((u) => String(u.id) === userId);
+    if (found) {
+        form.principal_name = found.name;
+    }
+}
 
 watch(logoItems, (items) => {
     form.logo = items[0]?.file ?? null;
@@ -72,17 +139,48 @@ function submit() {
                             :error="form.errors.address"
                         />
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <Input
-                                id="treasurer-name"
-                                v-model="form.treasurer_name"
-                                label="Nama Bendahara"
-                            />
-                            <Input
-                                id="principal-name"
-                                v-model="form.principal_name"
-                                label="Nama Kepala Sekolah"
-                            />
+                        <div class="space-y-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <Input
+                                        id="treasurer-name"
+                                        v-model="form.treasurer_name"
+                                        label="Nama Bendahara"
+                                        placeholder="Nama lengkap & gelar"
+                                        :error="form.errors.treasurer_name"
+                                    />
+                                    <UiSelect
+                                        v-if="users.length > 0"
+                                        id="pick-treasurer"
+                                        :model-value="selectedTreasurerUser"
+                                        :options="treasurerOptions"
+                                        size="sm"
+                                        aria-label="Pilih nama bendahara dari daftar pengguna"
+                                        @update:model-value="pickTreasurer"
+                                    />
+                                </div>
+                                <div class="space-y-2">
+                                    <Input
+                                        id="principal-name"
+                                        v-model="form.principal_name"
+                                        label="Nama Kepala Sekolah"
+                                        placeholder="Nama lengkap & gelar"
+                                        :error="form.errors.principal_name"
+                                    />
+                                    <UiSelect
+                                        v-if="users.length > 0"
+                                        id="pick-principal"
+                                        :model-value="selectedPrincipalUser"
+                                        :options="principalOptions"
+                                        size="sm"
+                                        aria-label="Pilih nama kepala sekolah dari daftar pengguna"
+                                        @update:model-value="pickPrincipal"
+                                    />
+                                </div>
+                            </div>
+                            <p class="text-[11.5px] text-[var(--text-muted)]">
+                                Anda dapat mengisi otomatis dari daftar pengguna lalu menambahkan gelar/NIP, atau mengetik manual bila penanda tangan tidak memiliki akun login.
+                            </p>
                         </div>
 
                         <div class="space-y-2">

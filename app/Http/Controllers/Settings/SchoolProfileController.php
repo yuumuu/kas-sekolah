@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\SchoolProfile;
+use App\Models\User;
 use App\Services\SchoolProfileService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,8 +19,21 @@ class SchoolProfileController extends Controller
         $profile = SchoolProfile::query()->firstOrCreate(['id' => 1], ['name' => 'SD Muhammadiyah Harapan']);
         Gate::authorize('update', $profile);
 
+        $users = User::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'role', 'position'])
+            ->map(fn (User $u): array => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'role' => $u->role->value,
+                'position' => $u->position,
+            ])
+            ->values();
+
         return Inertia::render('settings/Profile', [
             'profile' => $profile->only(['id', 'name', 'address', 'logo_path', 'treasurer_name', 'principal_name']),
+            'users' => $users,
         ]);
     }
 

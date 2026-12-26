@@ -136,13 +136,12 @@ function confirmDestroy() {
                 </template>
 
                 <template #cell-is_active="{ row }">
-                    <Badge v-if="!asFundSource(row).is_active" variant="neutral" size="sm" dot>
+                    <Badge v-if="asFundSource(row).is_active" variant="success" size="sm" dot>
+                        Aktif
+                    </Badge>
+                    <Badge v-else variant="neutral" size="sm" dot>
                         Nonaktif
                     </Badge>
-                    <span v-else class="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
-                        <span>Aktif</span>
-                    </span>
                 </template>
 
                 <template #cell-actions="{ row }">

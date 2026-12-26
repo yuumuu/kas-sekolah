@@ -1683,4 +1683,16 @@ describe('UI-Kit Progress & Charts', () => {
         expect(chart.text()).toContain('Masuk');
         expect(chart.text()).toContain('Keluar');
     });
+
+    it('StatCard mendukung numericValue dan formatNumeric', async () => {
+        const card = mount(StatCard, {
+            props: {
+                title: 'Saldo Akhir',
+                value: 'Rp0',
+                numericValue: 1500000,
+                formatNumeric: (val: number) => `Rp${Math.round(val).toLocaleString('id-ID')}`,
+            },
+        });
+        expect(card.text()).toContain('Rp1.500.000');
+    });
 });

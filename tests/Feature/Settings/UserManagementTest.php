@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 test('FR-AUTH-04: bendahara dapat menambah bendahara cadangan dan akun pembaca', function () {
     $bendahara = User::factory()->bendahara()->create();
@@ -61,4 +62,45 @@ test('FR-AUTH-04: bendahara dapat menonaktifkan bendahara cadangan bila masih ad
         ->assertRedirect();
 
     expect($backup->fresh()->is_active)->toBeFalse();
+});
+
+test('jabatan pengguna disimpan, diperbarui, dan dipertahankan saat toggle aktif', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->post('/pengaturan/pengguna', [
+        'name' => 'Drs. Budi Santoso',
+        'email' => 'budi@sekolah.sch.id',
+        'password' => 'password123',
+        'role' => 'pembaca',
+        'position' => 'Kepala Sekolah',
+    ])->assertRedirect();
+
+    $created = User::query()->where('email', 'budi@sekolah.sch.id')->firstOrFail();
+    expect($created->position)->toBe('Kepala Sekolah');
+
+    $this->actingAs($admin)
+        ->patch("/pengaturan/pengguna/{$created->id}/toggle-active")
+        ->assertRedirect();
+
+    expect($created->fresh()->is_active)->toBeFalse();
+    expect($created->fresh()->position)->toBe('Kepala Sekolah');
+
+    $this->actingAs($admin)
+        ->put("/pengaturan/pengguna/{$created->id}", [
+            'name' => 'Drs. Budi Santoso',
+            'email' => 'budi@sekolah.sch.id',
+            'role' => 'pembaca',
+            'position' => 'Ketua Komite',
+            'is_active' => true,
+        ])->assertRedirect();
+
+    expect($created->fresh()->position)->toBe('Ketua Komite');
+
+    $this->actingAs($admin)
+        ->get('/pengaturan/pengguna')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('settings/Users')
+            ->has('users.0.position')
+        );
 });

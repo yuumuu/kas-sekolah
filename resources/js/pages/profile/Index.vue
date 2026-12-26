@@ -135,6 +135,10 @@ function formatLastLogin(iso?: string | null): string {
     );
 }
 
+function reopenOnboardingTour() {
+    window.dispatchEvent(new CustomEvent('kas:open-onboarding-tour'));
+}
+
 function submitProfile() {
     profileForm.patch(route('profile.update'), {
         preserveScroll: true,
@@ -177,6 +181,9 @@ function submitPassword() {
                             </h1>
                             <Badge :variant="isBendahara ? 'brand' : 'neutral'" size="sm">
                                 {{ roleBadgeLabel }}
+                            </Badge>
+                            <Badge v-if="user?.position" variant="info" size="sm">
+                                {{ user.position }}
                             </Badge>
                         </div>
                         <p class="text-[13px] text-[var(--text-secondary)] truncate">{{ user?.email }}</p>
@@ -397,6 +404,17 @@ function submitPassword() {
                                 description="Memberi ruang layar lebih lebar untuk tabel Buku Kas dan layar verifikasi OCR."
                                 @update:model-value="(val) => setCollapsed(val)"
                             />
+                        </div>
+                        <div class="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <div class="text-[13px] font-medium text-[var(--text-primary)]">Panduan Penggunaan Aplikasi</div>
+                                <div class="text-[11.5px] text-[var(--text-secondary)]">
+                                    Tampilkan ulang tur singkat 4 langkah untuk mengenal menu dan fitur utama.
+                                </div>
+                            </div>
+                            <Button variant="secondary" size="sm" @click="reopenOnboardingTour">
+                                Ulangi Panduan Tur (4 Langkah)
+                            </Button>
                         </div>
                     </div>
                 </Card>

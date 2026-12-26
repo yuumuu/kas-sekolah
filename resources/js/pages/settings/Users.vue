@@ -30,9 +30,27 @@ const columns: DataTableColumn[] = [
     { key: 'name', label: 'Nama', sortable: true },
     { key: 'email', label: 'Email', sortable: true },
     { key: 'role', label: 'Peran', sortable: true },
+    { key: 'position', label: 'Jabatan', sortable: true },
     { key: 'is_active', label: 'Status', sortable: true },
     { key: 'actions', label: 'Aksi', align: 'right' },
 ];
+
+const positionPresets = [
+    'Kepala Sekolah',
+    'Bendahara Utama',
+    'Bendahara BOS',
+    'Bendahara Cadangan',
+    'Ketua Komite',
+    'Administrator Sistem',
+];
+
+function positionBadgeVariant(position: string): 'warning' | 'info' | 'brand' | 'neutral' {
+    const lower = position.toLowerCase();
+    if (lower.includes('kepala')) return 'warning';
+    if (lower.includes('bendahara')) return 'info';
+    if (lower.includes('admin')) return 'brand';
+    return 'neutral';
+}
 
 const tableRows = computed(() => props.users as unknown as Record<string, unknown>[]);
 const asUser = (row: Record<string, unknown>) => row as unknown as User;
@@ -65,6 +83,7 @@ const form = useForm({
     email: '',
     password: '',
     role: 'pembaca' as UserRole,
+    position: '',
     is_active: true as boolean,
 });
 
@@ -73,6 +92,7 @@ function openCreate() {
     form.reset();
     form.clearErrors();
     form.role = 'pembaca';
+    form.position = '';
     form.is_active = true;
     showModal.value = true;
 }
@@ -84,6 +104,7 @@ function openEdit(user: User) {
     form.email = user.email;
     form.password = '';
     form.role = user.role;
+    form.position = user.position ?? '';
     form.is_active = user.is_active;
     showModal.value = true;
 }
@@ -167,14 +188,24 @@ function toggleActive(user: User) {
                     </Badge>
                 </template>
 
+                <template #cell-position="{ row }">
+                    <Badge
+                        v-if="asUser(row).position"
+                        :variant="positionBadgeVariant(asUser(row).position!)"
+                        size="sm"
+                    >
+                        {{ asUser(row).position }}
+                    </Badge>
+                    <span v-else class="text-[12px] text-[var(--text-muted)]">-</span>
+                </template>
+
                 <template #cell-is_active="{ row }">
-                    <Badge v-if="!asUser(row).is_active" variant="neutral" size="sm" dot>
+                    <Badge v-if="asUser(row).is_active" variant="success" size="sm" dot>
+                        Aktif
+                    </Badge>
+                    <Badge v-else variant="neutral" size="sm" dot>
                         Nonaktif
                     </Badge>
-                    <span v-else class="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
-                        <span>Aktif</span>
-                    </span>
                 </template>
 
                 <template #cell-actions="{ row }">
@@ -238,6 +269,31 @@ function toggleActive(user: User) {
                         :error="form.errors.role"
                         @update:model-value="(val) => (form.role = val as UserRole)"
                     />
+                    <div class="space-y-1.5">
+                        <Input
+                            id="u-position"
+                            v-model="form.position"
+                            label="Jabatan / Badge (Opsional)"
+                            :maxlength="80"
+                            placeholder="Contoh: Kepala Sekolah, Bendahara BOS"
+                            hint="Label tampilan di daftar pengguna, profil, dan pilihan penanda tangan laporan. Tidak mengubah hak akses."
+                            :error="form.errors.position"
+                        />
+                        <div class="flex flex-wrap gap-1.5 pt-0.5">
+                            <button
+                                v-for="preset in positionPresets"
+                                :key="preset"
+                                type="button"
+                                class="rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-medium transition"
+                                :class="form.position === preset
+                                    ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] text-[var(--link-fg)]'
+                                    : 'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'"
+                                @click="form.position = preset"
+                            >
+                                {{ preset }}
+                            </button>
+                        </div>
+                    </div>
                     <Input
                         id="u-pass"
                         v-model="form.password"

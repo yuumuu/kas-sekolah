@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PeriodClosedCelebration from '@/components/feedback/PeriodClosedCelebration.vue';
 import {
     AlertDialog,
     Badge,
@@ -43,6 +44,7 @@ const tableRows = computed(() => props.periods as unknown as Record<string, unkn
 const asPeriod = (row: Record<string, unknown>) => row as unknown as PeriodRow;
 
 const closingPeriod = ref<PeriodRow | null>(null);
+const recentlyClosed = ref<{ label: string; period: string } | null>(null);
 const reopening = ref<PeriodRow | null>(null);
 const reopenForm = useForm({
     period: '',
@@ -55,9 +57,18 @@ function changeYear(delta: number) {
 
 function confirmClosePeriod() {
     if (!closingPeriod.value) return;
-    const period = closingPeriod.value.period;
+    const { period, label } = closingPeriod.value;
     closingPeriod.value = null;
-    router.post(route('settings.periods.close'), { period }, { preserveScroll: true });
+    router.post(
+        route('settings.periods.close'),
+        { period },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                recentlyClosed.value = { label, period };
+            },
+        },
+    );
 }
 
 function openReopenModal(row: PeriodRow) {
@@ -128,6 +139,13 @@ function formatDateTimeWib(iso: string | null): string {
                 </div>
             </div>
 
+            <PeriodClosedCelebration
+                v-if="recentlyClosed"
+                :period-label="recentlyClosed.label"
+                :period-code="recentlyClosed.period"
+                @dismiss="recentlyClosed = null"
+            />
+
             <DataTable
                 :columns="columns"
                 :rows="tableRows"
@@ -151,10 +169,9 @@ function formatDateTimeWib(iso: string | null): string {
                             Tertutup
                         </span>
                     </Badge>
-                    <span v-else class="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
-                        <span>Terbuka</span>
-                    </span>
+                    <Badge v-else variant="success" size="sm" dot>
+                        Terbuka
+                    </Badge>
                 </template>
 
                 <template #cell-posted_count="{ row }">

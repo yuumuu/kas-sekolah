@@ -3,7 +3,7 @@ import type { AppIconName } from '@/components/iconRegistry';
 import UiSkeleton from '@/components/ui/Feedback/UiSkeleton.vue';
 import StickerIcon from '@/components/ui/Primitives/StickerIcon.vue';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
 export type StatCardTone = 'brand' | 'success' | 'danger' | 'warning' | 'neutral';
 
@@ -11,6 +11,8 @@ const props = withDefaults(
     defineProps<{
         title: string;
         value: string | number;
+        numericValue?: number;
+        formatNumeric?: (val: number) => string;
         subtitle?: string;
         trend?: number;
         trendLabel?: string;
@@ -27,6 +29,71 @@ const props = withDefaults(
         loading: false,
     },
 );
+
+const animatedNumeric = ref<number>(props.numericValue ?? 0);
+let rafId: number | null = null;
+
+function stopAnimation() {
+    if (rafId !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+    }
+}
+
+watch(
+    () => props.numericValue,
+    (nextVal) => {
+        stopAnimation();
+        if (nextVal === undefined || !Number.isFinite(nextVal)) return;
+
+        const canAnimate =
+            typeof window !== 'undefined' &&
+            typeof window.requestAnimationFrame === 'function' &&
+            !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+        if (!canAnimate) {
+            animatedNumeric.value = nextVal;
+            return;
+        }
+
+        const startVal = animatedNumeric.value;
+        const delta = nextVal - startVal;
+        if (Math.abs(delta) < 0.01) {
+            animatedNumeric.value = nextVal;
+            return;
+        }
+
+        const duration = 420;
+        const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+        const tick = (now: number) => {
+            const elapsed = now - startTime;
+            const progress = Math.min(1, Math.max(0, elapsed / duration));
+            const eased = 1 - Math.pow(1 - progress, 3);
+            animatedNumeric.value = startVal + delta * eased;
+
+            if (progress < 1) {
+                rafId = window.requestAnimationFrame(tick);
+            } else {
+                animatedNumeric.value = nextVal;
+                rafId = null;
+            }
+        };
+
+        rafId = window.requestAnimationFrame(tick);
+    },
+);
+
+onBeforeUnmount(stopAnimation);
+
+const displayedValue = computed(() => {
+    if (props.numericValue !== undefined) {
+        return props.formatNumeric
+            ? props.formatNumeric(animatedNumeric.value)
+            : Math.round(animatedNumeric.value).toLocaleString('id-ID');
+    }
+    return props.value;
+});
 
 const trendDirection = computed<'up' | 'down' | 'flat'>(() => {
     if (props.trend === undefined || props.trend === 0) return 'flat';
@@ -130,7 +197,7 @@ const sparkGeometry = computed(() => {
             </div>
 
             <div class="text-2xl font-semibold tracking-tight text-[var(--text-primary)] font-sans tabular-nums leading-tight">
-                {{ value }}
+                {{ displayedValue }}
             </div>
 
             <div class="flex items-end justify-between gap-3 mt-auto">

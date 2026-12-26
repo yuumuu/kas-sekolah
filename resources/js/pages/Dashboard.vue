@@ -100,6 +100,12 @@ const props = defineProps<{
             out: number[];
             balance: number[];
         };
+        cash_health?: {
+            status: 'healthy' | 'watch' | 'critical';
+            runway_months: number | null;
+            avg_monthly_expense: number;
+            months_sampled: number;
+        };
         recent_transactions: LedgerRow[];
         account_balances: AccountBalanceRow[];
     };
@@ -151,6 +157,56 @@ const accountComposition = computed(() => {
 const bankCashTotal = computed(() =>
     accountComposition.value.reduce((sum, item) => sum + item.value, 0),
 );
+const cashHealthMeta = computed(() => {
+    const ch = props.summary.cash_health;
+    if (!ch) return null;
+
+    const runwayText = ch.runway_months !== null
+        ? ch.runway_months.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 })
+        : null;
+
+    if (ch.status === 'critical') {
+        return {
+            status: ch.status,
+            badge: 'Menipis',
+            variant: 'danger' as const,
+            message: props.summary.closing_balance <= 0
+                ? 'Saldo kas berada di posisi nol atau negatif. Segera periksa catatan kas masuk dan pengeluaran.'
+                : `Saldo saat ini hanya cukup untuk sekitar ${runwayText} bulan pengeluaran rutin.`,
+            markerPct: ch.runway_months !== null ? Math.min(16, Math.max(2, (ch.runway_months / 6) * 100)) : 2,
+            avgExpense: ch.avg_monthly_expense,
+            monthsSampled: ch.months_sampled,
+            runwayText,
+        };
+    }
+
+    if (ch.status === 'watch') {
+        return {
+            status: ch.status,
+            badge: 'Perlu Perhatian',
+            variant: 'warning' as const,
+            message: `Saldo saat ini diperkirakan cukup untuk sekitar ${runwayText} bulan pengeluaran rutin.`,
+            markerPct: ch.runway_months !== null ? Math.min(49, Math.max(17, (ch.runway_months / 6) * 100)) : 33,
+            avgExpense: ch.avg_monthly_expense,
+            monthsSampled: ch.months_sampled,
+            runwayText,
+        };
+    }
+
+    return {
+        status: ch.status,
+        badge: 'Sehat',
+        variant: 'success' as const,
+        message: runwayText !== null
+            ? `Saldo saat ini diperkirakan cukup untuk sekitar ${runwayText} bulan pengeluaran rutin.`
+            : 'Saldo dalam posisi positif dan belum ada beban pengeluaran rutin tercatat.',
+        markerPct: ch.runway_months !== null ? Math.min(98, Math.max(51, (ch.runway_months / 6) * 100)) : 95,
+        avgExpense: ch.avg_monthly_expense,
+        monthsSampled: ch.months_sampled,
+        runwayText,
+    };
+});
+
 const budgetTone = computed<'success' | 'warning' | 'danger'>(() => {
     const ov = props.budgetOverview;
     if (!ov) return 'success';
@@ -267,6 +323,8 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                 <StatCard
                     title="Saldo Akhir"
                     :value="formatRupiah(summary.closing_balance)"
+                    :numeric-value="summary.closing_balance"
+                    :format-numeric="formatRupiah"
                     :trend="summary.comparison?.balance_change_pct ?? undefined"
                     :trend-label="formatTrendLabel(summary.comparison?.balance_change_pct, summary.comparison?.prev_period_label)"
                     :sparkline="summary.sparklines?.balance"
@@ -276,12 +334,16 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                 <StatCard
                     title="Saldo Awal Periode"
                     :value="formatRupiah(summary.opening_balance)"
+                    :numeric-value="summary.opening_balance"
+                    :format-numeric="formatRupiah"
                     tone="neutral"
                     sticker="safe"
                 />
                 <StatCard
                     title="Kas Masuk"
                     :value="formatRupiah(summary.total_in)"
+                    :numeric-value="summary.total_in"
+                    :format-numeric="formatRupiah"
                     :trend="summary.comparison?.in_change_pct ?? undefined"
                     :trend-label="formatTrendLabel(summary.comparison?.in_change_pct, summary.comparison?.prev_period_label)"
                     :sparkline="summary.sparklines?.in"
@@ -291,6 +353,8 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                 <StatCard
                     title="Kas Keluar"
                     :value="formatRupiah(summary.total_out)"
+                    :numeric-value="summary.total_out"
+                    :format-numeric="formatRupiah"
                     :trend="summary.comparison?.out_change_pct ?? undefined"
                     :trend-label="formatTrendLabel(summary.comparison?.out_change_pct, summary.comparison?.prev_period_label)"
                     :sparkline="summary.sparklines?.out"
@@ -299,6 +363,47 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                     sticker="minus-circle"
                 />
             </div>
+
+            <!-- Indikator Kesehatan Kas / Estimasi Ketahanan Saldo -->
+            <section
+                v-if="cashHealthMeta"
+                class="border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+            >
+                <div class="space-y-1 min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-[13.5px] font-semibold text-[var(--text-primary)]">Kesehatan Kas &amp; Ketahanan Saldo</h2>
+                        <Badge :variant="cashHealthMeta.variant" size="sm" dot>
+                            {{ cashHealthMeta.badge }}
+                        </Badge>
+                    </div>
+                    <p class="text-[12.5px] text-[var(--text-secondary)]">
+                        {{ cashHealthMeta.message }}
+                    </p>
+                    <p v-if="cashHealthMeta.avgExpense > 0" class="text-[11.5px] text-[var(--text-muted)] font-sans tabular-nums">
+                        Rata-rata belanja bulanan ({{ cashHealthMeta.monthsSampled }} bulan):
+                        <strong class="text-[var(--text-secondary)]">{{ formatRupiah(cashHealthMeta.avgExpense) }}</strong>
+                    </p>
+                </div>
+
+                <div class="w-full md:w-[300px] shrink-0 space-y-1.5">
+                    <div class="relative h-2.5 w-full rounded-full overflow-hidden flex">
+                        <div class="w-[16.6%] bg-rose-500/80" title="Menipis (< 1 bulan)" />
+                        <div class="w-[33.4%] bg-amber-400/85" title="Perlu Perhatian (1–3 bulan)" />
+                        <div class="w-[50%] bg-emerald-500/85" title="Sehat (≥ 3 bulan)" />
+                        <span
+                            class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-[var(--text-primary)] shadow-sm transition-all duration-300"
+                            :style="{ left: `${cashHealthMeta.markerPct}%` }"
+                            aria-hidden="true"
+                        />
+                    </div>
+                    <div class="flex items-center justify-between text-[10.5px] text-[var(--text-muted)] font-sans tabular-nums">
+                        <span>0 bln</span>
+                        <span>1 bln</span>
+                        <span>3 bln</span>
+                        <span>6+ bln</span>
+                    </div>
+                </div>
+            </section>
 
             <!-- Grid Grafik Arus Kas & Saldo per Akun -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">

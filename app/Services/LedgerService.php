@@ -521,6 +521,25 @@ class LedgerService
             }
         }
 
+        $closingBalance = (int) $ledger['closing_balance'];
+        $expenseMonths = array_values(array_filter(
+            array_map(fn (array $m): int => (int) $m['total_out'], $sixMonthTrend),
+            fn (int $val): bool => $val > 0,
+        ));
+        $avgMonthlyExpense = $expenseMonths !== []
+            ? intdiv(array_sum($expenseMonths), count($expenseMonths))
+            : 0;
+        $runwayMonths = match (true) {
+            $closingBalance <= 0 => 0.0,
+            $avgMonthlyExpense > 0 => round($closingBalance / $avgMonthlyExpense, 1),
+            default => null,
+        };
+        $cashHealthStatus = match (true) {
+            $closingBalance <= 0 || ($runwayMonths !== null && $runwayMonths < 1.0) => 'critical',
+            $runwayMonths !== null && $runwayMonths < 3.0 => 'watch',
+            default => 'healthy',
+        };
+
         return [
             'period' => $resolvedPeriod,
             'account_id' => $accountId,
@@ -540,6 +559,12 @@ class LedgerService
                 'in' => $sparklineIn,
                 'out' => $sparklineOut,
                 'balance' => $sparklineBalance,
+            ],
+            'cash_health' => [
+                'status' => $cashHealthStatus,
+                'runway_months' => $runwayMonths,
+                'avg_monthly_expense' => $avgMonthlyExpense,
+                'months_sampled' => count($expenseMonths),
             ],
             'recent_transactions' => $latestTransactions,
             'account_balances' => $this->getAccountBalancesForPeriod($resolvedPeriod),

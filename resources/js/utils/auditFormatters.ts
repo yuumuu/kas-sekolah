@@ -80,6 +80,7 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
     is_active: 'Status Aktif',
     is_default: 'Template Utama',
     role: 'Peran',
+    position: 'Jabatan',
     name: 'Nama',
     email: 'Email',
     address: 'Alamat',
