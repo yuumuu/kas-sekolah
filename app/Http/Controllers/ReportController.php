@@ -91,14 +91,46 @@ class ReportController extends Controller
                 : 'landscape';
             $filename = "laporan-kas-{$report['period']}{$suffix}.pdf";
 
-            return Pdf::loadView('reports.monthly-pdf', [
+            $pdf = Pdf::loadView('reports.monthly-pdf', [
                 'report' => $report,
                 'orientation' => $orientation,
             ])
                 ->setPaper('a4', $orientation)
-                ->setOption('isPhpEnabled', true)
-                ->setWarnings(false)
-                ->download($filename);
+                ->setOption('isPhpEnabled', false)
+                ->setOption('isRemoteEnabled', false)
+                ->setWarnings(false);
+
+            $cfg = $report['config'];
+            $showFooter = ! array_key_exists('show_footer', $cfg) || ! empty($cfg['show_footer']);
+            $showPageNumbers = ! array_key_exists('show_page_numbers', $cfg) || ! empty($cfg['show_page_numbers']);
+
+            if ($showFooter && $showPageNumbers) {
+                $dompdf = $pdf->getDomPDF();
+                $dompdf->render();
+                $canvas = $dompdf->getCanvas();
+                $font = $dompdf->getFontMetrics()->getFont('DejaVu Sans', 'normal');
+                $size = 7;
+                $text = 'Halaman {PAGE_NUM} dari {PAGE_COUNT}';
+                $w = $canvas->get_width();
+                $h = $canvas->get_height();
+                $pos = (string) ($cfg['page_number_position'] ?? 'right');
+                $textWidth = $dompdf->getFontMetrics()->getTextWidth('Halaman 99 dari 99', $font, $size);
+                $x = match ($pos) {
+                    'left' => 24.0,
+                    'center' => ($w - $textWidth) / 2,
+                    default => $w - $textWidth - 24.0,
+                };
+                $canvas->page_text($x, $h - 24, $text, $font, $size, [0.4, 0.44, 0.52]);
+
+                return response($dompdf->output(), 200, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Cache-Control' => 'private, no-store, max-age=0',
+                ]);
+            }
+
+            return $pdf->download($filename);
         }
 
         $filename = "laporan-kas-{$report['period']}{$suffix}.xlsx";

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
 
 export interface AreaChartSeries {
     name: string;
@@ -29,7 +29,7 @@ const props = withDefaults(
     },
 );
 
-const uid = `area-${Math.random().toString(36).slice(2, 9)}`;
+const uid = `area-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 const hoveredIndex = ref<number | null>(null);
 
 const SVG_W = 640;

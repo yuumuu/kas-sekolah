@@ -2156,7 +2156,15 @@
       document.getElementById('ledger-empty-state').classList.toggle('hidden', !showEmptyState);
       document.getElementById('toggle-empty-btn').textContent = showEmptyState ? 'Tampilkan Tabel' : 'Empty-State';
       if (showEmptyState) {
-        document.getElementById('ledger-footer-meta').innerHTML = `<span>0 baris</span><span>Paket ikon aktif: <strong>${currentIconPack}</strong></span>`;
+        const metaEl = document.getElementById('ledger-footer-meta');
+        const countSpan = document.createElement('span');
+        countSpan.textContent = '0 baris';
+        const packSpan = document.createElement('span');
+        packSpan.append('Paket ikon aktif: ');
+        const packStrong = document.createElement('strong');
+        packStrong.textContent = currentIconPack;
+        packSpan.appendChild(packStrong);
+        metaEl.replaceChildren(countSpan, packSpan);
         return;
       }
 

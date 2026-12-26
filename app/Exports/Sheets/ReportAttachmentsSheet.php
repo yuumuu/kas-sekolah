@@ -2,6 +2,7 @@
 
 namespace App\Exports\Sheets;
 
+use App\Exports\SpreadsheetSanitizer;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
@@ -40,12 +41,12 @@ class ReportAttachmentsSheet implements FromArray, ShouldAutoSize, WithColumnFor
                 : 'Tanpa berkas';
 
             $rows[] = [
-                (string) $item['reference_no'],
+                SpreadsheetSanitizer::cell((string) $item['reference_no']),
                 (string) $item['trx_date'],
                 $item['type'] === 'in' ? 'Kas Masuk' : 'Kas Keluar',
-                (string) $item['description'],
+                SpreadsheetSanitizer::cell((string) $item['description']),
                 (int) $item['amount'],
-                $fileNames,
+                SpreadsheetSanitizer::cell($fileNames),
             ];
         }
 

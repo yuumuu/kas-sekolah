@@ -53,6 +53,9 @@ PROMPT;
         if ($model === '') {
             $model = 'gemini-2.5-flash';
         }
+        if (preg_match('/^[a-zA-Z0-9._-]+$/', $model) !== 1 || str_contains($model, '..')) {
+            throw new OcrProviderException('Nama model Gemini tidak valid.');
+        }
 
         $timeout = $setting ? $setting->effectiveGeminiTimeout() : min(25, max(5, (int) config('ocr.gemini.timeout', 25)));
         $endpoint = rtrim((string) config('ocr.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta/models'), '/');

@@ -602,25 +602,5 @@
             </table>
         </div>
     @endif
-
-    @if ($showFooter && $showPageNumbers)
-        <script type="text/php">
-            if (isset($pdf)) {
-                $font = $fontMetrics->get_font("DejaVu Sans", "normal");
-                $size = 7;
-                $text = "Halaman {PAGE_NUM} dari {PAGE_COUNT}";
-                $w = $pdf->get_width();
-                $h = $pdf->get_height();
-                $pos = "{{ $cfg['page_number_position'] ?? 'right' }}";
-                $textWidth = $fontMetrics->get_text_width("Halaman 99 dari 99", $font, $size);
-                $x = match ($pos) {
-                    'left' => 24,
-                    'center' => ($w - $textWidth) / 2,
-                    default => $w - $textWidth - 24,
-                };
-                $pdf->page_text($x, $h - 24, $text, $font, $size, [0.4, 0.44, 0.52]);
-            }
-        </script>
-    @endif
 </body>
 </html>

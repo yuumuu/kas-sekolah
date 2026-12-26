@@ -48,7 +48,13 @@ class NotificationController extends Controller
         $service->markAsRead($notification, $request->user());
 
         $redirectTo = $request->input('redirect_to');
-        if (is_string($redirectTo) && str_starts_with($redirectTo, '/') && ! str_starts_with($redirectTo, '//')) {
+        if (
+            is_string($redirectTo)
+            && str_starts_with($redirectTo, '/')
+            && ! str_starts_with($redirectTo, '//')
+            && ! str_contains($redirectTo, '\\')
+            && preg_match('/[\x00-\x1F\x7F]/', $redirectTo) !== 1
+        ) {
             return redirect($redirectTo);
         }
 

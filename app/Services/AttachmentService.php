@@ -370,6 +370,8 @@ class AttachmentService
                 'Content-Type' => $attachment->mime,
                 'Content-Disposition' => "{$disposition}; filename=\"{$safeFilename}\"",
                 'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'none'",
             ],
         );
     }

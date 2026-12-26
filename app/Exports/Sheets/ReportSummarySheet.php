@@ -2,6 +2,7 @@
 
 namespace App\Exports\Sheets;
 
+use App\Exports\SpreadsheetSanitizer;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
@@ -34,11 +35,11 @@ class ReportSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatt
         $sum = $this->report['summary'];
 
         $rows = [
-            [(string) $this->report['school']['name']],
-            [(string) $cfg['title']],
+            [SpreadsheetSanitizer::cell((string) $this->report['school']['name'])],
+            [SpreadsheetSanitizer::cell((string) $cfg['title'])],
             ['Periode', (string) $this->report['period_label'].' ('.$this->report['period'].')'],
-            ['Cakupan Akun', (string) $this->report['account_name']],
-            ['Template', (string) $this->report['template']['name']],
+            ['Cakupan Akun', SpreadsheetSanitizer::cell((string) $this->report['account_name'])],
+            ['Template', SpreadsheetSanitizer::cell((string) $this->report['template']['name'])],
             ['Status Periode', $this->report['is_period_closed'] ? 'Tertutup (Terkunci)' : 'Terbuka'],
             [''],
             ['Ringkasan Kas', 'Nominal (Rp)'],
@@ -53,7 +54,7 @@ class ReportSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatt
             $rows[] = ['Rekap per Akun', 'Tipe', 'Saldo Awal', 'Masuk', 'Keluar', 'Saldo Akhir'];
             foreach ($this->report['account_recap'] as $acc) {
                 $rows[] = [
-                    (string) $acc['name'],
+                    SpreadsheetSanitizer::cell((string) $acc['name']),
                     $acc['type'] === 'bank' ? 'Rekening' : 'Kas Tunai',
                     (int) $acc['opening_balance'],
                     (int) $acc['period_in'],
@@ -68,7 +69,7 @@ class ReportSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatt
             $rows[] = ['Rekap per Kategori', 'Jenis', 'Jumlah Transaksi', 'Total Nominal'];
             foreach ($this->report['category_recap'] as $cat) {
                 $rows[] = [
-                    (string) $cat['category_name'],
+                    SpreadsheetSanitizer::cell((string) $cat['category_name']),
                     $cat['type'] === 'in' ? 'Kas Masuk' : 'Kas Keluar',
                     (int) $cat['count'],
                     (int) $cat['total'],
@@ -81,7 +82,7 @@ class ReportSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatt
             $rows[] = ['Rekap Arus per Sumber Dana (BR-10)', 'Jumlah Transaksi', 'Arus Masuk', 'Arus Keluar', 'Selisih Periode'];
             foreach ($this->report['fund_source_recap'] as $src) {
                 $rows[] = [
-                    (string) $src['fund_source_name'],
+                    SpreadsheetSanitizer::cell((string) $src['fund_source_name']),
                     (int) $src['count'],
                     (int) $src['total_in'],
                     (int) $src['total_out'],
@@ -93,14 +94,14 @@ class ReportSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatt
 
         $rows[] = [''];
         $rows[] = [
-            str_replace("\n", ' ', (string) $this->report['signers']['left_label']),
+            SpreadsheetSanitizer::cell(str_replace("\n", ' ', (string) $this->report['signers']['left_label'])),
             '',
-            str_replace("\n", ' ', (string) $this->report['signers']['right_label']),
+            SpreadsheetSanitizer::cell(str_replace("\n", ' ', (string) $this->report['signers']['right_label'])),
         ];
         $rows[] = [
-            (string) $this->report['signers']['left_name'],
+            SpreadsheetSanitizer::cell((string) $this->report['signers']['left_name']),
             '',
-            (string) $this->report['signers']['right_name'],
+            SpreadsheetSanitizer::cell((string) $this->report['signers']['right_name']),
         ];
 
         return $rows;

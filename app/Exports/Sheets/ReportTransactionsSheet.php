@@ -2,6 +2,7 @@
 
 namespace App\Exports\Sheets;
 
+use App\Exports\SpreadsheetSanitizer;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
@@ -45,7 +46,7 @@ class ReportTransactionsSheet implements FromArray, ShouldAutoSize, WithColumnFo
                 '',
                 '',
                 '',
-                (string) $this->report['account_name'],
+                (string) $this->report['account_name'] !== '' ? SpreadsheetSanitizer::cell((string) $this->report['account_name']) : '',
                 'aktif',
                 0,
                 0,
@@ -56,13 +57,15 @@ class ReportTransactionsSheet implements FromArray, ShouldAutoSize, WithColumnFo
         foreach ($this->report['transactions'] as $trx) {
             $rows[] = [
                 (string) $trx['trx_date'],
-                (string) ($trx['reference_no'] ?: '#'.$trx['id']),
-                (string) $trx['description'],
-                (string) ($trx['counterparty'] ?? ''),
-                (string) ($trx['category']['name'] ?? ''),
-                (string) ($trx['fund_source']['name'] ?? ''),
-                (string) ($trx['account']['name'] ?? ''),
-                $trx['status'] === 'void' ? 'batal ('.$trx['void_reason'].')' : 'aktif',
+                SpreadsheetSanitizer::cell((string) ($trx['reference_no'] ?: '#'.$trx['id'])),
+                SpreadsheetSanitizer::cell((string) $trx['description']),
+                SpreadsheetSanitizer::cell((string) ($trx['counterparty'] ?? '')),
+                SpreadsheetSanitizer::cell((string) ($trx['category']['name'] ?? '')),
+                SpreadsheetSanitizer::cell((string) ($trx['fund_source']['name'] ?? '')),
+                SpreadsheetSanitizer::cell((string) ($trx['account']['name'] ?? '')),
+                $trx['status'] === 'void'
+                    ? SpreadsheetSanitizer::cell('batal ('.$trx['void_reason'].')')
+                    : 'aktif',
                 $trx['type'] === 'in' ? (int) $trx['amount'] : 0,
                 $trx['type'] === 'out' ? (int) $trx['amount'] : 0,
                 $trx['running_balance'] !== null ? (int) $trx['running_balance'] : null,

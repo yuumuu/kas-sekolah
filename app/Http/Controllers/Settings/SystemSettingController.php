@@ -74,7 +74,7 @@ class SystemSettingController extends Controller
             'ocr_confidence_threshold' => ['required', 'numeric', 'min:0.50', 'max:0.99'],
             'gemini_api_key' => ['nullable', 'string', 'max:300'],
             'clear_gemini_api_key' => ['sometimes', 'boolean'],
-            'gemini_model' => ['required', 'string', 'max:80'],
+            'gemini_model' => ['required', 'string', 'max:80', 'regex:/^[a-zA-Z0-9._-]+$/', 'not_regex:/\.\./'],
             'gemini_timeout' => ['required', 'integer', 'min:5', 'max:25'],
             'max_upload_size_mb' => ['required', 'integer', 'min:1', 'max:20'],
             'max_scan_photos' => ['required', 'integer', 'min:1', 'max:5'],
