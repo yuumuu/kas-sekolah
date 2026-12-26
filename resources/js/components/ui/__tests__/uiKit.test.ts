@@ -8,6 +8,7 @@ import {
     AlertDialog,
     ApiKeyGeneratorCard,
     ApprovalBanner,
+    AreaTrendChart,
     AssigneeSelector,
     AuditDiffViewer,
     AvailabilityHeatmap,
@@ -30,6 +31,7 @@ import {
     DatePicker,
     DateRangePicker,
     DocumentStamp,
+    DonutChart,
     Drawer,
     DropdownMenu,
     EditableText,
@@ -39,6 +41,7 @@ import {
     FinancialStatementTable,
     FiscalPeriodSelector,
     GanttTimelineLite,
+    GroupedBarChart,
     GuestCounterPopover,
     Input,
     JournalEntryMatrix,
@@ -75,6 +78,7 @@ import {
     Tooltip,
     TreeView,
     UiAlert,
+    UiProgress,
     UiSelect,
     VariantMatrixSelector,
     WeeklyScheduleGrid,
@@ -1613,5 +1617,70 @@ describe('UI-Kit Dual-Icon Architecture (UiIcon vs StickerIcon)', () => {
 
         const banner = mount(ApprovalBanner, { props: { status: 'pending', sticker: 'audit' } });
         expect(banner.find('[data-sticker-icon]').exists()).toBe(true);
+    });
+});
+
+describe('UI-Kit Progress & Charts', () => {
+    it('UiProgress menampilkan angka aktual >100% saat showActualValue aktif sambil membatasi lebar bar 100%', () => {
+        const wrapper = mount(UiProgress, {
+            props: { value: 125.4, variant: 'danger', showActualValue: true, maxDecimals: 1 },
+        });
+        expect(wrapper.text()).toContain('125,4%');
+        const bar = wrapper.find('[role="progressbar"] > div');
+        expect(bar.attributes('style')).toContain('width: 100%');
+    });
+
+    it('DonutChart merender segmen dan legenda serta empty state', async () => {
+        const empty = mount(DonutChart, { props: { items: [], emptyText: 'Data kosong' } });
+        expect(empty.text()).toContain('Data kosong');
+
+        const chart = mount(DonutChart, {
+            props: {
+                items: [
+                    { label: 'ATK', value: 300 },
+                    { label: 'Listrik', value: 700 },
+                ],
+                centerLabel: 'Total',
+            },
+        });
+        expect(chart.text()).toContain('ATK');
+        expect(chart.text()).toContain('30%');
+        expect(chart.text()).toContain('70%');
+
+        await chart.findAll('button')[0].trigger('mouseenter');
+        expect(chart.text()).toContain('30% dari total');
+    });
+
+    it('AreaTrendChart merender garis tren dan empty state', () => {
+        const empty = mount(AreaTrendChart, { props: { labels: [], series: [], emptyText: 'Belum ada tren' } });
+        expect(empty.text()).toContain('Belum ada tren');
+
+        const chart = mount(AreaTrendChart, {
+            props: {
+                labels: ['01 Des', '02 Des', '03 Des'],
+                series: [{ name: 'Saldo', data: [1000, 1500, 1200] }],
+            },
+        });
+        expect(chart.find('svg').exists()).toBe(true);
+        expect(chart.text()).toContain('01 Des');
+    });
+
+    it('GroupedBarChart merender batang perbandingan dan empty state', () => {
+        const empty = mount(GroupedBarChart, { props: { categories: [], series: [], emptyText: 'Tidak ada batang' } });
+        expect(empty.text()).toContain('Tidak ada batang');
+
+        const chart = mount(GroupedBarChart, {
+            props: {
+                categories: ['Okt', 'Nov'],
+                series: [
+                    { name: 'Masuk', data: [500, 700] },
+                    { name: 'Keluar', data: [300, 400] },
+                ],
+                showNetDiff: true,
+            },
+        });
+        expect(chart.text()).toContain('Okt');
+        expect(chart.text()).toContain('Masuk');
+        expect(chart.text()).toContain('Keluar');
     });
 });

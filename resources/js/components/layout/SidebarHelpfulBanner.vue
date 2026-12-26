@@ -1,24 +1,31 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Keyboard, Quote, RefreshCw, ScanLine, ShieldCheck, Sparkles, X } from 'lucide-vue-next';
-import { computed, onMounted, ref } from 'vue';
+import { Keyboard, Presentation, Quote, RefreshCw, ScanLine, ShieldCheck, Sparkles, X } from 'lucide-vue-next';
+import { computed, onMounted, ref, watch } from 'vue';
 
-const props = defineProps<{
-    isBendahara: boolean;
-    ocrEnabled: boolean;
-}>();
+const props = withDefaults(
+    defineProps<{
+        isBendahara: boolean;
+        ocrEnabled: boolean;
+        loginNonce?: string;
+    }>(),
+    {
+        loginNonce: '',
+    },
+);
 
 const emit = defineEmits<{
     (e: 'open-command'): void;
 }>();
 
-const DISMISS_KEY = 'kas_sidebar_banner_dismissed';
+const DISMISS_KEY = 'kas_sidebar_banner_dismissed_nonce';
+const LEGACY_DISMISS_KEY = 'kas_sidebar_banner_dismissed';
 
 interface BannerItem {
     id: string;
     badge: string;
     text: string;
-    icon: 'ocr' | 'command' | 'quote' | 'shortcut' | 'reader';
+    icon: 'ocr' | 'command' | 'quote' | 'shortcut' | 'reader' | 'presentation';
     actionLabel?: string;
     href?: string;
     actionType?: 'command';
@@ -34,9 +41,17 @@ const items = computed<BannerItem[]>(() => {
                 icon: 'reader',
             },
             {
+                id: 'reader-presentation',
+                badge: 'Presentasi',
+                text: 'Mau paparkan kondisi kas ke kepala sekolah atau komite? Buka mode slide presentasi interaktif.',
+                icon: 'presentation',
+                actionLabel: 'Buka Presentasi',
+                href: '/presentasi',
+            },
+            {
                 id: 'reader-cmd',
                 badge: 'Tips Cepat',
-                text: 'Tekan Ctrl+K untuk langsung menuju Laporan Bulanan atau Audit Log.',
+                text: 'Tekan Ctrl+K untuk langsung menuju Laporan Bulanan atau Riwayat Aktivitas.',
                 icon: 'command',
                 actionLabel: 'Buka Pencarian',
                 actionType: 'command',
@@ -60,6 +75,14 @@ const items = computed<BannerItem[]>(() => {
             icon: 'ocr',
             actionLabel: 'Pindai Kuitansi',
             href: '/scans/create',
+        },
+        {
+            id: 'presentation-deck',
+            badge: 'Presentasi',
+            text: 'Mau paparkan kondisi kas ke kepala sekolah atau komite? Buka mode slide presentasi interaktif.',
+            icon: 'presentation',
+            actionLabel: 'Buka Presentasi',
+            href: '/presentasi',
         },
         {
             id: 'tip-command',
@@ -99,6 +122,31 @@ const currentBanner = computed<BannerItem | null>(() => {
     return list[activeIndex.value % list.length];
 });
 
+function currentNonceValue(): string {
+    return props.loginNonce || '1';
+}
+
+function randomizeBanner() {
+    if (items.value.length > 1) {
+        activeIndex.value = Math.floor(Math.random() * items.value.length);
+    }
+}
+
+function syncBannerVisibility() {
+    try {
+        window.sessionStorage.removeItem(LEGACY_DISMISS_KEY);
+        if (window.sessionStorage.getItem(DISMISS_KEY) === currentNonceValue()) {
+            dismissed.value = true;
+            return;
+        }
+    } catch {
+        // Abaikan error storage.
+    }
+
+    dismissed.value = false;
+    randomizeBanner();
+}
+
 function shuffleBanner() {
     const list = items.value;
     if (list.length <= 1) return;
@@ -112,7 +160,7 @@ function shuffleBanner() {
 function dismissBanner() {
     dismissed.value = true;
     try {
-        window.sessionStorage.setItem(DISMISS_KEY, '1');
+        window.sessionStorage.setItem(DISMISS_KEY, currentNonceValue());
     } catch {
         // Abaikan jika sessionStorage dibatasi.
     }
@@ -123,23 +171,12 @@ function iconFor(type: BannerItem['icon']) {
     if (type === 'command') return Sparkles;
     if (type === 'shortcut') return Keyboard;
     if (type === 'reader') return ShieldCheck;
+    if (type === 'presentation') return Presentation;
     return Quote;
 }
 
-onMounted(() => {
-    try {
-        if (window.sessionStorage.getItem(DISMISS_KEY) === '1') {
-            dismissed.value = true;
-            return;
-        }
-    } catch {
-        // Abaikan error storage.
-    }
-
-    if (items.value.length > 1) {
-        activeIndex.value = Math.floor(Math.random() * items.value.length);
-    }
-});
+onMounted(syncBannerVisibility);
+watch(() => props.loginNonce, syncBannerVisibility);
 </script>
 
 <template>

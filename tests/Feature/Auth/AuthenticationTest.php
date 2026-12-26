@@ -27,7 +27,20 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
+        $firstNonce = session('login_nonce');
+        $this->assertNotEmpty($firstNonce);
         $response->assertRedirect(route('dashboard', absolute: false));
+
+        $this->post('/logout');
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $secondNonce = session('login_nonce');
+        $this->assertNotEmpty($secondNonce);
+        $this->assertNotSame($firstNonce, $secondNonce);
     }
 
     public function test_users_can_not_authenticate_with_invalid_password()

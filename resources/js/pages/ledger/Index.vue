@@ -2,11 +2,14 @@
 import PeriodAccountFilterBar from '@/components/ledger/PeriodAccountFilterBar.vue';
 import {
     AccountingNumber,
+    AreaTrendChart,
     Badge,
     Button,
     CurrencyInput,
+    DonutChart,
     Input,
     Tag,
+    Tooltip,
     UiAlert,
     UiEmptyState,
     UiSelect,
@@ -14,9 +17,9 @@ import {
 import { useTableDensity } from '@/composables/useTableDensity';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, CategoryOption, FundSourceOption, LedgerRow, SharedData } from '@/types';
-import { formatDateId, formatPeriodLabel, formatRupiah } from '@/utils/format';
+import { formatDateId, formatPeriodLabel, formatRupiah, formatRupiahCompact } from '@/utils/format';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowLeftRight, Filter, Paperclip, Plus, RotateCcw, Search } from 'lucide-vue-next';
+import { ArrowLeftRight, BarChart3, Filter, Paperclip, Plus, RotateCcw, Search } from 'lucide-vue-next';
 import { computed, reactive, ref, watch } from 'vue';
 
 interface LedgerFilters {
@@ -56,8 +59,53 @@ const props = defineProps<{
 }>();
 
 const page = usePage<SharedData>();
-const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara');
+const isBendahara = computed(() => page.props.auth.user?.role === 'bendahara' || page.props.auth.user?.role === 'admin');
 const { density } = useTableDensity();
+const showVisualPanel = ref(props.ledger.rows.length > 0);
+
+const balanceTrend = computed(() => {
+    const labels: string[] = ['Awal'];
+    const data: number[] = [props.ledger.opening_balance];
+    const dailyMap = new Map<string, number>();
+
+    for (const row of props.ledger.rows) {
+        if (row.running_balance === null || row.running_balance === undefined) continue;
+        dailyMap.set(row.trx_date, row.running_balance);
+    }
+
+    const sortedDates = Array.from(dailyMap.keys()).sort();
+    for (const iso of sortedDates) {
+        labels.push(formatDateId(iso).replace(/\s\d{4}$/, ''));
+        data.push(dailyMap.get(iso) ?? props.ledger.opening_balance);
+    }
+
+    return {
+        labels,
+        series: [{ name: 'Saldo Berjalan', data, color: '#266df0', fill: true }],
+    };
+});
+
+const categoryComposition = computed(() => {
+    const targetType = props.mode === 'in' ? 'in' : 'out';
+    const map = new Map<string, { total: number; count: number }>();
+
+    for (const row of props.ledger.rows) {
+        if (row.status !== 'posted' || row.is_transfer) continue;
+        if (row.type !== targetType) continue;
+        const name = row.category?.name ?? 'Lainnya';
+        const prev = map.get(name) ?? { total: 0, count: 0 };
+        map.set(name, { total: prev.total + row.amount, count: prev.count + 1 });
+    }
+
+    return Array.from(map.entries())
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 6)
+        .map(([label, meta]) => ({
+            label,
+            value: meta.total,
+            sublabel: `${meta.count} transaksi`,
+        }));
+});
 
 const pageMeta = computed(() => {
     if (props.mode === 'in') return { title: 'Kas Masuk', icon: 'cash-in' as const, path: '/kas-masuk' };
@@ -278,6 +326,19 @@ function resetAdvancedFilters() {
             </div>
 
             <div class="flex items-center gap-2">
+                <Tooltip :text="showVisualPanel ? 'Sembunyikan grafik ringkasan' : 'Tampilkan grafik ringkasan'">
+                    <Button
+                        type="button"
+                        :variant="showVisualPanel ? 'secondary' : 'ghost'"
+                        size="icon"
+                        class="!h-8 !w-8"
+                        :aria-label="showVisualPanel ? 'Sembunyikan grafik ringkasan' : 'Tampilkan grafik ringkasan'"
+                        :aria-pressed="showVisualPanel"
+                        @click="showVisualPanel = !showVisualPanel"
+                    >
+                        <BarChart3 class="w-4 h-4" aria-hidden="true" />
+                    </Button>
+                </Tooltip>
                 <Link v-if="isBendahara" href="/transfers/create">
                     <Button variant="secondary" size="sm">
                         <template #icon-left>
@@ -470,6 +531,47 @@ function resetAdvancedFilters() {
                 </div>
             </div>
         </div>
+
+        <!-- Panel Visualisasi Ringkas (Dapat Dilipat) -->
+        <section
+            v-if="showVisualPanel"
+            class="px-4 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-surface)]"
+        >
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="lg:col-span-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-2">
+                    <div>
+                        <h2 class="text-[13px] font-semibold text-[var(--text-primary)]">Pergerakan Saldo Berjalan</h2>
+                        <p class="text-[11px] text-[var(--text-muted)]">Saldo akhir harian sepanjang {{ formatPeriodLabel(ledger.period) }}.</p>
+                    </div>
+                    <AreaTrendChart
+                        :labels="balanceTrend.labels"
+                        :series="balanceTrend.series"
+                        :height="175"
+                        :format-value="formatRupiah"
+                        :format-axis="formatRupiahCompact"
+                        :show-legend="false"
+                        empty-text="Belum ada pergerakan saldo pada periode ini."
+                    />
+                </div>
+
+                <div class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-2">
+                    <div>
+                        <h2 class="text-[13px] font-semibold text-[var(--text-primary)]">
+                            {{ mode === 'in' ? 'Komposisi Kas Masuk' : 'Komposisi Kas Keluar' }}
+                        </h2>
+                        <p class="text-[11px] text-[var(--text-muted)]">Berdasarkan transaksi aktif (tanpa transfer).</p>
+                    </div>
+                    <DonutChart
+                        :items="categoryComposition"
+                        :center-label="mode === 'in' ? 'Masuk' : 'Keluar'"
+                        :format-value="formatRupiah"
+                        :size="140"
+                        :thickness="20"
+                        empty-text="Belum ada data kategori pada tampilan ini."
+                    />
+                </div>
+            </div>
+        </section>
 
         <!-- Catatan saat tab Kas Masuk / Kas Keluar atau filter lanjutan aktif -->
         <div

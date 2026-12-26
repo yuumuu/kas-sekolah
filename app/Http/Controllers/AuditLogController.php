@@ -67,11 +67,71 @@ class AuditLogController extends Controller
             ]);
         $actions = AuditLog::query()->select('action')->distinct()->orderBy('action')->pluck('action');
 
+        // Agregasi tren 14 hari terakhir dan komposisi jenis aktivitas di PHP (portabel MySQL 8 / MariaDB).
+        $todayJkt = CarbonImmutable::now('Asia/Jakarta')->endOfDay();
+        $start14Days = $todayJkt->subDays(13)->startOfDay();
+        $dailyBuckets = [];
+        for ($i = 0; $i < 14; $i++) {
+            $day = $start14Days->addDays($i);
+            $key = $day->format('Y-m-d');
+            $dailyBuckets[$key] = [
+                'date' => $key,
+                'label' => $day->locale('id')->translatedFormat('d M'),
+                'count' => 0,
+            ];
+        }
+
+        $recentLogs = AuditLog::query()
+            ->where('created_at', '>=', $start14Days)
+            ->get(['action', 'created_at']);
+
+        foreach ($recentLogs as $row) {
+            if ($row->created_at === null) {
+                continue;
+            }
+            $dayKey = $row->created_at->setTimezone('Asia/Jakarta')->format('Y-m-d');
+            if (isset($dailyBuckets[$dayKey])) {
+                $dailyBuckets[$dayKey]['count']++;
+            }
+        }
+
+        $breakdownCounts = [
+            'create' => 0,
+            'update' => 0,
+            'delete_void' => 0,
+            'other' => 0,
+        ];
+
+        $allActions = AuditLog::query()->pluck('action');
+        foreach ($allActions as $rawAction) {
+            $lower = strtolower((string) $rawAction);
+            if (str_contains($lower, 'void') || str_contains($lower, 'delete') || str_contains($lower, 'destroy') || str_contains($lower, 'discard')) {
+                $breakdownCounts['delete_void']++;
+            } elseif (str_contains($lower, 'create') || str_contains($lower, 'store') || str_contains($lower, 'confirm') || str_contains($lower, 'upload')) {
+                $breakdownCounts['create']++;
+            } elseif (str_contains($lower, 'update') || str_contains($lower, 'edit') || str_contains($lower, 'toggle') || str_contains($lower, 'set_default')) {
+                $breakdownCounts['update']++;
+            } else {
+                $breakdownCounts['other']++;
+            }
+        }
+
+        $actionBreakdown = [
+            ['label' => 'Tambah Data', 'value' => $breakdownCounts['create'], 'color' => '#10b981'],
+            ['label' => 'Perubahan Data', 'value' => $breakdownCounts['update'], 'color' => '#266df0'],
+            ['label' => 'Batal / Hapus', 'value' => $breakdownCounts['delete_void'], 'color' => '#f43f5e'],
+            ['label' => 'Periode & Lainnya', 'value' => $breakdownCounts['other'], 'color' => '#f59e0b'],
+        ];
+
         return Inertia::render('audit/Index', [
             'logs' => $logs,
             'users' => $users,
             'entityTypes' => $entityTypes,
             'actions' => $actions,
+            'analytics' => [
+                'daily_activity' => array_values($dailyBuckets),
+                'action_breakdown' => $actionBreakdown,
+            ],
             'filters' => [
                 'user_id' => $userId,
                 'entity_type' => $entityType,

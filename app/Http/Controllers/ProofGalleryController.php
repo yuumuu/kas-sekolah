@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Enums\TransactionStatus;
 use App\Models\Account;
+use App\Models\AppSetting;
 use App\Models\Attachment;
 use App\Models\Transaction;
 use App\Services\LedgerService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -57,6 +59,49 @@ class ProofGalleryController extends Controller
             ->whereIn('transaction_id', (clone $baseQuery)->select('id'))
             ->count();
 
+        $imageFilesCount = Attachment::query()
+            ->whereIn('transaction_id', (clone $baseQuery)->select('id'))
+            ->where('mime', 'like', 'image/%')
+            ->count();
+        $pdfFilesCount = max(0, $totalFilesCount - $imageFilesCount);
+
+        $inTransactionsCount = (clone $baseQuery)->where('type', 'in')->count();
+        $outTransactionsCount = (clone $baseQuery)->where('type', 'out')->count();
+
+        // Scope transaksi posted (dengan atau tanpa lampiran) untuk metrik kelengkapan bukti.
+        $allPostedQuery = Transaction::query()
+            ->where('status', TransactionStatus::Posted->value);
+
+        if (! $isAllPeriods) {
+            $bounds = $ledgerService->getPeriodBounds($period);
+            $allPostedQuery->whereBetween('trx_date', [$bounds['start'], $bounds['end']]);
+        }
+        if ($accountId !== null) {
+            $allPostedQuery->where('account_id', $accountId);
+        }
+        if ($type !== '') {
+            $allPostedQuery->where('type', $type);
+        }
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $allPostedQuery->where(function ($q) use ($like): void {
+                $q->where('description', 'like', $like)
+                    ->orWhere('reference_no', 'like', $like)
+                    ->orWhere('counterparty', 'like', $like);
+            });
+        }
+
+        $totalPostedTransactions = (clone $allPostedQuery)->count();
+        $threshold = Schema::hasTable('app_settings')
+            ? (int) (AppSetting::query()->value('receipt_required_threshold') ?? 100000)
+            : 100000;
+        $aboveThresholdTotal = $threshold > 0
+            ? (clone $allPostedQuery)->where('amount', '>=', $threshold)->count()
+            : 0;
+        $aboveThresholdCovered = $threshold > 0
+            ? (clone $allPostedQuery)->where('amount', '>=', $threshold)->whereHas('attachments')->count()
+            : 0;
+
         $paginator = $baseQuery
             ->with([
                 'attachments:id,transaction_id,original_name,mime,size,sort_order',
@@ -104,12 +149,25 @@ class ProofGalleryController extends Controller
                 'is_active' => $a->is_active,
             ]);
 
+        $coveragePct = $totalPostedTransactions > 0
+            ? round(($paginator->total() / $totalPostedTransactions) * 100, 1)
+            : 0.0;
+
         return Inertia::render('gallery/Index', [
             'items' => $paginator,
             'accounts' => $accounts,
             'stats' => [
                 'transactions_count' => $paginator->total(),
                 'files_count' => $totalFilesCount,
+                'image_files_count' => $imageFilesCount,
+                'pdf_files_count' => $pdfFilesCount,
+                'in_transactions_count' => $inTransactionsCount,
+                'out_transactions_count' => $outTransactionsCount,
+                'total_posted_transactions' => $totalPostedTransactions,
+                'coverage_pct' => $coveragePct,
+                'receipt_required_threshold' => $threshold,
+                'above_threshold_total' => $aboveThresholdTotal,
+                'above_threshold_covered' => $aboveThresholdCovered,
             ],
             'filters' => [
                 'period' => $period,

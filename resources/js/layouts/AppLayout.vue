@@ -39,6 +39,7 @@ import {
     PanelLeftOpen,
     PiggyBank,
     PlusCircle,
+    Presentation,
     ScanLine,
     Search,
     Settings,
@@ -154,6 +155,7 @@ const mainNavItems = computed<NavEntry[]>(() => {
         { label: 'Galeri Bukti', href: '/galeri-bukti', prefix: '/galeri-bukti', icon: 'empty-folder', shortcut: 'G' },
         { label: 'Laporan Bulanan', href: '/laporan/bulanan', prefix: '/laporan', icon: 'report', shortcut: 'L' },
         { label: 'Riwayat Aktivitas', href: '/audit-log', prefix: '/audit-log', icon: 'audit', shortcut: 'A' },
+        { label: 'Presentasi', href: '/presentasi', prefix: '/presentasi', icon: 'report', shortcut: 'V' },
     ];
     if (isBendahara.value) {
         base.push({ label: 'Pindai Kuitansi', href: '/scans/create', prefix: '/scans', icon: 'scan', shortcut: 'P' });
@@ -192,6 +194,7 @@ const commandItems = computed<CommandItem[]>(() => {
         { id: 'nav-report', label: 'Laporan Bulanan', group: 'Navigasi', icon: FileSpreadsheet, shortcut: ['G', 'L'], href: '/laporan/bulanan' },
         { id: 'nav-notifications', label: 'Notifikasi', group: 'Navigasi', icon: Bell, href: '/notifikasi' },
         { id: 'nav-audit', label: 'Riwayat Aktivitas', group: 'Navigasi', icon: ShieldCheck, shortcut: ['G', 'A'], href: '/audit-log' },
+        { id: 'nav-presentation', label: 'Slide Presentasi Sistem', group: 'Navigasi', icon: Presentation, shortcut: ['G', 'V'], href: '/presentasi', keywords: ['slide', 'deck', 'paparan', 'komite'] },
         { id: 'nav-profile', label: 'Profil & Preferensi Saya', group: 'Akun Saya', icon: UserIcon, href: '/profil' },
         { id: 'nav-prefs', label: 'Preferensi Tema & Ikon', group: 'Akun Saya', icon: SlidersHorizontal, href: '/profil?tab=preferences' },
     ];
@@ -246,6 +249,12 @@ function isActiveUrl(prefix: string): boolean {
 }
 
 function logout() {
+    try {
+        window.sessionStorage.removeItem('kas_sidebar_banner_dismissed');
+        window.sessionStorage.removeItem('kas_sidebar_banner_dismissed_nonce');
+    } catch {
+        // Abaikan error sessionStorage.
+    }
     router.post(route('logout'));
 }
 
@@ -310,6 +319,7 @@ function onKeydown(event: KeyboardEvent) {
         else if (key === 'n') router.visit('/anggaran');
         else if (key === 'l') router.visit('/laporan/bulanan');
         else if (key === 'a') router.visit('/audit-log');
+        else if (key === 'v') router.visit('/presentasi');
         else if (key === 'p' && isBendahara.value) router.visit('/scans/create');
         else if (key === 's' && isBendahara.value) router.visit('/pengaturan/profil');
         return;
@@ -550,6 +560,7 @@ onBeforeUnmount(() => {
                     v-if="!isCollapsed"
                     :is-bendahara="isBendahara"
                     :ocr-enabled="ocrEnabled"
+                    :login-nonce="page.props.auth?.login_nonce ?? ''"
                     @open-command="commandOpen = true"
                 />
 
@@ -565,7 +576,7 @@ onBeforeUnmount(() => {
                                 {{ user?.name }}
                             </div>
                             <div class="text-[11px] text-[var(--text-muted)]">
-                                {{ isBendahara ? 'Bendahara' : 'Pembaca' }}
+                                {{ user?.role === 'admin' ? 'Admin Sistem' : user?.role === 'bendahara' ? 'Bendahara' : 'Pembaca' }}
                             </div>
                         </div>
                     </Link>

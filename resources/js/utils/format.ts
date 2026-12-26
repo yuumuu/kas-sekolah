@@ -33,6 +33,22 @@ export function formatRupiah(amount: number): string {
     return rupiahFormatter.format(safe).replace(/\s+/g, '');
 }
 
+export function formatRupiahCompact(amount: number): string {
+    const safe = Number.isFinite(amount) ? amount : 0;
+    const abs = Math.abs(safe);
+    const sign = safe < 0 ? '-' : '';
+    const fmt = (val: number) =>
+        val.toLocaleString('id-ID', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: val >= 10 ? 0 : 1,
+        });
+
+    if (abs >= 1_000_000_000) return `${sign}Rp${fmt(abs / 1_000_000_000)} M`;
+    if (abs >= 1_000_000) return `${sign}Rp${fmt(abs / 1_000_000)} jt`;
+    if (abs >= 1_000) return `${sign}Rp${fmt(abs / 1_000)} rb`;
+    return `${sign}Rp${Math.round(abs)}`;
+}
+
 export function formatDateId(isoDate: string | null | undefined, style: 'short' | 'long' = 'short'): string {
     if (!isoDate) return '—';
     const normalized = isoDate.length === 10 ? `${isoDate}T00:00:00+07:00` : isoDate;

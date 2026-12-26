@@ -4,18 +4,20 @@ import {
     AccountingNumber,
     Badge,
     Button,
+    DonutChart,
     FiscalPeriodSelector,
     Input,
     Modal,
     Tooltip,
     UiEmptyState,
     UiPagination,
+    UiProgress,
     UiSelect,
     type FiscalPeriodValue,
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, AttachmentItem } from '@/types';
-import { formatDateId } from '@/utils/format';
+import { formatDateId, formatRupiah } from '@/utils/format';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ExternalLink, FileText, Layers, RotateCcw, Search } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -46,6 +48,15 @@ const props = defineProps<{
     stats: {
         transactions_count: number;
         files_count: number;
+        image_files_count?: number;
+        pdf_files_count?: number;
+        in_transactions_count?: number;
+        out_transactions_count?: number;
+        total_posted_transactions?: number;
+        coverage_pct?: number;
+        receipt_required_threshold?: number;
+        above_threshold_total?: number;
+        above_threshold_covered?: number;
     };
     filters: {
         period: string;
@@ -125,6 +136,18 @@ function resetFilters() {
 function coverAttachment(item: GalleryItem): AttachmentItem | null {
     return item.attachments.find((a) => a.mime.startsWith('image/')) ?? item.attachments[0] ?? null;
 }
+
+const fileTypeDonutItems = computed(() => [
+    { label: 'Foto Kuitansi', value: props.stats.image_files_count ?? 0, color: '#266df0' },
+    { label: 'Dokumen PDF', value: props.stats.pdf_files_count ?? 0, color: '#f59e0b' },
+]);
+
+const thresholdCompliancePct = computed(() => {
+    const total = props.stats.above_threshold_total ?? 0;
+    const covered = props.stats.above_threshold_covered ?? 0;
+    if (total <= 0) return 100;
+    return Math.round((covered / total) * 1000) / 10;
+});
 
 const previewImageAttachments = computed(() =>
     previewItem.value ? previewItem.value.attachments.filter((a) => a.mime.startsWith('image/')) : [],
@@ -210,6 +233,64 @@ const previewPdfAttachments = computed(() =>
                 <strong class="text-[var(--text-primary)]">{{ stats.files_count }}</strong> berkas bukti
             </div>
         </form>
+
+        <!-- Ringkasan Visual Kelengkapan Bukti -->
+        <section
+            v-if="(stats.total_posted_transactions ?? 0) > 0 || stats.files_count > 0"
+            class="px-4 md:px-5 pt-4 bg-[var(--bg-canvas)]"
+        >
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+                <div class="lg:col-span-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 flex flex-col justify-center gap-3.5">
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                            <span class="font-semibold text-[var(--text-primary)]">Kelengkapan Bukti Transaksi</span>
+                            <span class="font-sans tabular-nums text-[var(--text-secondary)]">
+                                {{ stats.transactions_count }} dari {{ stats.total_posted_transactions ?? stats.transactions_count }} transaksi berlampiran
+                            </span>
+                        </div>
+                        <UiProgress
+                            :value="stats.coverage_pct ?? 0"
+                            label="Persentase berlampiran"
+                            show-actual-value
+                            :max-decimals="1"
+                            :variant="(stats.coverage_pct ?? 0) >= 80 ? 'success' : (stats.coverage_pct ?? 0) >= 50 ? 'warning' : 'danger'"
+                        />
+                    </div>
+
+                    <div
+                        v-if="(stats.receipt_required_threshold ?? 0) > 0"
+                        class="pt-3 border-t border-[var(--border-subtle)] space-y-1.5"
+                    >
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                            <span class="font-medium text-[var(--text-secondary)]">
+                                Kepatuhan Bukti Wajib (≥ {{ formatRupiah(stats.receipt_required_threshold ?? 0) }})
+                            </span>
+                            <span class="font-sans tabular-nums text-[var(--text-secondary)]">
+                                {{ stats.above_threshold_covered ?? 0 }} / {{ stats.above_threshold_total ?? 0 }} transaksi lengkap
+                            </span>
+                        </div>
+                        <UiProgress
+                            :value="thresholdCompliancePct"
+                            label="Kepatuhan ambang wajib"
+                            show-actual-value
+                            :max-decimals="1"
+                            :variant="thresholdCompliancePct >= 90 ? 'success' : thresholdCompliancePct >= 70 ? 'warning' : 'danger'"
+                        />
+                    </div>
+                </div>
+
+                <div class="rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 space-y-2">
+                    <div class="text-[12.5px] font-semibold text-[var(--text-primary)]">Komposisi Berkas Bukti</div>
+                    <DonutChart
+                        :items="fileTypeDonutItems"
+                        center-label="Total Berkas"
+                        :size="120"
+                        :thickness="18"
+                        empty-text="Belum ada berkas bukti."
+                    />
+                </div>
+            </div>
+        </section>
 
         <!-- Grid Galeri Bukti dengan Efek Stack -->
         <div class="flex-1 p-4 md:p-5 bg-[var(--bg-canvas)]">

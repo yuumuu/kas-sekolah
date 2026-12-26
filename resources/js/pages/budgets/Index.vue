@@ -7,7 +7,9 @@ import {
     Card,
     CurrencyInput,
     DataTable,
+    DonutChart,
     FiscalPeriodSelector,
+    GroupedBarChart,
     Input,
     Modal,
     StatCard,
@@ -21,7 +23,7 @@ import {
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BudgetPeriodType, BudgetRow, BudgetSummary, CategoryOption, SharedData } from '@/types';
-import { formatRupiah } from '@/utils/format';
+import { formatRupiah, formatRupiahCompact } from '@/utils/format';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -62,6 +64,24 @@ const columns = computed<DataTableColumn[]>(() => {
 
 const tableRows = computed(() => props.summary.rows as unknown as Record<string, unknown>[]);
 const asBudgetRow = (row: Record<string, unknown>) => row as unknown as BudgetRow;
+
+const budgetBarCategories = computed(() =>
+    props.summary.rows.map((item) => item.category_name),
+);
+const budgetBarSeries = computed(() => [
+    { name: 'Pagu Anggaran', data: props.summary.rows.map((item) => item.budget_amount), color: '#266df0' },
+    { name: 'Realisasi', data: props.summary.rows.map((item) => item.realized_amount), color: '#f43f5e' },
+]);
+const realizedDonutItems = computed(() =>
+    props.summary.rows
+        .filter((item) => item.realized_amount > 0)
+        .map((item) => ({
+            label: item.category_name,
+            value: item.realized_amount,
+            sublabel: `${item.usage_pct}% dari pagu`,
+        })),
+);
+const exceededItems = computed(() => props.summary.rows.filter((item) => item.usage_pct > 100));
 
 const fiscalValue = computed<FiscalPeriodValue>(() => {
     if (props.filters.period_type === 'monthly') {
@@ -256,43 +276,54 @@ function confirmDelete() {
                 />
             </div>
 
-            <!-- Grafik Perbandingan Anggaran vs Realisasi per Kategori -->
-            <section
-                v-if="summary.rows.length > 0"
-                class="border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] p-4 space-y-3"
-            >
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-[13.5px] font-semibold text-[var(--text-primary)]">Perbandingan Anggaran &amp; Realisasi</h2>
-                        <p class="text-[11.5px] text-[var(--text-muted)]">Garis penuh menunjukkan 100% pagu anggaran yang ditetapkan.</p>
+            <!-- Visualisasi Anggaran vs Realisasi & Distribusi -->
+            <div v-if="summary.rows.length > 0" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <section class="lg:col-span-2 border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-[13.5px] font-semibold text-[var(--text-primary)]">Perbandingan Pagu vs Realisasi</h2>
+                            <p class="text-[11.5px] text-[var(--text-muted)]">Arahkan kursor ke batang untuk melihat nominal pagu, realisasi, dan sisa pagu.</p>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-3 text-[11px] text-[var(--text-secondary)]">
-                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500" />Aman (&lt;80%)</span>
-                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500" />Mendekati (80–99%)</span>
-                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500" />Melebihi (≥100%)</span>
-                    </div>
-                </div>
 
-                <div class="space-y-2.5">
-                    <div v-for="item in summary.rows" :key="item.id" class="space-y-1">
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-                            <span class="font-medium text-[var(--text-primary)] truncate">{{ item.category_name }}</span>
-                            <span class="font-sans tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
-                                <strong class="text-[var(--text-primary)]">{{ formatRupiah(item.realized_amount) }}</strong>
-                                / {{ formatRupiah(item.budget_amount) }}
-                                · <span :class="item.usage_pct >= 100 ? 'text-[var(--danger-fg)] font-semibold' : item.usage_pct >= 80 ? 'text-[var(--warn-fg)] font-semibold' : ''">{{ item.usage_pct }}%</span>
-                            </span>
-                        </div>
-                        <div class="h-2.5 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
-                            <div
-                                class="h-full rounded-full transition-all"
-                                :class="item.status === 'exceeded' ? 'bg-rose-500' : item.status === 'warning' ? 'bg-amber-500' : 'bg-emerald-500'"
-                                :style="{ width: `${Math.min(100, Math.max(item.realized_amount > 0 ? 2 : 0, item.usage_pct))}%` }"
-                            />
-                        </div>
+                    <GroupedBarChart
+                        :categories="budgetBarCategories"
+                        :series="budgetBarSeries"
+                        :height="210"
+                        :format-value="formatRupiah"
+                        :format-axis="formatRupiahCompact"
+                        show-net-diff
+                        empty-text="Belum ada kategori anggaran pada periode ini."
+                    />
+
+                    <div v-if="exceededItems.length > 0" class="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--danger-fg)]">
+                        <span class="font-medium">Melebihi 100%:</span>
+                        <span
+                            v-for="item in exceededItems"
+                            :key="`over-${item.id}`"
+                            class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2 py-0.5 font-sans tabular-nums"
+                        >
+                            {{ item.category_name }}: <strong>{{ item.usage_pct }}%</strong>
+                        </span>
                     </div>
-                </div>
-            </section>
+                </section>
+
+                <section class="border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] p-4 space-y-3">
+                    <div>
+                        <h2 class="text-[13.5px] font-semibold text-[var(--text-primary)]">Distribusi Realisasi</h2>
+                        <p class="text-[11.5px] text-[var(--text-muted)]">Porsi pengeluaran aktual tiap kategori berpagu.</p>
+                    </div>
+
+                    <DonutChart
+                        :items="realizedDonutItems"
+                        center-label="Realisasi"
+                        :format-value="formatRupiah"
+                        :size="152"
+                        :thickness="20"
+                        empty-text="Belum ada realisasi anggaran pada periode ini."
+                    />
+                </section>
+            </div>
 
             <!-- Tabel Anggaran vs Realisasi -->
             <DataTable
@@ -348,6 +379,8 @@ function confirmDelete() {
                         <UiProgress
                             :value="asBudgetRow(row).usage_pct"
                             :variant="statusMeta(asBudgetRow(row).status).progress"
+                            show-actual-value
+                            :max-decimals="1"
                         />
                     </div>
                 </template>

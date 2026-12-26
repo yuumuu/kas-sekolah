@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OcrScanController;
+use App\Http\Controllers\PresentationController;
 use App\Http\Controllers\ProofGalleryController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
@@ -53,6 +54,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('laporan/bulanan/export', [ReportController::class, 'export'])->name('reports.monthly.export');
 
     Route::get('galeri-bukti', [ProofGalleryController::class, 'index'])->name('gallery.index');
+    Route::get('presentasi', [PresentationController::class, 'index'])->name('presentation.index');
 
     Route::get('anggaran', [BudgetController::class, 'index'])->name('budgets.index');
     Route::post('anggaran', [BudgetController::class, 'store'])->name('budgets.store');

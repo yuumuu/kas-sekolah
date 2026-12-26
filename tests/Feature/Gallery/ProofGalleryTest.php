@@ -65,6 +65,10 @@ test('galeri bukti dapat diakses semua peran aktif dan menampilkan jumlah tumpuk
                 ->component('gallery/Index')
                 ->where('stats.transactions_count', 1)
                 ->where('stats.files_count', 2)
+                ->where('stats.image_files_count', 2)
+                ->where('stats.pdf_files_count', 0)
+                ->where('stats.total_posted_transactions', 2)
+                ->where('stats.coverage_pct', fn ($val) => (float) $val === 50.0)
                 ->where('items.data.0.attachments_count', 2)
                 ->where('items.data.0.reference_no', 'BKK-GLR-001')
             );

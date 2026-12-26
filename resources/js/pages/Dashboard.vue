@@ -5,6 +5,8 @@ import {
     Badge,
     Button,
     DataTable,
+    DonutChart,
+    GroupedBarChart,
     StatCard,
     Tabs,
     UiProgress,
@@ -12,7 +14,7 @@ import {
 } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, LedgerRow, SharedData } from '@/types';
-import { formatDateId, formatPeriodLabel, formatRupiah } from '@/utils/format';
+import { formatDateId, formatPeriodLabel, formatRupiah, formatRupiahCompact } from '@/utils/format';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowLeftRight, ArrowRight, Plus, ScanLine } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -93,6 +95,11 @@ const props = defineProps<{
         fund_source_summary?: FundSourceSummaryItem[];
         weekly_cashflow: CashflowBucket[];
         monthly_cashflow: CashflowBucket[];
+        sparklines?: {
+            in: number[];
+            out: number[];
+            balance: number[];
+        };
         recent_transactions: LedgerRow[];
         account_balances: AccountBalanceRow[];
     };
@@ -114,8 +121,36 @@ function formatTrendLabel(pct: number | null | undefined, prevLabel?: string): s
 }
 
 const topCategories = computed(() => props.summary.top_expense_categories ?? []);
-const maxCategoryTotal = computed(() => Math.max(...topCategories.value.map((c) => c.total), 1));
+const categoryDonutItems = computed(() =>
+    topCategories.value.map((cat) => ({
+        label: cat.category_name,
+        value: cat.total,
+        sublabel: `${cat.count} transaksi`,
+    })),
+);
 const fundSourceSummary = computed(() => props.summary.fund_source_summary ?? []);
+const maxFundFlow = computed(() =>
+    Math.max(
+        ...fundSourceSummary.value.flatMap((s) => [s.total_in, s.total_out]),
+        1,
+    ),
+);
+const accountComposition = computed(() => {
+    let bank = 0;
+    let cash = 0;
+    for (const acc of props.summary.account_balances) {
+        if (acc.closing_balance <= 0) continue;
+        if (acc.type === 'bank') bank += acc.closing_balance;
+        else cash += acc.closing_balance;
+    }
+    return [
+        { label: 'Rekening Bank', value: bank, color: '#266df0' },
+        { label: 'Kas Tunai', value: cash, color: '#10b981' },
+    ];
+});
+const bankCashTotal = computed(() =>
+    accountComposition.value.reduce((sum, item) => sum + item.value, 0),
+);
 const budgetTone = computed<'success' | 'warning' | 'danger'>(() => {
     const ov = props.budgetOverview;
     if (!ov) return 'success';
@@ -150,19 +185,11 @@ const chartData = computed(() =>
     chartMode.value === 'weekly' ? props.summary.weekly_cashflow : props.summary.monthly_cashflow,
 );
 
-const maxChartValue = computed(() => {
-    let max = 0;
-    for (const item of chartData.value) {
-        if (item.total_in > max) max = item.total_in;
-        if (item.total_out > max) max = item.total_out;
-    }
-    return max > 0 ? max : 1;
-});
-
-function barHeightPct(value: number): string {
-    if (value <= 0) return '0%';
-    return `${Math.max(4, Math.round((value / maxChartValue.value) * 100))}%`;
-}
+const cashflowCategories = computed(() => chartData.value.map((item) => item.short_label ?? item.label));
+const cashflowSeries = computed(() => [
+    { name: 'Kas Masuk', data: chartData.value.map((item) => item.total_in), color: '#10b981' },
+    { name: 'Kas Keluar', data: chartData.value.map((item) => item.total_out), color: '#f43f5e' },
+]);
 
 function applyFilters(nextPeriod: string, nextAccountId: number | null) {
     const query: Record<string, string | number> = { period: nextPeriod };
@@ -235,13 +262,14 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                 </div>
             </div>
 
-            <!-- 4 Kartu KPI dengan Tren Bulan Lalu & Dual-Icon Sticker -->
+            <!-- 4 Kartu KPI dengan Tren Bulan Lalu, Sparkline 6 Bulan & Dual-Icon Sticker -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <StatCard
                     title="Saldo Akhir"
                     :value="formatRupiah(summary.closing_balance)"
                     :trend="summary.comparison?.balance_change_pct ?? undefined"
                     :trend-label="formatTrendLabel(summary.comparison?.balance_change_pct, summary.comparison?.prev_period_label)"
+                    :sparkline="summary.sparklines?.balance"
                     :tone="summary.closing_balance < 0 ? 'danger' : 'brand'"
                     sticker="wallet"
                 />
@@ -256,6 +284,7 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                     :value="formatRupiah(summary.total_in)"
                     :trend="summary.comparison?.in_change_pct ?? undefined"
                     :trend-label="formatTrendLabel(summary.comparison?.in_change_pct, summary.comparison?.prev_period_label)"
+                    :sparkline="summary.sparklines?.in"
                     tone="success"
                     sticker="plus-circle"
                 />
@@ -264,6 +293,7 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                     :value="formatRupiah(summary.total_out)"
                     :trend="summary.comparison?.out_change_pct ?? undefined"
                     :trend-label="formatTrendLabel(summary.comparison?.out_change_pct, summary.comparison?.prev_period_label)"
+                    :sparkline="summary.sparklines?.out"
                     invert-trend
                     tone="danger"
                     sticker="minus-circle"
@@ -277,7 +307,7 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 class="text-[13.5px] font-semibold">Grafik Arus Kas</h3>
-                            <p class="text-[11.5px] text-[var(--text-muted)]">Perbandingan penerimaan dan pengeluaran aktif (tidak termasuk transaksi batal).</p>
+                            <p class="text-[11.5px] text-[var(--text-muted)]">Arahkan kursor ke batang untuk melihat rincian masuk, keluar, dan selisih bersih.</p>
                         </div>
                         <Tabs
                             :model-value="chartMode"
@@ -287,49 +317,15 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                         />
                     </div>
 
-                    <div class="flex items-center gap-4 text-[11.5px] text-[var(--text-secondary)]">
-                        <span class="inline-flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Kas Masuk
-                        </span>
-                        <span class="inline-flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span> Kas Keluar
-                        </span>
-                    </div>
-
-                    <div class="h-[196px] flex items-end gap-3 pt-4 border-b border-[var(--border-subtle)] px-2">
-                        <div
-                            v-for="(item, idx) in chartData"
-                            :key="idx"
-                            class="flex-1 h-full flex flex-col justify-end items-center gap-2 min-w-0"
-                        >
-                            <div class="w-full h-[160px] flex items-end justify-center gap-1.5">
-                                <div
-                                    class="w-4 sm:w-6 rounded-t bg-emerald-500/85 hover:bg-emerald-500 transition-all"
-                                    :style="{ height: barHeightPct(item.total_in) }"
-                                    :title="`Masuk ${item.label}: ${formatRupiah(item.total_in)}`"
-                                />
-                                <div
-                                    class="w-4 sm:w-6 rounded-t bg-rose-500/85 hover:bg-rose-500 transition-all"
-                                    :style="{ height: barHeightPct(item.total_out) }"
-                                    :title="`Keluar ${item.label}: ${formatRupiah(item.total_out)}`"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="grid gap-2 px-2 text-center" :style="{ gridTemplateColumns: `repeat(${chartData.length}, minmax(0, 1fr))` }">
-                        <div v-for="(item, idx) in chartData" :key="idx" class="min-w-0">
-                            <div class="text-[11.5px] font-medium text-[var(--text-primary)] truncate">
-                                {{ item.short_label ?? item.label }}
-                            </div>
-                            <div class="text-[10.5px] text-[var(--in-fg)] font-sans tabular-nums truncate">
-                                +{{ formatRupiah(item.total_in) }}
-                            </div>
-                            <div class="text-[10.5px] text-[var(--out-fg)] font-sans tabular-nums truncate">
-                                -{{ formatRupiah(item.total_out) }}
-                            </div>
-                        </div>
-                    </div>
+                    <GroupedBarChart
+                        :categories="cashflowCategories"
+                        :series="cashflowSeries"
+                        :height="210"
+                        :format-value="formatRupiah"
+                        :format-axis="formatRupiahCompact"
+                        show-net-diff
+                        empty-text="Belum ada arus kas pada rentang waktu ini."
+                    />
                 </section>
 
                 <!-- Saldo per Akun -->
@@ -344,6 +340,30 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                             <span>Kelola</span>
                             <ArrowRight class="w-3 h-3" aria-hidden="true" />
                         </Link>
+                    </div>
+                    <div v-if="bankCashTotal > 0" class="px-4 py-2.5 border-b border-[var(--border-subtle)] space-y-1.5 bg-[var(--bg-surface)]">
+                        <div class="h-2 w-full rounded-full overflow-hidden flex bg-[var(--bg-subtle)]">
+                            <div
+                                class="h-full bg-blue-500 transition-all duration-300"
+                                :style="{ width: `${Math.round((accountComposition[0].value / bankCashTotal) * 100)}%` }"
+                                :title="`Rekening Bank: ${formatRupiah(accountComposition[0].value)}`"
+                            />
+                            <div
+                                class="h-full bg-emerald-500 transition-all duration-300"
+                                :style="{ width: `${Math.round((accountComposition[1].value / bankCashTotal) * 100)}%` }"
+                                :title="`Kas Tunai: ${formatRupiah(accountComposition[1].value)}`"
+                            />
+                        </div>
+                        <div class="flex items-center justify-between text-[10.5px] text-[var(--text-secondary)] font-sans tabular-nums">
+                            <span class="inline-flex items-center gap-1">
+                                <span class="w-2 h-2 rounded-full bg-blue-500" aria-hidden="true" />
+                                Bank {{ Math.round((accountComposition[0].value / bankCashTotal) * 100) }}%
+                            </span>
+                            <span class="inline-flex items-center gap-1">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                                Tunai {{ Math.round((accountComposition[1].value / bankCashTotal) * 100) }}%
+                            </span>
+                        </div>
                     </div>
                     <div class="divide-y divide-[var(--border-subtle)] flex-1">
                         <div
@@ -393,29 +413,14 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                         </Link>
                     </div>
 
-                    <div v-if="topCategories.length === 0" class="py-6 text-center text-[12.5px] text-[var(--text-muted)]">
-                        Belum ada pengeluaran aktif pada periode ini.
-                    </div>
-                    <div v-else class="space-y-3">
-                        <div v-for="cat in topCategories" :key="cat.category_name" class="space-y-1">
-                            <div class="flex items-center justify-between gap-2 text-[12.5px]">
-                                <span class="font-medium text-[var(--text-primary)] truncate">
-                                    {{ cat.category_name }}
-                                    <span class="text-[11px] font-normal text-[var(--text-muted)] font-sans tabular-nums">({{ cat.count }}×)</span>
-                                </span>
-                                <span class="font-sans tabular-nums shrink-0 text-[var(--text-secondary)]">
-                                    <strong class="text-[var(--text-primary)]">{{ formatRupiah(cat.total) }}</strong>
-                                    · {{ cat.share_pct }}%
-                                </span>
-                            </div>
-                            <div class="h-2 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
-                                <div
-                                    class="h-full rounded-full bg-rose-500/80 transition-all"
-                                    :style="{ width: `${Math.max(4, Math.round((cat.total / maxCategoryTotal) * 100))}%` }"
-                                />
-                            </div>
-                        </div>
-                    </div>
+                    <DonutChart
+                        :items="categoryDonutItems"
+                        center-label="Total Keluar"
+                        :format-value="formatRupiah"
+                        :size="168"
+                        :thickness="24"
+                        empty-text="Belum ada pengeluaran aktif pada periode ini."
+                    />
                 </section>
 
                 <section class="border border-[var(--border-default)] rounded-[var(--radius-lg)] bg-[var(--bg-surface)] overflow-hidden flex flex-col">
@@ -439,24 +444,41 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                         <div
                             v-for="src in fundSourceSummary"
                             :key="src.name"
-                            class="px-4 py-2.5 flex items-center justify-between gap-3 text-[12.5px]"
+                            class="px-4 py-3 space-y-2 text-[12.5px]"
                         >
-                            <div class="min-w-0">
+                            <div class="flex items-center justify-between gap-3">
                                 <div class="font-medium text-[var(--text-primary)] truncate">{{ src.name }}</div>
-                                <div class="text-[11.5px] font-sans tabular-nums text-[var(--text-muted)]">
-                                    <span class="text-[var(--in-fg)]">+{{ formatRupiah(src.total_in) }}</span>
-                                    ·
-                                    <span class="text-[var(--out-fg)]">-{{ formatRupiah(src.total_out) }}</span>
+                                <AccountingNumber
+                                    :value="src.net_flow"
+                                    show-sign
+                                    negative-format="minus"
+                                    bold
+                                    :color-mode="src.net_flow > 0 ? 'income' : src.net_flow < 0 ? 'expense' : 'none'"
+                                    class="shrink-0"
+                                />
+                            </div>
+                            <div class="space-y-1 text-[11px] font-sans tabular-nums">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-12 text-[var(--in-fg)] shrink-0">Masuk</span>
+                                    <div class="flex-1 h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                                        <div
+                                            class="h-full rounded-full bg-emerald-500"
+                                            :style="{ width: `${src.total_in > 0 ? Math.max(4, Math.round((src.total_in / maxFundFlow) * 100)) : 0}%` }"
+                                        />
+                                    </div>
+                                    <span class="w-24 text-right text-[var(--text-secondary)] shrink-0">{{ formatRupiah(src.total_in) }}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="w-12 text-[var(--out-fg)] shrink-0">Keluar</span>
+                                    <div class="flex-1 h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                                        <div
+                                            class="h-full rounded-full bg-rose-500"
+                                            :style="{ width: `${src.total_out > 0 ? Math.max(4, Math.round((src.total_out / maxFundFlow) * 100)) : 0}%` }"
+                                        />
+                                    </div>
+                                    <span class="w-24 text-right text-[var(--text-secondary)] shrink-0">{{ formatRupiah(src.total_out) }}</span>
                                 </div>
                             </div>
-                            <AccountingNumber
-                                :value="src.net_flow"
-                                show-sign
-                                negative-format="minus"
-                                bold
-                                :color-mode="src.net_flow > 0 ? 'income' : src.net_flow < 0 ? 'expense' : 'none'"
-                                class="shrink-0"
-                            />
                         </div>
                     </div>
                 </section>
@@ -492,7 +514,7 @@ function applyFilters(nextPeriod: string, nextAccountId: number | null) {
                         </Link>
                     </div>
                 </div>
-                <UiProgress :value="Math.min(100, budgetOverview.overall_pct)" :variant="budgetTone" />
+                <UiProgress :value="budgetOverview.overall_pct" :variant="budgetTone" show-actual-value :max-decimals="1" />
             </section>
 
             <!-- Transaksi Terbaru Periode -->

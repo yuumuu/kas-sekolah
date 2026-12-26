@@ -510,6 +510,17 @@ class LedgerService
         $sixMonthTrend = $this->buildSixMonthTrend($resolvedPeriod, $accountId);
         $latestTransactions = array_slice(array_reverse($ledger['rows']), 0, 8);
 
+        $sparklineIn = array_map(fn (array $m): int => (int) $m['total_in'], $sixMonthTrend);
+        $sparklineOut = array_map(fn (array $m): int => (int) $m['total_out'], $sixMonthTrend);
+        $sparklineBalance = [];
+        if ($sixMonthTrend !== []) {
+            $runningEndBalance = $this->getOpeningBalanceForPeriod($sixMonthTrend[0]['period'], $accountId);
+            foreach ($sixMonthTrend as $bucket) {
+                $runningEndBalance += (int) $bucket['total_in'] - (int) $bucket['total_out'];
+                $sparklineBalance[] = $runningEndBalance;
+            }
+        }
+
         return [
             'period' => $resolvedPeriod,
             'account_id' => $accountId,
@@ -525,6 +536,11 @@ class LedgerService
             'fund_source_summary' => $fundSourceSummary,
             'weekly_cashflow' => $weeklyBuckets,
             'monthly_cashflow' => $sixMonthTrend,
+            'sparklines' => [
+                'in' => $sparklineIn,
+                'out' => $sparklineOut,
+                'balance' => $sparklineBalance,
+            ],
             'recent_transactions' => $latestTransactions,
             'account_balances' => $this->getAccountBalancesForPeriod($resolvedPeriod),
         ];

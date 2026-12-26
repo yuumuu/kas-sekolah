@@ -70,6 +70,7 @@ class HandleInertiaRequests extends Middleware
                     'role' => $user->role->value,
                     'is_active' => $user->is_active,
                 ] : null,
+                'login_nonce' => $user ? (string) $request->session()->get('login_nonce', $request->session()->getId()) : null,
             ],
             'schoolProfile' => $schoolProfile,
             'appSettings' => $appSettings,

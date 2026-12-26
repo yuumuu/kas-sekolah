@@ -34,6 +34,8 @@ test('FR-AUD-03 & FR-AUD-04: bendahara dan pembaca dapat melihat dan memfilter h
             ->assertInertia(fn (Assert $page) => $page
                 ->component('audit/Index')
                 ->where('logs.total', 2)
+                ->has('analytics.daily_activity', 14)
+                ->has('analytics.action_breakdown', 4)
             );
     }
 

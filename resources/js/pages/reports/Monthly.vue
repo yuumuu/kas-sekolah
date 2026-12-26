@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import PeriodAccountFilterBar from '@/components/ledger/PeriodAccountFilterBar.vue';
-import { Button, DocumentStamp, Tooltip, UiSelect } from '@/components/ui/kit';
+import { Button, DocumentStamp, DonutChart, GroupedBarChart, Tooltip, UiSelect } from '@/components/ui/kit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { AccountOption, LedgerRow, SharedData } from '@/types';
-import { formatDateId, formatRupiah } from '@/utils/format';
+import { formatDateId, formatRupiah, formatRupiahCompact } from '@/utils/format';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
+    BarChart3,
     CalendarCheck2,
     Download,
     FileSpreadsheet,
@@ -123,6 +124,37 @@ const props = defineProps<{
 const page = usePage<SharedData>();
 const canManage = computed(() => page.props.auth.user?.role === 'bendahara' || page.props.auth.user?.role === 'admin');
 const orientation = ref<'landscape' | 'portrait'>('landscape');
+const showCharts = ref(true);
+
+const expenseDonutItems = computed(() =>
+    props.report.category_recap
+        .filter((item) => item.type === 'out' && item.total > 0)
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 6)
+        .map((item) => ({
+            label: item.category_name,
+            value: item.total,
+            sublabel: `${item.count} transaksi`,
+        })),
+);
+
+const accountDonutItems = computed(() =>
+    props.report.account_recap
+        .filter((acc) => acc.closing_balance > 0)
+        .map((acc) => ({
+            label: acc.name,
+            value: acc.closing_balance,
+            color: acc.type === 'bank' ? '#266df0' : '#10b981',
+        })),
+);
+
+const fundSourceCategories = computed(() =>
+    props.report.fund_source_recap.map((src) => src.fund_source_name),
+);
+const fundSourceSeries = computed(() => [
+    { name: 'Arus Masuk', data: props.report.fund_source_recap.map((src) => src.total_in), color: '#10b981' },
+    { name: 'Arus Keluar', data: props.report.fund_source_recap.map((src) => src.total_out), color: '#f43f5e' },
+]);
 
 const showHeader = computed(() => props.report.config.show_header !== false);
 const headerAlign = computed(() => props.report.config.header_align ?? 'left');
@@ -251,6 +283,18 @@ function printReport() {
                     </Tooltip>
                 </div>
 
+                <Tooltip :text="showCharts ? 'Sembunyikan grafik layar' : 'Tampilkan grafik layar'">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        class="!h-8 !w-8"
+                        :aria-label="showCharts ? 'Sembunyikan grafik layar' : 'Tampilkan grafik layar'"
+                        :aria-pressed="showCharts"
+                        @click="showCharts = !showCharts"
+                    >
+                        <BarChart3 class="w-4 h-4" aria-hidden="true" />
+                    </Button>
+                </Tooltip>
                 <Tooltip text="Cetak laporan">
                     <Button variant="secondary" size="icon" class="!h-8 !w-8" aria-label="Cetak laporan" @click="printReport">
                         <Printer class="w-4 h-4" aria-hidden="true" />
@@ -283,6 +327,56 @@ function printReport() {
                 @update:account-id="(a) => applyFilters(filters.period, a, filters.template_id)"
             />
         </div>
+
+        <!-- Ringkasan Visual Khusus Layar (Tidak Ikut Tercetak di PDF) -->
+        <section
+            v-if="showCharts"
+            class="no-print px-4 md:px-6 pt-4 bg-[var(--bg-subtle)]"
+        >
+            <div class="mx-auto max-w-[1080px] rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-[13.5px] font-semibold text-[var(--text-primary)]">Ringkasan Visual Laporan (Khusus Layar)</h2>
+                        <p class="text-[11.5px] text-[var(--text-muted)]">Membantu membaca isi laporan dengan cepat sebelum dicetak atau diunduh ke PDF.</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-2">
+                        <div class="text-[12px] font-semibold text-[var(--text-primary)]">Komposisi Pengeluaran</div>
+                        <DonutChart
+                            :items="expenseDonutItems"
+                            center-label="Keluar"
+                            :format-value="formatRupiah"
+                            :size="132"
+                            :thickness="18"
+                            empty-text="Belum ada pengeluaran."
+                        />
+                    </div>
+                    <div class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-2">
+                        <div class="text-[12px] font-semibold text-[var(--text-primary)]">Sebaran Saldo Akun</div>
+                        <DonutChart
+                            :items="accountDonutItems"
+                            center-label="Saldo"
+                            :format-value="formatRupiah"
+                            :size="132"
+                            :thickness="18"
+                            empty-text="Belum ada saldo positif."
+                        />
+                    </div>
+                    <div class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-2">
+                        <div class="text-[12px] font-semibold text-[var(--text-primary)]">Arus Dana per Sumber</div>
+                        <GroupedBarChart
+                            :categories="fundSourceCategories"
+                            :series="fundSourceSeries"
+                            :height="135"
+                            :format-value="formatRupiah"
+                            :format-axis="formatRupiahCompact"
+                            empty-text="Belum ada pergerakan sumber dana."
+                        />
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <!-- Pratinjau Kertas A4 (Otomatis forced-light saat cetak) -->
         <div class="p-4 md:p-6 bg-[var(--bg-subtle)] print:bg-white print:p-0 flex-1">

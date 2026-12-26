@@ -36,7 +36,12 @@ const props = withDefaults(
 
 const page = usePage<SharedData>();
 const user = computed(() => page.props.auth.user);
-const isBendahara = computed(() => user.value?.role === 'bendahara');
+const isBendahara = computed(() => user.value?.role === 'bendahara' || user.value?.role === 'admin');
+const roleBadgeLabel = computed(() => {
+    if (user.value?.role === 'admin') return 'Admin Sistem';
+    if (user.value?.role === 'bendahara') return 'Bendahara';
+    return 'Pembaca (Hanya Lihat)';
+});
 
 const activeTab = ref<'account' | 'security' | 'preferences'>(props.initialTab);
 const tabItems = [
@@ -109,6 +114,7 @@ const shortcutItems = [
     { label: 'Ke Galeri Bukti', keys: ['G', 'G'] },
     { label: 'Ke Laporan Bulanan', keys: ['G', 'L'] },
     { label: 'Ke Riwayat Aktivitas', keys: ['G', 'A'] },
+    { label: 'Ke Slide Presentasi', keys: ['G', 'V'] },
     { label: 'Pindai Kuitansi (Bendahara)', keys: ['G', 'P'] },
     { label: 'Pengaturan Sekolah (Bendahara)', keys: ['G', 'S'] },
 ];
@@ -170,7 +176,7 @@ function submitPassword() {
                                 {{ user?.name }}
                             </h1>
                             <Badge :variant="isBendahara ? 'brand' : 'neutral'" size="sm">
-                                {{ isBendahara ? 'Bendahara' : 'Pembaca (Hanya Lihat)' }}
+                                {{ roleBadgeLabel }}
                             </Badge>
                         </div>
                         <p class="text-[13px] text-[var(--text-secondary)] truncate">{{ user?.email }}</p>

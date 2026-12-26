@@ -6,6 +6,7 @@ import {
     AlertDialog,
     ApiKeyGeneratorCard,
     ApprovalBanner,
+    AreaTrendChart,
     AssigneeSelector,
     AuditDiffViewer,
     AvailabilityHeatmap,
@@ -30,6 +31,7 @@ import {
     DatePicker,
     DateRangePicker,
     DocumentStamp,
+    DonutChart,
     Drawer,
     DropdownMenu,
     EditableText,
@@ -39,6 +41,7 @@ import {
     FinancialStatementTable,
     FiscalPeriodSelector,
     GanttTimelineLite,
+    GroupedBarChart,
     GuestCounterPopover,
     Input,
     JournalEntryMatrix,
@@ -2886,6 +2889,65 @@ function simulateOtpPaste() {
                     confirm-text="RESET-DATA-DEMO"
                     @confirm="() => toast.error('Aksi dikonfirmasi', 'Simulasi reset data demo dijalankan.')"
                 />
+            </section>
+
+            <!-- Charts & Visualizations -->
+            <section class="space-y-4">
+                <div>
+                    <h2 class="text-base font-semibold text-[var(--text-primary)]">Charts &amp; Visualizations</h2>
+                    <p class="text-[12.5px] text-[var(--text-secondary)]">Grafik SVG murni (tanpa dependensi tambahan) dengan tooltip interaktif dan dukungan Dark Mode.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <Card variant="bordered" padding="md">
+                        <template #header>
+                            <h3 class="text-[13.5px] font-semibold">DonutChart</h3>
+                        </template>
+                        <DonutChart
+                            :items="[
+                                { label: 'ATK & Kertas', value: 1250000 },
+                                { label: 'Listrik & Air', value: 2100000 },
+                                { label: 'Pemeliharaan', value: 950000 },
+                                { label: 'Konsumsi Rapat', value: 450000 },
+                            ]"
+                            center-label="Total"
+                            :format-value="(v) => `Rp${v.toLocaleString('id-ID')}`"
+                            :size="145"
+                            :thickness="20"
+                        />
+                    </Card>
+
+                    <Card variant="bordered" padding="md">
+                        <template #header>
+                            <h3 class="text-[13.5px] font-semibold">AreaTrendChart</h3>
+                        </template>
+                        <AreaTrendChart
+                            :labels="['01 Des', '05 Des', '10 Des', '15 Des', '20 Des', '25 Des']"
+                            :series="[{ name: 'Saldo', data: [5000000, 6200000, 5800000, 7400000, 6900000, 8150000], color: '#266df0' }]"
+                            :height="170"
+                            :show-legend="false"
+                            :format-value="(v) => `Rp${v.toLocaleString('id-ID')}`"
+                            :format-axis="(v) => `${Math.round(v / 1000000)} jt`"
+                        />
+                    </Card>
+
+                    <Card variant="bordered" padding="md">
+                        <template #header>
+                            <h3 class="text-[13.5px] font-semibold">GroupedBarChart</h3>
+                        </template>
+                        <GroupedBarChart
+                            :categories="['Okt', 'Nov', 'Des']"
+                            :series="[
+                                { name: 'Masuk', data: [4200000, 5600000, 6100000], color: '#10b981' },
+                                { name: 'Keluar', data: [3100000, 4400000, 4750000], color: '#f43f5e' },
+                            ]"
+                            :height="170"
+                            show-net-diff
+                            :format-value="(v) => `Rp${v.toLocaleString('id-ID')}`"
+                            :format-axis="(v) => `${Math.round(v / 1000000)} jt`"
+                        />
+                    </Card>
+                </div>
             </section>
         </main>
 

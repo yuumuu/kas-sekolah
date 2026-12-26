@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import {
+    AreaTrendChart,
     AuditDiffViewer,
     Button,
     DateRangePicker,
+    DonutChart,
     ExpandableDataTable,
     Tooltip,
     UiPagination,
@@ -19,7 +21,7 @@ import {
     formatAuditValue,
 } from '@/utils/auditFormatters';
 import { Head, router } from '@inertiajs/vue3';
-import { Eye, EyeOff, RotateCcw } from 'lucide-vue-next';
+import { BarChart3, Eye, EyeOff, RotateCcw } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface AuditRow {
@@ -55,6 +57,10 @@ const props = defineProps<{
     users: Array<{ id: number; name: string }>;
     entityTypes: Array<{ value: string; label: string }>;
     actions: string[];
+    analytics?: {
+        daily_activity: Array<{ date: string; label: string; count: number }>;
+        action_breakdown: Array<{ label: string; value: number; color: string }>;
+    };
     filters: {
         user_id: number | null;
         entity_type: string;
@@ -72,6 +78,18 @@ const dateRange = ref<DateRangeValue>({
     end: props.filters.date_to || null,
 });
 const expandedKeys = ref<Array<string | number>>([]);
+const showAnalytics = ref(true);
+
+const dailyLabels = computed(() => (props.analytics?.daily_activity ?? []).map((d) => d.label));
+const dailySeries = computed(() => [
+    {
+        name: 'Aktivitas Tercatat',
+        data: (props.analytics?.daily_activity ?? []).map((d) => d.count),
+        color: '#266df0',
+        fill: true,
+    },
+]);
+const breakdownItems = computed(() => props.analytics?.action_breakdown ?? []);
 
 const columns: ExpandableColumn[] = [
     { key: 'created_at', label: 'Waktu (WIB)', width: '170px' },
@@ -184,8 +202,57 @@ function formatDateTimeWib(iso: string | null): string {
                         <RotateCcw class="w-4 h-4" aria-hidden="true" />
                     </Button>
                 </Tooltip>
+                <Tooltip :text="showAnalytics ? 'Sembunyikan grafik aktivitas' : 'Tampilkan grafik aktivitas'">
+                    <Button
+                        type="button"
+                        :variant="showAnalytics ? 'secondary' : 'ghost'"
+                        size="icon"
+                        class="!h-9 !w-9"
+                        :aria-label="showAnalytics ? 'Sembunyikan grafik aktivitas' : 'Tampilkan grafik aktivitas'"
+                        :aria-pressed="showAnalytics"
+                        @click="showAnalytics = !showAnalytics"
+                    >
+                        <BarChart3 class="w-4 h-4" aria-hidden="true" />
+                    </Button>
+                </Tooltip>
             </div>
         </form>
+
+        <!-- Ringkasan Visual Aktivitas (Dapat Dilipat) -->
+        <section
+            v-if="showAnalytics && analytics"
+            class="px-4 md:px-5 pt-4 bg-[var(--bg-canvas)]"
+        >
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+                <div class="lg:col-span-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 space-y-2">
+                    <div>
+                        <h2 class="text-[13px] font-semibold text-[var(--text-primary)]">Tren Aktivitas 14 Hari Terakhir</h2>
+                        <p class="text-[11px] text-[var(--text-muted)]">Jumlah perubahan dan pencatatan harian oleh seluruh pengguna.</p>
+                    </div>
+                    <AreaTrendChart
+                        :labels="dailyLabels"
+                        :series="dailySeries"
+                        :height="155"
+                        :show-legend="false"
+                        empty-text="Belum ada aktivitas dalam 14 hari terakhir."
+                    />
+                </div>
+
+                <div class="rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 space-y-2">
+                    <div>
+                        <h2 class="text-[13px] font-semibold text-[var(--text-primary)]">Komposisi Jenis Aktivitas</h2>
+                        <p class="text-[11px] text-[var(--text-muted)]">Perbandingan tambah, ubah, dan pembatalan data.</p>
+                    </div>
+                    <DonutChart
+                        :items="breakdownItems"
+                        center-label="Total Log"
+                        :size="136"
+                        :thickness="18"
+                        empty-text="Belum ada catatan aktivitas."
+                    />
+                </div>
+            </div>
+        </section>
 
         <!-- Tabel Riwayat Aktivitas -->
         <div class="flex-1 p-4 md:p-5 bg-[var(--bg-canvas)]">
@@ -211,7 +278,7 @@ function formatDateTimeWib(iso: string | null): string {
                     <div class="font-medium">
                         {{ asAuditRow(row).actor_name }}
                         <span v-if="asAuditRow(row).actor_role" class="block text-[11px] text-[var(--text-muted)] font-normal">
-                            {{ asAuditRow(row).actor_role === 'bendahara' ? 'Bendahara' : 'Pembaca' }}
+                            {{ asAuditRow(row).actor_role === 'admin' ? 'Admin Sistem' : asAuditRow(row).actor_role === 'bendahara' ? 'Bendahara' : 'Pembaca' }}
                         </span>
                     </div>
                 </template>
